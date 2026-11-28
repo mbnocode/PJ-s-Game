@@ -3117,11 +3117,17 @@ for (const [k, draw] of [
 }
 function flipCanvas(src) { const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; const x = c.getContext("2d"); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(src, 0, 0); return c; }
 // Underwater: light rays and caustics drifting over the board, and bubbles rising (drawn over everything)
+// The color of the water itself: part of the look of every underwater level, so it stays on even with Simple Effects (no rays or bubbles then)
+function seaTint(x) {
+  const th = G.map.theme, deep = th === "sunken" || th === "twilight" ? 1 : th === "midnight" || th === "abyss" ? 1.4 : th === "kelp" ? 0.6 : 0.3;
+  const warm = th === "smoker" || th === "seavolcano", ghostly = th === "ghost";
+  x.save(); x.globalCompositeOperation = "soft-light"; x.fillStyle = warm ? "rgba(255,110,40,0.45)" : ghostly ? "rgba(60,230,150,0.45)" : `rgba(0,140,255,${0.55 + deep * 0.2})`; x.fillRect(0, 0, 640, 384); x.restore();
+  x.fillStyle = warm ? "rgba(60,10,0,0.12)" : ghostly ? "rgba(0,40,30,0.18)" : `rgba(10,60,130,${0.06 + deep * 0.12})`; x.fillRect(0, 0, 640, 384);
+}
 function drawUnderwater(x) {
   const t = G.time, th = G.map.theme, deep = th === "sunken" || th === "twilight" ? 1 : th === "midnight" || th === "abyss" ? 1.4 : th === "kelp" ? 0.6 : 0.3;
   const warm = th === "smoker" || th === "seavolcano", ghostly = th === "ghost";   // (the volcanic levels glow warm, the Ghost Ship glows green)
-  x.save(); x.globalCompositeOperation = "soft-light"; x.fillStyle = warm ? "rgba(255,110,40,0.45)" : ghostly ? "rgba(60,230,150,0.45)" : `rgba(0,140,255,${0.55 + deep * 0.2})`; x.fillRect(0, 0, 640, 384); x.restore();   // the blue of the deep sea
-  x.fillStyle = warm ? "rgba(60,10,0,0.12)" : ghostly ? "rgba(0,40,30,0.18)" : `rgba(10,60,130,${0.06 + deep * 0.12})`; x.fillRect(0, 0, 640, 384);
+  seaTint(x);   // the blue of the deep sea
   x.save(); x.globalCompositeOperation = "lighter";
   for (let i = 0; i < 6; i++) {   // slanted light rays from the surface, slowly swaying
     const bx = ((i * 131 + t * 12) % 820) - 120, a = (0.08 + 0.04 * Math.sin(t * 0.7 + i * 1.9)) * (1.2 - deep * 0.5);
@@ -10252,7 +10258,7 @@ function draw() {
     }
   }
   if (G.map.theme === "blizzard" && !PREFS.simple) drawBlizzardWind(x, true);
-  if (SEA_THEMES.has(G.map.theme) && !PREFS.simple) drawUnderwater(x);
+  if (SEA_THEMES.has(G.map.theme)) { if (PREFS.simple) seaTint(x); else drawUnderwater(x); }   // (Simple Effects: just the water, no light rays or bubbles)
   if (G.map.theme === "abyss") drawAbyssDark(x);
   if ((G.map.theme === "thunder" || G.map.theme === "storm") && !PREFS.simple) drawStormRain(x);
   drawBonusLeaf(x);
