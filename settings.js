@@ -448,7 +448,7 @@ const SETTINGS = {
 
   // Team skin upgrades: when this skin is EQUIPPED on teamSkinCount (7) different towers, you get this for the whole level. (minTowers is no longer used.)
   owlPushMax: 10,   // the most squares Owl wind can push one robot back in its whole life (so robots can't get stuck forever)
-  world2BossHealth: 2,   // every boss and mini-boss in World 2 (underwater) has this many times its normal health
+  world2BossHealth: 4,   // every boss and mini-boss in World 2 (underwater) has this many times its normal health
   teamSkinCount: 7,   // a team power is on (for the whole level) when this many DIFFERENT towers have that skin equipped
   skinSets: {
     candy:   { name: "Sugar Storm", icon: "🍬", color: "#ff9ad8", about: "Every wave starts with a candy shower that gives you 25 bonus Maple Leaves.", minTowers: 4, leaves: 25 },
@@ -1386,7 +1386,7 @@ const SETTINGS = {
                 [["ghostcaptain", 1, 0], [["ghostbot", "skelebot", "piratebot", "kegbot"], 24, 0.6]],   // 30: FINALE
               ] },
     steamfields: { name: "Steam Fields", world: 2, acornDropChance: 0.09, theme: "steam",
-              robotHealth: 2.7, scoreTimes: 7.2, lateToughness: { fromWave: 8, perWave: 0.06 },
+              robotHealth: 3.1, scoreTimes: 7.2, lateToughness: { fromWave: 8, perWave: 0.1 },
               about: "A sea floor of little vents puffing hot steam, crusted with yellow sulfur and giant tube worms. The road crosses over itself in the middle!",
               path: [[0, 6], [14, 6], [14, 1], [6, 1], [6, 10], [17, 10], [17, 3]],
               trees: [[8,  2],  [4,  11],  [12,  2],  [8,  11],  [3,  7],  [12,  11],  [7,  7],  [16,  11],  [2,  3]], mushrooms: [[11,  7],  [15,  7],  [10,  3],  [19,  7],  [1,  8]], tallGrass: [[18,  3],  [5,  8],  [0,  4],  [9,  8],  [4,  4],  [13,  8],  [3,  0]],
