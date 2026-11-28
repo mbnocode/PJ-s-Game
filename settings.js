@@ -432,6 +432,7 @@ const SETTINGS = {
   },
 
   // Team skin upgrades: when this skin is EQUIPPED on teamSkinCount (7) different towers, you get this for the whole level. (minTowers is no longer used.)
+  world2BossHealth: 2,   // every boss and mini-boss in World 2 (underwater) has this many times its normal health
   teamSkinCount: 7,   // a team power is on (for the whole level) when this many DIFFERENT towers have that skin equipped
   skinSets: {
     candy:   { name: "Sugar Storm", icon: "🍬", color: "#ff9ad8", about: "Every wave starts with a candy shower that gives you 25 bonus Maple Leaves.", minTowers: 4, leaves: 25 },
