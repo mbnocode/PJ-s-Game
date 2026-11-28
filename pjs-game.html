@@ -7599,7 +7599,7 @@ function spawn(q) {
     type: q.type, aura, hp, maxHp: hp, speed: base.speed * d.robotSpeed * (q.fast || 1), d: q.d || 0, fast: q.fast || undefined,
     flying: !!base.flying,
     path: q.path || (base.flying ? G.map.flights : G.map.paths)[(G.spawnN = (G.spawnN || 0) + 1) % (G.map.nPlain || G.map.paths.length)],   // two factories take turns (tridents only send their extras)
-    leaves: Math.round(base.leaves * (A ? A.leaves : 1) * (hasBlueprint() ? 1.1 : 1)), points: Math.round(base.points * (A ? A.points : 1)),
+    leaves: Math.round(base.leaves * (A ? A.leaves : 1) * (hasBlueprint() ? 1.1 : 1)), points: q.fromTrident ? 0 : (Math.round(base.points * (A ? A.points : 1))),   /* robots from Poseidon's tridents are worth no points */
     slowT: 0, slowBy: 0, rootT: 0, burnT: 0, burnDps: 0, hideT: 0, dead: false, wob: Math.random() * 6, hitT: 0, fromMummy: !!q.fromMummy,
   });
 }
