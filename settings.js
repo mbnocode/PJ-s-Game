@@ -1278,10 +1278,37 @@ const SETTINGS = {
               path: [[19, 5], [16, 5], [16, 1], [11, 1], [11, 10], [7, 10], [7, 2], [3, 2], [3, 8]],
               trees: [[13,  2],  [0,  7],  [9,  11],  [17,  2],  [4,  7],  [13,  11],  [8,  7],  [17,  11],  [12,  7]], mushrooms: [[16,  7],  [15,  3],  [19,  3],  [6,  8],  [1,  4]], tallGrass: [[10,  8],  [5,  4],  [14,  8],  [0,  0],  [9,  4],  [18,  8],  [4,  0]] },
     seavolcano: { name: "The Undersea Volcano", world: 2, comingSoon: true, theme: "seavolcano",   // (coming soon: the map is ready, the waves come later)
-              about: "The heart of the Volcanic Vents: black rock with red-hot magma glowing through the cracks. Robots come from BOTH sides and meet at your treehouse at the bottom.",
-              path: [[0, 5], [4, 5], [4, 9], [10, 9], [10, 7]],
-              extraPaths: [[[19,  5],  [15,  5],  [15,  9],  [10,  9]]],
-              trees: [[18,  2],  [5,  7],  [14,  11],  [0,  3],  [18,  11],  [4,  3],  [13,  7],  [8,  3],  [17,  7]], mushrooms: [[12,  3],  [16,  3],  [3,  8],  [7,  8],  [2,  4]], tallGrass: [[11,  8],  [6,  4],  [1,  0],  [10,  4],  [19,  8],  [5,  0],  [14,  4]] },
+              about: "The heart of the Volcanic Vents: black rock with red-hot magma glowing through the cracks. The map is a perfect mirror: robots come from BOTH sides on two matching roads, and only meet at your treehouse in the middle.",
+              mirror: true, base: [9, 7],   // the left road is copied onto the right side, so both halves match exactly
+              path: [[0, 5], [4, 5], [4, 10], [7, 10], [7, 8], [9, 8]],
+              trees: [[1, 2], [6, 2], [2, 8], [8, 4]], mushrooms: [[3, 1], [6, 6], [1, 11]], tallGrass: [[0, 0], [8, 1], [2, 6], [6, 11], [9, 11]] },
+    // ---- Coming soon (World 2): Lost Atlantis and The Abyss. Their maps are designed; their waves aren't yet. ----
+    poseidongates: { name: "Poseidon's Gates", world: 2, comingSoon: true, theme: "atlantis",   // (coming soon: the map is ready, the waves come later)
+              about: "The entrance to Lost Atlantis: white marble floors, golden tridents and tall columns. The road is a golden mosaic that weaves up and down through the great gates.",
+              path: [[0, 9], [3, 9], [3, 2], [8, 2], [8, 9], [12, 9], [12, 2], [16, 2], [16, 8]],
+              trees: [[2, 1], [5, 4], [10, 4], [14, 4], [18, 1], [5, 11], [10, 11], [18, 10], [6, 7]], mushrooms: [[1, 6], [10, 1], [14, 7], [19, 4], [6, 0]], tallGrass: [[0, 2], [4, 6], [10, 7], [14, 11], [18, 6], [2, 11], [7, 11]] },
+    crystalpalace: { name: "The Crystal Palace", world: 2, comingSoon: true, theme: "crystalpal",   // (coming soon: the map is ready, the waves come later)
+              about: "A palace made entirely of glowing crystal. The road of blue crystal glass spirals around and around, deeper and deeper into the middle where your treehouse waits.",
+              path: [[0, 1], [17, 1], [17, 10], [2, 10], [2, 4], [14, 4], [14, 7], [6, 7]],
+              trees: [[19, 4], [19, 9], [0, 7], [8, 5], [11, 5], [5, 8], [10, 8], [15, 11], [4, 11]], mushrooms: [[1, 3], [19, 0], [15, 5], [9, 2], [0, 11]], tallGrass: [[4, 0], [12, 0], [3, 5], [16, 8], [12, 11], [8, 11], [4, 2]] },
+    atlantisthrone: { name: "The Throne of Atlantis", world: 2, comingSoon: true, theme: "throne",   // (coming soon: the map is ready, the waves come later)
+              about: "The throne room of the lost king of Atlantis, all royal blue and gold. Robots march in from BOTH sides along matching red carpets, past the giant golden throne, to your treehouse in the middle.",
+              mirror: true, base: [9, 8], throne: { x: 8, y: 0, w: 4, h: 3 },   // the giant throne at the top (nothing can be built there)
+              path: [[0, 2], [5, 2], [5, 6], [2, 6], [2, 10], [7, 10], [7, 9], [9, 9]],
+              trees: [[0, 4], [3, 4], [7, 4], [4, 8], [7, 6]], mushrooms: [[1, 8], [8, 11], [3, 0]], tallGrass: [[0, 11], [6, 0], [4, 11], [9, 5]] },
+    twilightdrop: { name: "The Twilight Drop", world: 2, comingSoon: true, theme: "twilight",   // (coming soon: the map is ready, the waves come later)
+              about: "The edge of the deep sea, where the sunlight runs out. Glowing jellyfish and sea pens light the way as the road goes down, step by step, like a giant staircase into the dark.",
+              path: [[0, 1], [4, 1], [4, 3], [8, 3], [8, 5], [12, 5], [12, 7], [16, 7], [16, 10], [11, 10]],
+              trees: [[2, 4], [6, 6], [10, 8], [14, 10], [18, 9], [7, 1], [11, 2], [15, 4], [3, 9]], mushrooms: [[1, 7], [10, 0], [14, 2], [18, 4], [7, 10]], tallGrass: [[0, 4], [5, 8], [9, 7], [13, 1], [17, 1], [19, 11], [2, 11]] },
+    midnighttrench: { name: "The Midnight Trench", world: 2, comingSoon: true, theme: "midnight",   // (coming soon: the map is ready, the waves come later)
+              about: "A long, dark trench where the only light comes from glowing sea creatures. The road zig-zags back and forth across the whole trench from the right, past giant old whale bones.",
+              path: [[19, 2], [2, 2], [2, 5], [17, 5], [17, 8], [2, 8], [2, 10], [9, 10]],
+              trees: [[5, 0], [11, 0], [17, 0], [6, 3], [13, 3], [8, 6], [14, 6], [5, 11], [14, 11]], mushrooms: [[0, 4], [19, 7], [0, 10], [10, 4], [12, 9]], tallGrass: [[2, 0], [9, 0], [4, 3], [16, 3], [4, 7], [12, 7], [18, 10]] },
+    abyss: { name: "The Abyss", world: 2, comingSoon: true, theme: "abyss",   // (coming soon: the map is ready, the waves come later)
+              about: "The very bottom of the ocean, the darkest place in the game. It's SO dark you can only see what your towers light up, and the robots' glowing eyes. Robots come from BOTH sides, and giant tentacles reach up out of the dark.",
+              path: [[19, 6], [14, 6], [14, 1], [6, 1], [6, 10], [13, 10], [13, 8]],
+              extraPaths: [[[0, 4], [3, 4], [3, 8], [6, 8]]],
+              trees: [[1, 1], [10, 3], [17, 2], [9, 7], [17, 10], [1, 10], [10, 11], [17, 8], [3, 6]], mushrooms: [[11, 5], [18, 4], [4, 1], [0, 7], [16, 0]], tallGrass: [[8, 3], [12, 3], [8, 6], [2, 2], [19, 11], [4, 11], [15, 11]] },
   },
 };
 /* ===================== end of PJ's settings ===================== */

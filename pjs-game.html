@@ -2413,7 +2413,7 @@ const Sound = {
 /* ---------- WORLD 2: THE SUNKEN KINGDOM ----------
    Three underwater levels on their own world map, opened by beating the Eye of the Storm on Normal or harder.
    Themes: "reef" (The Coral Reef), "kelp" (The Kelp Forest) and "sunken" (The Sunken City). */
-const SEA_THEMES = new Set(["reef", "kelp", "bay", "wreck", "sunken", "cove", "lagoon", "ghost", "steam", "smoker", "seavolcano"]);
+const SEA_THEMES = new Set(["reef", "kelp", "bay", "wreck", "sunken", "cove", "lagoon", "ghost", "steam", "smoker", "seavolcano", "atlantis", "crystalpal", "throne", "twilight", "midnight", "abyss"]);
 function seaTile(kind) {
   const c = document.createElement("canvas"); c.width = 16; c.height = 16; const x = c.getContext("2d");
   const px = (col, i, j) => { x.fillStyle = col; x.fillRect(i, j, 1, 1); };
@@ -2452,6 +2452,33 @@ function seaTile(kind) {
     for (let n = 0; n < 22; n++) px(rnd() < 0.5 ? "#2e2628" : "#161214", rnd() * 16 | 0, rnd() * 16 | 0);
     for (let n = 0; n < 2; n++) { let i = rnd() * 16 | 0, j = rnd() * 16 | 0; const dir = rnd() < 0.5; for (let k = 0; k < 6 + (rnd() * 6 | 0); k++) { px(k % 4 === 2 ? "#ff6a1a" : "#a8300e", i, j); if (dir) { i++; j += (rnd() * 3 | 0) - 1; } else { j++; i += (rnd() * 3 | 0) - 1; } } }   // magma glowing through jagged cracks
     if (rnd() < 0.25) { const i = 2 + rnd() * 12 | 0, j = 2 + rnd() * 12 | 0; px("#ff4a1a", i, j); px("#ffd04a", i, j - 1); }
+  } else if (kind === "atlantis") {   // Poseidon's Gates: white marble floor tiles with thin gold seams
+    x.fillStyle = "#dcdce6"; x.fillRect(0, 0, 16, 16);
+    for (let n = 0; n < 24; n++) px(rnd() < 0.5 ? "#e8e8f0" : "#c8cad6", rnd() * 16 | 0, rnd() * 16 | 0);
+    if (rnd() < 0.5) { let i = rnd() * 16 | 0; for (let j = 0; j < 16; j++) { if (rnd() < 0.6) px("#b4b6c4", i, j); i += (rnd() * 3 | 0) - 1; } }   // gray veins in the marble
+    x.fillStyle = "#c9a23a"; x.fillRect(0, 15, 16, 1); x.fillRect(15, 0, 1, 16); px("#ffe98a", 15, 15);
+  } else if (kind === "crystalpal") {   // The Crystal Palace: a floor of glittering purple and blue crystal
+    x.fillStyle = "#6a5aa8"; x.fillRect(0, 0, 16, 16);
+    for (let n = 0; n < 4; n++) { const i = rnd() * 14 | 0, j = rnd() * 14 | 0, c2 = ["#7e6ec0", "#5a4a98", "#6a8ad0", "#8a7ad8"][n]; for (let a = 0; a < 5; a++) for (let b = 0; b < 5 - a; b++) px(c2, i + a, j + b); }   // crystal facets
+    for (let n = 0; n < 3; n++) px(rnd() < 0.5 ? "#e8f0ff" : "#b8f0ff", rnd() * 16 | 0, rnd() * 16 | 0);   // glints
+  } else if (kind === "throne") {   // The Throne of Atlantis: royal blue tiles edged in gold
+    x.fillStyle = "#2a4a8a"; x.fillRect(0, 0, 16, 16);
+    for (let n = 0; n < 20; n++) px(rnd() < 0.5 ? "#345a9e" : "#223e78", rnd() * 16 | 0, rnd() * 16 | 0);
+    x.fillStyle = "#d9a21e"; x.fillRect(0, 0, 16, 1); x.fillRect(0, 0, 1, 16); px("#ffe98a", 0, 0);
+    if (rnd() < 0.3) { px("#ffd34d", 7, 7); px("#ffd34d", 8, 8); px("#ffd34d", 7, 8); px("#ffd34d", 8, 7); }   // a little gold stud
+  } else if (kind === "twilight") {   // The Twilight Drop: dim blue silt where the sunlight runs out, with the first glowing specks
+    x.fillStyle = "#34466a"; x.fillRect(0, 0, 16, 16);
+    for (let n = 0; n < 26; n++) px(rnd() < 0.5 ? "#3e5278" : "#2a3a5c", rnd() * 16 | 0, rnd() * 16 | 0);
+    if (rnd() < 0.35) px("#8ae8ff", rnd() * 16 | 0, rnd() * 16 | 0);
+    if (rnd() < 0.2) { const i = 2 + rnd() * 12 | 0, j = 2 + rnd() * 12 | 0; px("#5a6a8a", i, j); px("#5a6a8a", i + 1, j); }
+  } else if (kind === "midnight") {   // The Midnight Trench: almost black, with tiny blue sparks of glowing sea life
+    x.fillStyle = "#141c30"; x.fillRect(0, 0, 16, 16);
+    for (let n = 0; n < 22; n++) px(rnd() < 0.5 ? "#1a2440" : "#0e1424", rnd() * 16 | 0, rnd() * 16 | 0);
+    for (let n = 0; n < 2; n++) if (rnd() < 0.5) px(rnd() < 0.5 ? "#4ad8ff" : "#2a8ab8", rnd() * 16 | 0, rnd() * 16 | 0);
+  } else if (kind === "abyss") {   // The Abyss: the blackest, deepest sea floor, with the odd purple glow
+    x.fillStyle = "#0c0a16"; x.fillRect(0, 0, 16, 16);
+    for (let n = 0; n < 18; n++) px(rnd() < 0.5 ? "#141024" : "#08060e", rnd() * 16 | 0, rnd() * 16 | 0);
+    if (rnd() < 0.25) { const i = 2 + rnd() * 12 | 0, j = 2 + rnd() * 12 | 0; px("#b06aff", i, j); px("#5a2a8a", i + 1, j); }
   } else if (kind === "bay") {   // bright, sunny bay sand with a turquoise shimmer, scattered with seashells and the odd pearl
     x.fillStyle = "#f2e2b0"; x.fillRect(0, 0, 16, 16);
     for (let n = 0; n < 30; n++) px(rnd() < 0.5 ? "#fbefc8" : "#e0d098", rnd() * 16 | 0, rnd() * 16 | 0);
@@ -2478,7 +2505,7 @@ function seaTile(kind) {
   }
   return c;
 }
-const SEA_TILES = { ...Object.fromEntries(["cove", "lagoon", "ghost", "steam", "smoker", "seavolcano"].map((k) => [k, Array.from({ length: 8 }, () => seaTile(k))])), bay: Array.from({ length: 8 }, () => seaTile("bay")), wreck: Array.from({ length: 8 }, () => seaTile("wreck")), reef: Array.from({ length: 8 }, () => seaTile("reef")), kelp: Array.from({ length: 8 }, () => seaTile("kelp")), sunken: Array.from({ length: 8 }, () => seaTile("sunken")) };
+const SEA_TILES = { ...Object.fromEntries(["cove", "lagoon", "ghost", "steam", "smoker", "seavolcano", "atlantis", "crystalpal", "throne", "twilight", "midnight", "abyss"].map((k) => [k, Array.from({ length: 8 }, () => seaTile(k))])), bay: Array.from({ length: 8 }, () => seaTile("bay")), wreck: Array.from({ length: 8 }, () => seaTile("wreck")), reef: Array.from({ length: 8 }, () => seaTile("reef")), kelp: Array.from({ length: 8 }, () => seaTile("kelp")), sunken: Array.from({ length: 8 }, () => seaTile("sunken")) };
 Object.assign(SCENERY_LOOK, {
   wreck: { tree: "mast", mushroom: "barrel", tallgrass: "seagrass" },
   reef: { tree: "coral", mushroom: "anemone", tallgrass: "seagrass" },
@@ -2489,6 +2516,12 @@ Object.assign(SCENERY_LOOK, {
   steam: { tree: "steamvent", mushroom: "tubeworm", tallgrass: "urchin" },
   smoker: { tree: "blacksmoker", mushroom: "tubeworm", tallgrass: "obsidianrock" },
   seavolcano: { tree: "magmarock", mushroom: "lavapool", tallgrass: "blacksmoker" },
+  atlantis: { tree: "marblecolumn", mushroom: "trident", tallgrass: "amphora" },
+  crystalpal: { tree: "crystalspire", mushroom: "crystalcluster", tallgrass: "glowpearl" },
+  throne: { tree: "goldstatue", mushroom: "treasure", tallgrass: "amphora" },
+  twilight: { tree: "seapen", mushroom: "glowjelly", tallgrass: "obsidianrock" },
+  midnight: { tree: "ribcage", mushroom: "lurelight", tallgrass: "glowcoral" },
+  abyss: { tree: "tentacle", mushroom: "glowjelly", tallgrass: "glowcoral" },
   kelp: { tree: "kelp", mushroom: "urchin", tallgrass: "seagrass" },
   sunken: { tree: "ruinpillar", mushroom: "treasure", tallgrass: "seagrass" },
 });
@@ -2536,6 +2569,67 @@ SPR.blacksmoker = pixSprite(16, 16, ({ P, rect, disc }) => {   // a tall black c
   for (let j = 6; j <= 15; j++) { const w = 1.5 + (j - 6) * 0.35; for (let i = Math.round(8 - w); i <= Math.round(8 + w); i++) P(i, j, i < 8 ? "#2a2428" : "#1a1618"); }
   rect(6, 6, 10, 6, "#ff7a2a"); P(8, 5, "#ffd04a"); P(7, 9, "#c84a1a"); P(9, 12, "#c84a1a");
   disc(8, 3, 2.2, "#3a3438"); disc(10, 1, 1.8, "#2a2428"); disc(6, 1, 1.4, "#4a4448");   // black smoke
+});
+// ---- Lost Atlantis and The Abyss scenery ----
+SPR.marblecolumn = pixSprite(16, 16, ({ P, rect }) => {   // a white marble column with a gold top
+  rect(5, 3, 10, 13, "#ecedf4"); for (const i of [6, 8]) rect(i, 4, i, 12, "#c4c8d6"); rect(10, 3, 10, 13, "#b0b4c4");
+  rect(4, 1, 11, 2, "#ffd34d"); P(4, 1, "#fff1a8"); P(5, 1, "#fff1a8"); rect(4, 14, 11, 15, "#d0d4e0"); rect(11, 14, 11, 15, "#a8acbc");
+});
+SPR.trident = pixSprite(16, 16, ({ P, rect, disc }) => {   // Poseidon's golden trident, stuck in a rock
+  disc(7.5, 14.5, 3.2, "#6a7480"); P(6, 13, "#8a94a0");
+  rect(7, 4, 8, 13, "#ffd34d"); rect(8, 4, 8, 13, "#c9a23a"); rect(3, 5, 12, 6, "#ffd34d"); rect(3, 6, 12, 6, "#c9a23a");
+  rect(3, 1, 4, 5, "#ffd34d"); rect(11, 1, 12, 5, "#ffd34d"); rect(7, 0, 8, 4, "#ffd34d"); P(3, 0, "#fff1a8"); P(12, 0, "#fff1a8"); P(7, 0, "#fff1a8");
+});
+SPR.amphora = pixSprite(16, 16, ({ P, rect, disc }) => {   // an old clay vase with a painted stripe
+  disc(8, 10, 4.6, "#c86a3a"); rect(6, 3, 9, 6, "#c86a3a"); rect(5, 2, 10, 2, "#a8502a"); rect(7, 14, 8, 15, "#a8502a");
+  rect(4, 10, 11, 10, "#2a1a10"); for (const i of [5, 8, 10]) P(i, 11, "#f0c890"); P(4, 4, "#a8502a"); P(3, 5, "#a8502a"); P(11, 4, "#a8502a"); P(12, 5, "#a8502a"); P(6, 8, "#e89a6a");
+});
+SPR.crystalspire = pixSprite(16, 16, ({ P, rect }) => {   // a tall glowing purple crystal with a little blue one beside it
+  for (let j = 0; j <= 15; j++) { const w = Math.min(2.6, j / 2.5); for (let i = Math.round(8 - w); i <= Math.round(8 + w); i++) P(i, j, i < 8 ? "#c8a8ff" : "#8a5ae0"); }
+  for (let j = 3; j <= 12; j++) P(7, j, "#f0e8ff");
+  for (let j = 9; j <= 15; j++) { const w = Math.min(1.2, (j - 9) / 2.5); for (let i = Math.round(3 - w); i <= Math.round(3 + w); i++) P(i, j, i < 3 ? "#a8f0ff" : "#4ab8e0"); }
+});
+SPR.crystalcluster = pixSprite(16, 16, ({ P }) => {   // a bunch of small crystals
+  for (const [cx, top, a, b] of [[4, 7, "#a8f0ff", "#4ab8e0"], [8, 3, "#d8b8ff", "#9a6ae8"], [12, 8, "#ffb8f0", "#d86ac0"]])
+    for (let j = top; j <= 15; j++) { const w = Math.min(1.6, (j - top) / 2); for (let i = Math.round(cx - w); i <= Math.round(cx + w); i++) P(i, j, i < cx ? a : b); }
+});
+SPR.glowpearl = pixSprite(16, 16, ({ P, rect, disc }) => {   // a giant glowing pearl on a marble stand
+  rect(5, 12, 10, 15, "#d0d4e0"); rect(4, 12, 11, 12, "#ffd34d"); rect(10, 13, 10, 15, "#a8acbc");
+  disc(7.5, 7.5, 4, "#dce6ff"); disc(7, 7, 2.6, "#f4f8ff"); P(6, 5, "#ffffff"); P(5, 6, "#ffffff"); P(10, 9, "#b8c8f0");
+});
+SPR.goldstatue = pixSprite(16, 16, ({ P, rect, disc }) => {   // a golden statue of a merman king holding a trident
+  rect(3, 13, 12, 15, "#d0d4e0"); rect(12, 13, 12, 15, "#a8acbc");
+  disc(7.5, 3, 2, "#ffd34d"); rect(6, 0, 9, 0, "#fff1a8"); P(6, 1, "#fff1a8"); P(9, 1, "#fff1a8");   // head and crown
+  rect(6, 5, 9, 9, "#ffd34d"); rect(9, 5, 9, 9, "#c9a23a"); rect(7, 10, 9, 11, "#e0b030"); rect(9, 12, 11, 12, "#e0b030"); P(5, 12, "#e0b030"); rect(5, 12, 6, 12, "#c9a23a");   // body and tail
+  rect(11, 1, 11, 11, "#ffe98a"); P(10, 1, "#ffe98a"); P(12, 1, "#ffe98a"); rect(10, 6, 10, 6, "#ffd34d");
+});
+SPR.seapen = pixSprite(16, 16, ({ P, rect }) => {   // a feathery glowing sea pen
+  rect(7, 9, 8, 15, "#c87aa8"); for (let j = 1; j <= 10; j++) { const w = 1 + Math.min(3, j / 2.5) * (j < 9 ? 1 : 0.5); P(Math.round(7 - w), j, j % 2 ? "#ff9ad8" : "#e070b8"); P(Math.round(8 + w), j, j % 2 ? "#e070b8" : "#ff9ad8"); rect(7, j, 8, j, "#f0b8e0"); }
+  P(7, 0, "#ffe0f4"); P(8, 0, "#ffe0f4");
+});
+SPR.glowjelly = pixSprite(16, 16, ({ P, rect, disc }) => {   // a glowing jellyfish drifting just above the floor
+  for (let j = 1; j <= 6; j++) for (let i = 3; i <= 12; i++) if (((i - 7.5) / 4.8) ** 2 + ((j - 6.5) / 5.5) ** 2 <= 1) P(i, j, j < 3 ? "#c8f4ff" : "#7ad8ff");
+  rect(4, 6, 11, 6, "#4ab8e0"); disc(7.5, 4, 1.4, "#ffffff");
+  for (const i of [4, 6, 9, 11]) for (let j = 7; j <= 14; j++) P(i + ((j + i) % 3 === 0 ? 1 : 0), j, j % 2 ? "#5ab8f0" : "#9ae8ff");
+});
+SPR.ribcage = pixSprite(16, 16, ({ P, rect }) => {   // old whale bones sticking out of the sand
+  rect(0, 14, 15, 15, "#d0ccb8"); rect(0, 14, 15, 14, "#e8e4d0");
+  for (const [x0, h] of [[2, 9], [6, 12], [10, 11], [14, 7]]) for (let k = 0; k < h; k++) P(x0 + Math.round(Math.sin(k / h * 1.7) * 2.2), 13 - k, k % 4 === 3 ? "#c4bea6" : "#ece8d6");
+});
+SPR.lurelight = pixSprite(16, 16, ({ P, disc }) => {   // a glowing lure, like an anglerfish's, rising from a dark rock
+  disc(7.5, 13, 4.2, "#2a2e3a"); P(5, 11, "#3e4454"); P(6, 11, "#3e4454");
+  for (const [i, j] of [[7, 9], [7, 8], [8, 7], [8, 6], [9, 5], [10, 4]]) P(i, j, "#4a5a6a");
+  disc(11.5, 3, 2.3, "#6af0ff"); P(11, 2, "#ffffff"); P(12, 3, "#e0ffff");
+});
+SPR.glowcoral = pixSprite(16, 16, ({ P, rect }) => {   // deep-sea coral that glows blue
+  rect(7, 8, 8, 15, "#2a8ab8"); rect(4, 5, 4, 9, "#3ad8e8"); rect(4, 9, 7, 9, "#2a8ab8"); rect(11, 3, 11, 8, "#3ad8e8"); rect(8, 8, 11, 8, "#2a8ab8"); rect(7, 2, 8, 8, "#3ad8e8");
+  for (const [i, j] of [[4, 4], [11, 2], [7, 1], [8, 1]]) P(i, j, "#c8ffff");
+});
+SPR.tentacle = pixSprite(16, 16, ({ P, disc }) => {   // a giant purple tentacle curling up out of the darkness
+  const pts = []; for (let k = 0; k <= 26; k++) { const t2 = k / 26; pts.push([7 + Math.sin(t2 * 4.2) * 3.2 * t2, 15 - t2 * 13, 2.6 - t2 * 1.9]); }
+  for (const [i, j, rr] of pts) disc(i, j, Math.max(0.6, rr), "#8a3ab8");
+  for (const [i, j, rr] of pts) if (rr > 1.2) P(Math.round(i + rr - 0.6), Math.round(j), "#5a1e80");
+  for (let k = 2; k < 22; k += 4) { const [i, j] = pts[k]; P(Math.round(i - 1), Math.round(j), "#e0a8f0"); }
 });
 SPR.giantclam = pixSprite(16, 16, ({ P, rect, disc }) => {   // a big open clam with a shiny pearl inside
   for (let i = 1; i <= 14; i++) for (let j = 2; j <= 8; j++) if (Math.hypot((i - 7.5) / 6.8, (j - 8.5) / 6) <= 1) P(i, j, i % 3 === 0 ? "#c8a0c8" : j < 5 ? "#f4d8f0" : "#e0b8e0");   // top shell, with ridges
@@ -2755,7 +2849,7 @@ for (const [k, draw] of [
 function flipCanvas(src) { const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; const x = c.getContext("2d"); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(src, 0, 0); return c; }
 // Underwater: light rays and caustics drifting over the board, and bubbles rising (drawn over everything)
 function drawUnderwater(x) {
-  const t = G.time, th = G.map.theme, deep = th === "sunken" ? 1 : th === "kelp" ? 0.6 : 0.3;
+  const t = G.time, th = G.map.theme, deep = th === "sunken" || th === "twilight" ? 1 : th === "midnight" || th === "abyss" ? 1.4 : th === "kelp" ? 0.6 : 0.3;
   const warm = th === "smoker" || th === "seavolcano", ghostly = th === "ghost";   // (the volcanic levels glow warm, the Ghost Ship glows green)
   x.save(); x.globalCompositeOperation = "soft-light"; x.fillStyle = warm ? "rgba(255,110,40,0.45)" : ghostly ? "rgba(60,230,150,0.45)" : `rgba(0,140,255,${0.55 + deep * 0.2})`; x.fillRect(0, 0, 640, 384); x.restore();   // the blue of the deep sea
   x.fillStyle = warm ? "rgba(60,10,0,0.12)" : ghostly ? "rgba(0,40,30,0.18)" : `rgba(10,60,130,${0.06 + deep * 0.12})`; x.fillRect(0, 0, 640, 384);
@@ -5004,13 +5098,14 @@ function buildMap(L) {
   // A big landmark (like the pyramid) covers several squares: nothing can be built there.
   if (lv.landmark) for (let j = 0; j < lv.landmark.h; j++) for (let i = 0; i < lv.landmark.w; i++) { const cx = lv.landmark.x + i, cy = lv.landmark.y + j; if (cells[cy] && cells[cy][cx] === "grass") scenery[cx + "," + cy] = "landmark"; }
   if (lv.goldPiles) for (const [gx, gy] of lv.goldPiles) for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) { const cx = gx + i, cy = gy + j; if (cells[cy] && cells[cy][cx] === "grass") scenery[cx + "," + cy] = "landmark"; }   // (under Pirate Cove's big piles of gold)
+  if (lv.throne) for (let j = 0; j < lv.throne.h; j++) for (let i = 0; i < lv.throne.w; i++) { const cx = lv.throne.x + i, cy = lv.throne.y + j; if (cells[cy] && cells[cy][cx] === "grass") scenery[cx + "," + cy] = "landmark"; }   // (under the giant throne)
   if (lv.tunnel) for (let j = 0; j < lv.tunnel.h; j++) for (let i = 0; i < lv.tunnel.w; i++) { const cx = lv.tunnel.x + i, cy = lv.tunnel.y + j; if (cells[cy] && cells[cy][cx] === "grass") scenery[cx + "," + cy] = "landmark"; }   // (under the giant skull rock)
   if (lv.moon) for (let j = 0; j < lv.moon.h; j++) for (let i = 0; i < lv.moon.w; i++) { const cx = lv.moon.x + i, cy = lv.moon.y + j; if (cells[cy] && cells[cy][cx] === "grass") scenery[cx + "," + cy] = "landmark"; }   // the Moon (Infinity)
   const quick = new Set((lv.quicksand || []).map(([qx, qy]) => qx + "," + qy));   // quicksand squares on the road
   const lava = new Set((lv.lava || []).map(([qx, qy]) => qx + "," + qy));   // glowing lava squares on the road
   const ice = new Set((lv.ice || []).map(([qx, qy]) => qx + "," + qy));   // icy road squares on the frozen lake
   const look = Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) => (x * 31 + y * 17 + x * y) % 97));
-  return { goldPiles: lv.goldPiles, tunnel: lv.tunnel, islands: lv.islands, waterfalls: lv.waterfalls, landmark: lv.landmark, moon: lv.moon, quick, lava, ice, lake: lv.lake, cells, segs: paths[0].segs, total: paths[0].total, paths, flights, factoryOrder, gate: gates[0], gates, base: { x: bLeft, y: bTop, img: tree, gray: grayCopy(tree) }, grassOrder: grass, look, scenery, theme };
+  return { throne: lv.throne, goldPiles: lv.goldPiles, tunnel: lv.tunnel, islands: lv.islands, waterfalls: lv.waterfalls, landmark: lv.landmark, moon: lv.moon, quick, lava, ice, lake: lv.lake, cells, segs: paths[0].segs, total: paths[0].total, paths, flights, factoryOrder, gate: gates[0], gates, base: { x: bLeft, y: bTop, img: tree, gray: grayCopy(tree) }, grassOrder: grass, look, scenery, theme };
 }
 // Where a robot is right now (robots on a two-factory level each follow their own path).
 function rpos(r) { const q = posAt(r.path || G.map, r.d); if (r.flying) q.y -= 14; return q; }   // flying robots are up in the air
@@ -5089,6 +5184,7 @@ function paintGround(x, map, factoryCount) {
   }
   if (map.theme === "ghost") drawShipDeck(x, map);
   if (map.theme === "cove") drawGoldStacks(x, map);
+  if (map.throne) drawThrone(x, map.throne);
   drawFactory(x, map);
   drawBase(x, map, false);
   if (map.tunnel) drawSkullRock(x, map.tunnel);   // (also drawn again over the robots during a battle)
@@ -5108,6 +5204,37 @@ function drawShipDeck(x, map) {
     for (let a = 0; a < 8; a++) { const ang = a / 8 * Math.PI * 2; x.beginPath(); x.moveTo(wx, wy); x.lineTo(wx + Math.cos(ang) * 15, wy + Math.sin(ang) * 15); x.stroke(); } x.fillStyle = "#c8a060"; x.beginPath(); x.arc(wx, wy, 3, 0, Math.PI * 2); x.fill(); done = true; break; } if (done) break; }
   let ropes = 0; for (let cy = 1; cy < ROWS - 1 && ropes < 3; cy++) for (let cx = COLS - 3; cx > 1 && ropes < 3; cx -= 6) if (free(cx, cy) && (cx + cy * 3) % 4 === 2) {   // coils of rope
     ropes++; const rx = cx * T + 16, ry = cy * T + 18; for (let k = 3; k >= 0; k--) { x.strokeStyle = k % 2 ? "#a88a5a" : "#7a6038"; x.lineWidth = 2.5; x.beginPath(); x.ellipse(rx, ry, 4 + k * 3, 2.5 + k * 1.8, 0, 0, Math.PI * 2); x.stroke(); } }
+}
+// The Throne of Atlantis: a giant golden throne at the top of the board (pixel art, 1 dot = 4 pixels)
+let THRONE_ART = null;
+function drawThrone(x, t) {
+  if (!THRONE_ART) { const W = t.w * 8, H = t.h * 8, c = document.createElement("canvas"); c.width = W; c.height = H; const k = c.getContext("2d"), cx = W / 2;
+    const P = (i, j, col) => { k.fillStyle = col; k.fillRect(i, j, 1, 1); }, R = (x0, y0, x1, y1, col) => { k.fillStyle = col; k.fillRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1); };
+    R(2, H - 3, W - 3, H - 1, "#1a1408"); R(3, H - 3, W - 4, H - 2, "#d0d4e0"); R(3, H - 3, W - 4, H - 3, "#f0f2f8");   // marble steps
+    R(5, H - 6, W - 6, H - 4, "#1a1408"); R(6, H - 6, W - 7, H - 5, "#e0e2ec");
+    R(cx - 9, 2, cx + 8, H - 7, "#3a2a08"); R(cx - 8, 3, cx + 7, H - 8, "#e0b030"); R(cx - 8, 3, cx - 6, H - 8, "#ffe98a"); R(cx + 5, 3, cx + 7, H - 8, "#a87a10");   // the tall golden back
+    R(cx - 5, 5, cx + 4, H - 11, "#6a1220"); R(cx - 4, 6, cx + 3, H - 12, "#b02a3a"); R(cx - 4, 6, cx - 3, H - 12, "#d04a5a");   // red velvet cushion on the back
+    for (const [i, j] of [[cx - 9, 0], [cx - 1, -1], [cx + 7, 0]]) { R(i, j + 1, i + 2, j + 3, "#3a2a08"); R(i, j + 1, i + 1, j + 2, "#ffd34d"); }   // crown points on top
+    P(cx - 1, 1, "#4ab8e0"); P(cx, 1, "#4ab8e0"); P(cx - 1, 8, "#ffd34d"); P(cx, 9, "#ffd34d"); P(cx - 2, 9, "#ffd34d");   // a sapphire and a gold trident badge
+    R(cx - 13, H - 15, cx - 9, H - 7, "#3a2a08"); R(cx - 12, H - 14, cx - 10, H - 8, "#e0b030"); R(cx + 8, H - 15, cx + 12, H - 7, "#3a2a08"); R(cx + 9, H - 14, cx + 11, H - 8, "#c9a23a");   // arm rests
+    R(cx - 9, H - 10, cx + 8, H - 7, "#3a2a08"); R(cx - 8, H - 10, cx + 7, H - 8, "#b02a3a"); R(cx - 8, H - 10, cx + 7, H - 10, "#d04a5a");   // the seat
+    for (const i of [cx - 12, cx + 10]) { P(i, H - 15, "#fff1a8"); }
+    THRONE_ART = c; }
+  x.save(); x.imageSmoothingEnabled = false; x.fillStyle = "rgba(0,0,0,0.25)"; x.beginPath(); x.ellipse((t.x + t.w / 2) * T, (t.y + t.h) * T - 4, t.w * T / 2, 8, 0, 0, Math.PI * 2); x.fill();
+  x.drawImage(THRONE_ART, t.x * T, t.y * T, t.w * T, t.h * T); x.restore();
+}
+// The Abyss: it's so dark down there that you can only see what's lit up: your towers, your treehouse, the factories and the robots' glowing eyes
+let ABYSS_C = null;
+function drawAbyssDark(x) {
+  if (!ABYSS_C) { ABYSS_C = document.createElement("canvas"); ABYSS_C.width = 640; ABYSS_C.height = 384; }
+  const k = ABYSS_C.getContext("2d"); k.globalCompositeOperation = "source-over"; k.clearRect(0, 0, 640, 384); k.fillStyle = "rgba(4,0,14,0.72)"; k.fillRect(0, 0, 640, 384);
+  k.globalCompositeOperation = "destination-out";
+  const hole = (px, py, rr) => { const g = k.createRadialGradient(px, py, rr * 0.35, px, py, rr); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)"); k.fillStyle = g; k.beginPath(); k.arc(px, py, rr, 0, Math.PI * 2); k.fill(); };
+  for (const t of G.towers) hole(t.x * T + 16, t.y * T + 16, 76);
+  const b = G.map.base; if (b) hole((b.x + 1) * T, (b.y + 1) * T, 90);
+  for (const g of G.map.gates || []) hole((g.x + 1) * T, (g.y + 1) * T, 50);
+  for (const r of G.robots) if (!r.dead) { const p = rpos(r); hole(p.x, p.y, 26); }
+  x.drawImage(ABYSS_C, 0, 0);
 }
 // Pirate Cove: big arching heaps of gold coins on the sides of the board (pixel art)
 let GOLD_PILE = null;
@@ -5490,6 +5617,18 @@ function makePathLayer(map) {
     ? { rim: hex("#ff6a2a"), dirt: hex("#4a4044"), dark: hex("#3a3034"), light: hex("#6a5e62"), edge: hex("#2a2024"), stone: hex("#ff9a4a"), rut: hex("#443a3e"), tuft: hex("#c83a2a"), tuft2: hex("#f0e8e0") }
     : map.theme === "seavolcano"   // a river of cooled lava, still glowing at the edges
     ? { rim: hex("#ff5a1a"), dirt: hex("#5a2a1e"), dark: hex("#4a1e14"), light: hex("#8a3a22"), edge: hex("#2a0e08"), stone: hex("#ffb03a"), rut: hex("#52241a"), tuft: hex("#ff7a2a"), tuft2: hex("#ffd04a") }
+    : map.theme === "atlantis"   // a road of golden mosaic tiles
+    ? { rim: hex("#8a6a1a"), dirt: hex("#e8c25a"), dark: hex("#d4aa40"), light: hex("#ffe48a"), edge: hex("#b08a2a"), stone: hex("#4ab8e0"), rut: hex("#dcb64e"), tuft: hex("#ffffff"), tuft2: hex("#ffe98a") }
+    : map.theme === "crystalpal"   // a road of glowing blue crystal glass
+    ? { rim: hex("#2a3a7a"), dirt: hex("#8ad8f0"), dark: hex("#6ac0e0"), light: hex("#c8f4ff"), edge: hex("#4a8ac0"), stone: hex("#ffffff"), rut: hex("#7acce8"), tuft: hex("#d8b8ff"), tuft2: hex("#ffffff") }
+    : map.theme === "throne"   // a royal red carpet with gold edges
+    ? { rim: hex("#ffd34d"), dirt: hex("#b02a3a"), dark: hex("#901e2e"), light: hex("#d04a5a"), edge: hex("#6a1220"), stone: hex("#ffd34d"), rut: hex("#a42434"), tuft: hex("#ffd34d"), tuft2: hex("#fff1a8") }
+    : map.theme === "twilight"   // a pale path of glowing sand down into the dark
+    ? { rim: hex("#1a2440"), dirt: hex("#8a9ab8"), dark: hex("#74849f"), light: hex("#a8b8d4"), edge: hex("#5a6a8a"), stone: hex("#8ae8ff"), rut: hex("#808fac"), tuft: hex("#ff9ad8"), tuft2: hex("#8ae8ff") }
+    : map.theme === "midnight"   // a dark trail lit by glowing blue sea life along its edges
+    ? { rim: hex("#4ad8ff"), dirt: hex("#2e3a58"), dark: hex("#26304a"), light: hex("#3e4c6e"), edge: hex("#1a2238"), stone: hex("#8af0ff"), rut: hex("#2a3450"), tuft: hex("#3ad8e8"), tuft2: hex("#c8ffff") }
+    : map.theme === "abyss"   // a faint glowing purple trail into the deepest dark
+    ? { rim: hex("#b06aff"), dirt: hex("#3a2a5a"), dark: hex("#30224c"), light: hex("#4e3a74"), edge: hex("#1e1430"), stone: hex("#e0a8ff"), rut: hex("#342652"), tuft: hex("#8a3ab8"), tuft2: hex("#e0a8ff") }
     : map.theme === "bay"
     // a path of crushed white seashells
     ? { rim: hex("#b08aa8"), dirt: hex("#f4ecdc"), dark: hex("#e8dcc8"), light: hex("#fffaf0"), edge: hex("#dcc8c0"), stone: hex("#f0c8dc"), rut: hex("#ecdfcc"), tuft: hex("#3fae8a"), tuft2: hex("#5fd0a8") }
@@ -9718,6 +9857,7 @@ function draw() {
   }
   if (G.map.theme === "blizzard" && !PREFS.simple) drawBlizzardWind(x, true);
   if (SEA_THEMES.has(G.map.theme) && !PREFS.simple) drawUnderwater(x);
+  if (G.map.theme === "abyss") drawAbyssDark(x);
   if ((G.map.theme === "thunder" || G.map.theme === "storm") && !PREFS.simple) drawStormRain(x);
   drawBonusLeaf(x);
   drawPet(x);
