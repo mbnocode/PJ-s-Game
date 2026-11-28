@@ -2784,6 +2784,154 @@ for (const [k, draw] of [
     P(0, 7, "#c8d0d6"); P(0, 10, "#c8d0d6"); P(1, 8, "#4a5059"); P(1, 9, "#4a5059");   // the propeller
   }],
 ]) { SPR[k] = pixSprite(16, 16, draw); SPRF[k] = flipCanvas(SPR[k]); }
+// ---- Better, more detailed art (32 x 32) for the sea robots and the Plank Layer: replaces the older 16 x 16 pictures above ----
+{
+  // New 32 x 32 art for the sea robots (non-bosses) and the Paratrooper. All face right.
+  const ell = (P, cx, cy, rx, ry, f) => { for (let j = Math.floor(cy - ry); j <= cy + ry; j++) for (let i = Math.floor(cx - rx); i <= cx + rx; i++) { const dx = i + 0.5 - cx, dy = j + 0.5 - cy; if ((dx / rx) ** 2 + (dy / ry) ** 2 <= 1) { const c = typeof f === "function" ? f(dx / rx, dy / ry, i, j) : f; if (c) P(i, j, c); } } };
+  const shade = (cols) => (nx, ny) => { const l = 0.55 - nx * 0.3 - ny * 0.55; return cols[Math.max(0, Math.min(cols.length - 1, Math.floor(l * cols.length)))]; };
+  const line = (P, pts, col, w = 1) => { for (let k = 0; k < pts.length - 1; k++) { const [a, b] = pts[k], [c, d] = pts[k + 1], n = Math.max(Math.abs(c - a), Math.abs(d - b)) * 2 || 1; for (let s = 0; s <= n; s++) { const x = a + (c - a) * s / n, y = b + (d - b) * s / n; for (let q = 0; q < w; q++) P(x, y + q, typeof col === "function" ? col(x, y) : col); } } };
+  const NEW_SEA_ART = [
+    ["subbot", ({ P, rect, disc }) => {   // a chunky yellow mini-sub with a steel drill nose, a brass porthole with a red robot eye, a conning tower and a propeller
+      const Y = ["#8a5a08", "#b8800e", "#e0a81a", "#f2c230", "#ffe066", "#fff3b0"];
+      ell(P, 15, 19, 12, 7.5, shade(Y));
+      rect(11, 9, 18, 13, "#e0a81a"); rect(11, 9, 18, 9, "#ffe066"); rect(18, 10, 18, 13, "#b8800e"); rect(12, 10, 13, 12, "#fff3b0");   // the conning tower
+      rect(15, 3, 15, 8, "#7a8089"); rect(15, 3, 19, 3, "#7a8089"); rect(19, 3, 19, 5, "#9aa4ac"); P(19, 5, "#8fd3ff");   // the periscope
+      for (let j = 12; j <= 26; j++) { const w = Math.max(0, 5 - Math.abs(j - 19) * 0.7); for (let i = 26; i <= 26 + w; i++) P(i, j, (i + j) % 3 === 0 ? "#5a646c" : j < 18 ? "#d8e0e6" : "#9aa4ac"); }   // the steel drill nose
+      for (const x0 of [8, 22]) for (let j = 13; j <= 25; j++) if ((j + x0) % 2) P(x0, j, "#b8800e");   // rivet seams
+      disc(17.5, 19, 4.2, "#8a6a1a"); disc(17.5, 19, 3.4, "#c9a23a"); disc(17.5, 19, 2.6, "#1e3a6a"); P(17, 19, "#ff3b2f"); P(18, 19, "#ff8a6a"); P(17, 18, "#ff6a4a"); P(16, 17, "#8fd3ff");   // the porthole and its glowing eye
+      disc(11.5, 19, 2, "#8a6a1a"); disc(11.5, 19, 1.3, "#3d8fe0"); P(11, 18, "#c8ecff");
+      for (let j = 10; j <= 13; j++) P(6 - (13 - j), j, "#b8800e"); rect(4, 13, 7, 13, "#b8800e");   // a back fin
+      rect(2, 17, 3, 21, "#4a5059"); rect(0, 12, 1, 16, "#c8d0d6"); rect(0, 22, 1, 26, "#9aa4ac"); P(1, 19, "#7a8089");   // the propeller
+      for (const [i, j] of [[29, 9], [30, 7], [27, 6]]) P(i, j, "#c8ecff");   // bubbles
+    }],
+    ["jellybot", ({ P, rect, disc }) => {   // a glowing robot jellyfish: a see-through glass dome with circuits inside, one big eye, and sparking wire tentacles
+      ell(P, 16, 12, 12, 10, (nx, ny) => ny > 0.15 ? null : nx * nx + ny * ny > 0.78 ? "#2fb8a0" : ny < -0.55 ? "#d8fff8" : nx < -0.3 ? "#a8f4ea" : "#6ad8cc");
+      for (const [i, j] of [[10, 6], [11, 6], [12, 5], [21, 6], [22, 7], [9, 10], [24, 10]]) P(i, j, "#2a8a7a");   // circuit lines inside
+      disc(16, 8.5, 4.2, "#16191d"); disc(16, 8.5, 3, "#ff3a8a"); disc(16, 8.5, 1.4, "#ffd0e4"); P(14, 6, "#ffffff");   // the big eye
+      rect(4, 13, 28, 14, "#1e7a6a"); for (let i = 5; i <= 27; i += 3) P(i, 13, i % 2 ? "#fff36a" : "#7affea");   // the rim with blinking lights
+      for (const [bx, ph] of [[6, 0], [10, 1.2], [14, 2.4], [18, 0.6], [22, 1.8], [26, 3]]) for (let j = 15; j <= 30; j++) { const xx = bx + Math.round(Math.sin(j * 0.55 + ph) * 1.4); P(xx, j, j % 4 === 3 ? "#fff36a" : "#7ae0d0"); if (j > 27) P(xx, j, "#c8fff4"); }
+      for (const [i, j] of [[3, 20], [29, 23], [8, 29], [24, 30]]) { P(i, j, "#fff7a0"); P(i + 1, j - 1, "#fff7a0"); }   // sparks
+    }],
+    ["crabclaw", ({ P, rect, disc }) => {   // a rusty robot crab with two huge steel claws, glowing red eyes on stalks, and a riveted shell
+      const R = ["#4a1e10", "#7a3018", "#a8461e", "#c8623a", "#e07a4a", "#f4a070"];
+      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const x0 = 16 + s * (5 + k * 3); line(P, [[x0, 22], [x0 + s * 3, 25], [x0 + s * 3, 29]], "#5a2a18"); P(x0 + s * 3, 30, "#3a1a0c"); }   // 6 legs
+      for (const s of [-1, 1]) line(P, [[16 + s * 7, 17], [16 + s * 10, 14], [16 + s * 11, 13]], "#7a848c", 2);   // arms
+      ell(P, 16, 19, 10.5, 7, shade(R));
+      for (const i of [10, 14, 18, 22]) P(i, 16, "#4a1e10"); rect(12, 22, 20, 22, "#4a1e10"); for (const i of [13, 15, 17, 19]) P(i, 23, "#2a1008");   // rivets and a mouth grille
+      for (const i of [12, 20]) { rect(i, 8, i, 13, "#8a949c"); disc(i + 0.5, 7.5, 2, "#ff2a2a"); P(i, 6, "#ffd0d0"); }   // eyes on stalks
+      const ST = shade(["#4a545c", "#7a848c", "#a8b4bc", "#c9d4dc", "#eef2f5"]);
+      for (const s of [-1, 1]) { const cx = s < 0 ? 5 : 27;   // big steel pincers: a thick upper jaw and a smaller lower jaw, open
+        ell(P, cx + s * 0.5, 12, 3.5, 3, ST); ell(P, cx - s * 0.5, 7.5, 4.5, 2.6, ST); ell(P, cx - s * 0.5, 12.5, 3.8, 1.8, ST);
+        for (let i = 0; i < 4; i++) P(cx - s * (i - 0.5) , 10, "#16191d"); P(cx - s * 3.5, 9, "#eef2f5"); P(cx - s * 3.5, 11, "#c9d4dc"); P(cx, 6, "#ffffff"); }
+    }],
+    ["octobot", ({ P, rect, disc }) => {   // a purple robot octopus with a big riveted head, a visor with glowing green eyes, an antenna and six wiggly arms with suckers
+      const Pu = ["#3a2068", "#5a3a90", "#7a4ac0", "#8a5ad0", "#b48cf0", "#dcc8ff"];
+      for (const [bx, ph] of [[7, 0], [11, 1.1], [15, 2.2], [19, 0.5], [23, 1.6], [26, 2.7]]) for (let j = 18; j <= 30; j++) { const xx = bx + Math.round(Math.sin(j * 0.5 + ph) * 1.6); P(xx, j, "#7a4ac0"); P(xx + 1, j, "#5a3a90"); if (j % 3 === 0) P(xx, j, "#e8c8ff"); }
+      ell(P, 16, 11, 11, 9.5, shade(Pu));
+      rect(7, 10, 25, 14, "#16191d"); rect(8, 11, 24, 13, "#1e2a24"); disc(12, 12, 1.8, "#7cff6a"); disc(20, 12, 1.8, "#7cff6a"); P(11, 11, "#e0ffd8"); P(19, 11, "#e0ffd8");   // the visor and eyes
+      for (const [i, j] of [[9, 5], [16, 3], [23, 5], [7, 8], [25, 8]]) P(i, j, "#3a2068");   // rivets
+      rect(16, 0, 16, 2, "#9aa4ac"); P(16, 0, "#ff4a4a");   // antenna
+      rect(27, 14, 29, 15, "#2a2a2e"); P(30, 15, "#16191d");   // the ink nozzle
+    }],
+    ["anglerbot", ({ P, rect, disc }) => {   // a dark armored robot anglerfish with a huge mouth of fangs, a glowing eye, and a glowing lure on a fishing-rod antenna
+      const D = ["#0e141a", "#1a222a", "#2a3440", "#3a4a5a", "#5a6a7a"];
+      for (let j = 12; j <= 26; j++) { const w = 4 - Math.abs(j - 19) * 0.35; for (let i = 1; i <= 1 + w; i++) P(i, j, j < 19 ? "#3a4a5a" : "#2a3440"); }   // tail fin
+      ell(P, 15, 19, 11, 9, shade(D));
+      for (const i of [9, 12, 15]) { P(i, 10, "#3a4a5a"); P(i, 9, "#5a6a7a"); }   // spiky back
+      for (let j = 15; j <= 25; j++) for (let i = 19; i <= 28; i++) if (Math.abs(j - 20) <= (i - 18) * 0.7) P(i, j, "#050708");   // the huge mouth
+      for (const i of [20, 23, 26]) { P(i, 16, "#f4f4f0"); P(i, 17, "#f4f4f0"); P(i + 1, 24, "#f4f4f0"); P(i + 1, 23, "#f4f4f0"); }   // fangs
+      P(28, 18, "#f4f4f0"); P(28, 22, "#f4f4f0");
+      disc(16, 14, 2.6, "#ffd04a"); disc(16, 14, 1.2, "#16191d"); P(15, 13, "#fff6c0");   // a glowing eye
+      line(P, [[13, 11], [13, 4], [16, 1], [22, 1], [25, 3]], "#4a5059");   // the fishing-rod antenna
+      disc(25.5, 5.5, 2.6, "#fff7a0"); disc(25.5, 5.5, 1.4, "#ffffff"); P(23, 8, "#ffe84a"); P(28, 8, "#ffe84a");   // the glowing lure
+      for (const [i, j] of [[8, 22], [11, 25]]) P(i, j, "#5a6a7a");
+    }],
+    ["eelbot", ({ P, rect, disc }) => {   // a long robot electric eel: armored segments, lightning stripes, a toothy head with a glowing eye, sparks all around
+      const yAt = (i) => 17 + Math.sin(i * 0.33) * 4.5;
+      for (let i = 0; i <= 25; i++) { const y = Math.round(yAt(i)), th = i < 4 ? 1 + i * 0.5 : 3; for (let k = -th; k <= th; k++) P(i, y + k, k <= -th + 1 ? "#5ac8d8" : k >= th - 0.5 ? "#1e4a58" : i % 5 === 0 ? "#2a6a7a" : "#3a8a9a"); if (i % 3 === 1 && i > 2) P(i, y, "#ffe84a"); }   // the body, with a lightning stripe
+      const hy = Math.round(yAt(25)); ell(P, 27.5, hy, 4.5, 4, shade(["#1e4a58", "#2a6a7a", "#3a8a9a", "#5ac8d8", "#a8f0f8"]));   // the head
+      disc(28.5, hy - 1.5, 1.4, "#ffe84a"); P(28, hy - 2, "#ffffff"); rect(28, hy + 1, 31, hy + 1, "#0a1a20"); P(29, hy + 2, "#f4f4f0"); P(31, hy, "#f4f4f0");   // eye and teeth
+      for (let j = -3; j <= 3; j++) P(0, Math.round(yAt(0)) + j, "#5ac8d8");   // tail fin
+      for (const [i, j] of [[6, 7], [7, 8], [6, 9], [15, 27], [16, 28], [15, 29], [22, 8], [23, 9], [3, 26]]) P(i, j, "#fff7a0");   // sparks
+    }],
+    ["clambot", ({ P, rect, disc }) => {   // a robot clam, open: ribbed steel shells, a pink inside, a huge shiny pearl, and a red robot eye
+      const S = ["#3a4048", "#5a646c", "#7a848c", "#9aa4ac", "#c9d4dc", "#eef2f5"];
+      ell(P, 16, 11, 13, 7.5, (nx, ny, i) => ny > 0.35 ? null : (i % 4 === 0 && ny > -0.6 ? "#7a848c" : shade(S)(nx, ny)));   // top shell, lifted
+      rect(4, 14, 28, 18, "#d86a8a"); rect(5, 14, 27, 14, "#f4a0b8"); rect(4, 18, 28, 18, "#a84a6a");   // pink inside
+      disc(15, 16, 3.6, "#e8ecff"); disc(14.5, 15.5, 2.4, "#ffffff"); P(13, 14, "#ffffff"); P(17, 18, "#b8c0e0");   // the pearl
+      rect(24, 13, 24, 15, "#7a848c"); disc(24.5, 13, 1.6, "#e0443a"); P(24, 12, "#ffd0c0");   // a red eye on a little stalk
+      ell(P, 16, 20, 13, 8, (nx, ny, i) => ny < -0.1 ? null : (i % 4 === 0 && ny < 0.7 ? "#5a646c" : shade(S)(nx, ny + 0.6)));   // bottom shell
+      rect(2, 15, 3, 19, "#4a5059");   // the hinge
+    }],
+    ["clambot_shut", ({ P, rect }) => {   // the Clam Bot, shut tight
+      const S = ["#3a4048", "#5a646c", "#7a848c", "#9aa4ac", "#c9d4dc", "#eef2f5"];
+      ell(P, 16, 18, 13, 10, (nx, ny, i) => i % 4 === 0 && Math.abs(ny) < 0.7 ? "#7a848c" : shade(S)(nx, ny));
+      rect(3, 18, 29, 18, "#16191d"); P(24, 18, "#ff3b2f"); P(25, 18, "#ff8a6a");   // the shut seam, with the eye peeking out
+      for (const i of [9, 16, 23]) P(i, 11, "#ffffff"); rect(2, 16, 3, 20, "#4a5059");
+    }],
+    ["hermitbot", ({ P, rect, disc }) => {   // a little robot hiding in a big spiral seashell with spikes
+      ell(P, 13, 17, 11.5, 10.5, (nx, ny) => { const a = Math.atan2(ny, nx), r = Math.hypot(nx, ny); return (Math.round(a * 1.6 + r * 9) % 4 === 0) ? "#8a5a2a" : ny < -0.4 ? "#f6d8a8" : nx > 0.4 || ny > 0.5 ? "#c08848" : "#e0b070"; });   // the spiral shell
+      for (const [i, j] of [[7, 7], [12, 5], [17, 6], [21, 9]]) { P(i, j, "#f6d8a8"); P(i, j - 1, "#fff0d8"); }   // spikes
+      disc(13, 17, 1.6, "#5a3a1a");
+      rect(23, 16, 29, 23, "#8a949c"); rect(23, 16, 29, 16, "#c9d4dc"); rect(29, 17, 29, 23, "#5a646c"); disc(26.5, 19, 1.5, "#ff2a2a"); P(26, 18, "#ffd0c0"); rect(26, 21, 28, 21, "#16191d");   // the robot peeking out
+      rect(27, 12, 27, 15, "#7a848c"); P(27, 11, "#ff4a4a");   // antenna
+      for (const i of [22, 25, 28]) { P(i, 25, "#5a646c"); P(i + 1, 26, "#5a646c"); }   // little legs
+    }],
+    ["hermitkid", ({ P, rect }) => {   // the little robot from inside the Hermit Bot's shell, running for it!
+      rect(10, 11, 21, 21, "#8a949c"); rect(10, 11, 21, 11, "#c9d4dc"); rect(21, 12, 21, 21, "#5a646c"); rect(17, 14, 19, 16, "#ff2a2a"); P(17, 14, "#ffd0c0"); rect(16, 19, 20, 19, "#16191d");
+      rect(14, 6, 14, 10, "#7a848c"); P(14, 5, "#ff4a4a"); line(P, [[12, 22], [9, 26], [7, 26]], "#5a646c", 2); line(P, [[18, 22], [21, 26], [24, 27]], "#5a646c", 2);   // running legs
+      P(6, 10, "#8fd3ff"); P(6, 11, "#8fd3ff"); P(5, 12, "#8fd3ff");   // a sweat drop
+      for (const j of [14, 17, 20]) P(5, j, "#c9d4dc");   // speed lines
+    }],
+    ["starfish", ({ P, disc }) => {   // a spinning robot starfish: five bumpy orange arms with glowing tips, and a steel core with a blue light
+      for (let a = 0; a < 5; a++) { const ang = -Math.PI / 2 + a / 5 * Math.PI * 2; for (let d = 0; d < 15; d += 0.5) { const w = (15 - d) / 4; for (let w0 = -w; w0 <= w; w0 += 0.5) { const side = w0 / Math.max(0.5, w);
+        P(16 + Math.cos(ang) * d - Math.sin(ang) * w0, 16 + Math.sin(ang) * d + Math.cos(ang) * w0, d > 12.5 ? "#ffe066" : (Math.round(d) % 3 === 0 && Math.abs(w0) < 0.8) ? "#ffd04a" : side < -0.4 ? "#ffa860" : side > 0.4 ? "#b84a1a" : "#e8662a"); } } }
+      disc(16, 16, 4.5, "#4a5059"); disc(16, 16, 3.4, "#7a848c"); disc(16, 16, 2, "#3ab8ff"); P(15, 15, "#e8fbff");   // the robot core
+    }],
+    ["starlet", ({ P, disc }) => {   // one small piece of a broken Starfish Bot
+      for (let a = 0; a < 5; a++) { const ang = -Math.PI / 2 + a / 5 * Math.PI * 2; for (let d = 0; d < 9; d += 0.5) { const w = (9 - d) / 4; for (let w0 = -w; w0 <= w; w0 += 0.5) P(16 + Math.cos(ang) * d - Math.sin(ang) * w0, 17 + Math.sin(ang) * d + Math.cos(ang) * w0, d > 7 ? "#ffe066" : w0 < 0 ? "#ffa860" : "#e8662a"); } }
+      disc(16, 17, 2, "#3ab8ff"); P(15, 16, "#e8fbff");
+    }],
+    ["mantabot", ({ P, rect, disc }) => {   // a big robot manta ray gliding: wide armored wings with glowing panel lights, horns, glowing eyes, and a long whip tail
+      for (let i = 0; i <= 8; i++) P(i, 16 + (i % 3 === 0 ? 1 : 0), "#4a5059");   // the long thin tail
+      for (let i = 7; i <= 28; i++) { const w = Math.max(0, 14 - Math.abs(i - 18) * 1.25); for (let j = Math.round(16 - w); j <= Math.round(16 + w); j++) { const e = Math.abs(j - 16) / Math.max(1, w); P(i, j, e > 0.8 ? "#1a2a4a" : j < 16 ? (e > 0.4 ? "#3a5a90" : "#5a7ab8") : (e > 0.4 ? "#1e3060" : "#2a4070")); } }
+      for (let i = 10; i <= 24; i += 4) { const w = Math.max(0, 14 - Math.abs(i - 18) * 1.25) * 0.6; P(i, Math.round(16 - w), "#7cf4ff"); P(i, Math.round(16 + w), "#3ab8d8"); }   // panel lights
+      rect(13, 16, 25, 16, "#16203a");
+      rect(27, 12, 30, 13, "#2a4070"); rect(27, 19, 30, 20, "#1e3060"); P(31, 12, "#3a5a90"); P(31, 20, "#1e3060");   // horns
+      disc(27, 14.5, 1.2, "#7cd4ff"); disc(27, 17.5, 1.2, "#7cd4ff"); P(27, 14, "#ffffff");   // glowing eyes
+    }],
+    ["barnaclebot", ({ P, rect, disc }) => {   // a cluster of robot barnacles on a steel base: each cone has a glowing orange eye inside, with tiny grabby claws poking out
+      rect(3, 26, 28, 29, "#4a5059"); rect(3, 26, 28, 26, "#7a848c"); for (let i = 4; i <= 27; i += 3) P(i, 28, "#2a2e34");   // the steel base with treads
+      for (const [cx, by, h, r] of [[8, 25, 9, 4.5], [18, 25, 12, 5.5], [26, 25, 7, 3.8], [13, 25, 6, 3.6]]) {
+        for (let j = 0; j <= h; j++) { const w = r - j * (r - 1.6) / h; for (let i = Math.round(cx - w); i <= Math.round(cx + w); i++) P(i, by - j, (i - cx) < -w * 0.4 ? "#f4f0e4" : (i - cx) > w * 0.4 ? "#a8a090" : j % 3 === 0 ? "#c8c0b0" : "#e0d8c8"); }
+        rect(cx - 1, by - h, cx + 1, by - h, "#2a2420"); P(cx, by - h, "#ff8a2a"); P(cx, by - h - 1, "#2a2420"); }   // each cone, with a glowing eye in its opening
+      for (const [i, j, s] of [[5, 14, -1], [21, 10, 1], [29, 16, 1]]) { P(i, j, "#8a949c"); P(i + s, j - 1, "#c9d4dc"); P(i - s, j - 1, "#c9d4dc"); P(i, j + 1, "#7a848c"); }   // tiny claws
+    }],
+    ["torpedo", ({ P, rect, disc }) => {   // a sleek steel torpedo with red stripes, back fins, a spinning propeller and an angry face on its nose
+      const S = ["#3a4048", "#5a646c", "#8a949c", "#b4bcc2", "#dde3e8"];
+      for (let i = 4; i <= 25; i++) for (let j = 12; j <= 20; j++) P(i, j, S[Math.max(0, Math.min(4, Math.floor((0.9 - (j - 12) / 8) * 5)))]);
+      ell(P, 25, 16, 6, 4.5, (nx, ny) => nx < 0 ? null : shade(S)(nx, ny));   // the rounded nose
+      for (const x0 of [9, 15]) rect(x0, 12, x0 + 1, 20, x0 === 9 ? "#c8322a" : "#e0443a");   // red stripes
+      for (let i = 5; i <= 24; i += 3) P(i, 18, "#5a646c");   // rivets
+      rect(24, 13, 27, 13, "#16191d"); disc(26, 15, 1.2, "#ffd34d"); P(26, 15, "#fff6c0"); rect(25, 18, 28, 18, "#16191d"); P(24, 19, "#16191d"); P(29, 19, "#16191d");   // an angry brow, glowing eye and a frown
+      for (let k = 0; k < 4; k++) { rect(4 + k, 8 + k, 5 + k, 11, "#5a646c"); rect(4 + k, 21, 5 + k, 24 - k, "#3a4048"); }   // back fins
+      rect(2, 14, 3, 18, "#4a5059"); rect(0, 9, 1, 13, "#c8d0d6"); rect(0, 19, 1, 23, "#9aa4ac"); P(1, 16, "#7a8089");   // the propeller
+    }],
+    ["planklayer", ({ P, rect, disc }) => {   // a construction robot: a yellow hard hat with a warning light, an orange safety vest, a tall stack of wooden planks on its back, and a hammer
+      for (let k = 0; k < 5; k++) { const y0 = 5 + k * 4, sh = k % 2 ? 1 : 0; rect(1 + sh, y0, 11 + sh, y0 + 2, "#5a3a1c"); rect(2 + sh, y0, 10 + sh, y0 + 1, k % 2 ? "#c8904a" : "#d8a058"); rect(2 + sh, y0 + 1, 10 + sh, y0 + 1, "#a8743e"); P(4 + sh, y0, "#8a5a2a"); P(8 + sh, y0 + 1, "#8a5a2a"); }   // the stack of planks on its back
+      rect(5, 3, 6, 25, "#3a3e44"); rect(5, 13, 12, 14, "#3a3e44");   // the backpack frame and strap
+      rect(12, 12, 25, 26, "#8a949c"); rect(12, 12, 25, 12, "#b4bcc2"); rect(25, 13, 25, 26, "#5a646c");   // the robot body
+      rect(13, 17, 24, 25, "#ff7a1a"); rect(13, 17, 24, 17, "#ffa04a"); rect(13, 21, 24, 22, "#f4f4e8"); rect(18, 17, 19, 25, "#d85a0a");   // the orange safety vest with a reflective stripe
+      rect(14, 6, 25, 11, "#9aa4ac"); rect(14, 6, 25, 6, "#c9d4dc"); rect(25, 7, 25, 11, "#5a646c"); rect(19, 8, 24, 9, "#16191d"); P(22, 8, "#ffd34d"); P(23, 8, "#fff6c0");   // the head and its visor eye
+      ell(P, 19.5, 5, 7, 3.6, (nx, ny) => ny > 0.3 ? null : shade(["#a87a08", "#d9a21e", "#f2c230", "#ffe066"])(nx, ny)); rect(12, 5, 28, 6, "#d9a21e"); rect(12, 5, 28, 5, "#ffe066");   // the yellow hard hat with a brim
+      rect(19, 0, 20, 1, "#ff3b2f"); P(19, 0, "#ffb0a0");   // a warning light on top
+      rect(26, 16, 28, 20, "#8a949c"); rect(28, 10, 29, 19, "#7a5432"); rect(26, 8, 31, 11, "#5a646c"); rect(26, 8, 31, 8, "#9aa4ac");   // an arm holding up a hammer
+      rect(14, 27, 17, 30, "#3a3e44"); rect(20, 27, 23, 30, "#3a3e44"); rect(13, 30, 18, 31, "#ffb020"); rect(19, 30, 24, 31, "#ffb020");   // legs and yellow work boots
+      P(30, 23, "#c8b08a"); P(31, 24, "#c8b08a"); P(29, 25, "#c8b08a");   // sawdust
+    }],
+  ];
+  for (const [k, draw] of NEW_SEA_ART) { SPR[k] = pixSprite(32, 32, draw); SPRF[k] = flipCanvas(SPR[k]); }
+}
 { // Minibosses of the Sunken Kingdom (32 x 32, facing right)
   const puffer = (big) => pixSprite(32, 32, ({ P, rect, disc }) => {   // the Puffer Bot ("Chomper"): a steel robot pufferfish with two angry red eyes and a huge jaw of fangs (puffed up: twice as round, spikes out)
     const R = big ? 12 : 8.5, cx = 15, cy = 16, nS = big ? 22 : 12, L = big ? 5 : 2.5;
