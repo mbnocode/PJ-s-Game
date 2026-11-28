@@ -5052,6 +5052,8 @@ function buildMap(L) {
       if (jx >= Math.min(a, c) && jx <= Math.max(a, c) && jy >= Math.min(b, d) && jy <= Math.max(b, d)) return [...sp, ...P.slice(k + 1)]; }
     return sp; };
   const wps = lv.mirror ? [lv.path, mirror(lv.path)] : [lv.path, ...(lv.extraPaths || []).map(joinMain)];
+  const nPlain = wps.length;   // Poseidon's Gates: giant tridents in the middle of the board send out extra robots (their roads join the main road)
+  for (const sp of (lv.tridents && lv.tridents.spots) || []) wps.push(joinMain(sp.path));
   const cells = Array.from({ length: ROWS }, () => Array(COLS).fill("grass"));
   for (const wp of wps) for (let i = 0; i < wp.length - 1; i++) {
     let [x, y] = wp[i]; const [x2, y2] = wp[i + 1];
@@ -5059,7 +5061,10 @@ function buildMap(L) {
     cells[y][x] = "path";
     while (x !== x2 || y !== y2) { x += dx; y += dy; cells[y][x] = "path"; }
   }
-  const gates = wps.map((wp) => {
+  const gates = wps.map((wp, n) => {
+    if (n >= nPlain) { const sp = lv.tridents.spots[n - nPlain], [tx, ty] = sp.at;   // a giant trident: 2 squares wide, 3 tall, robots walk out of the door at its foot
+      for (let j = ty; j < ty + 3; j++) for (let i = tx; i < tx + 2; i++) cells[j][i] = "gate";
+      return { x: tx, y: ty, h: 3, gx: wp[0][0], gy: wp[0][1], trident: true, ti: n - nPlain, stage: 0, flip: false }; }
     const [gx, gy] = wp[0], right = gx >= COLS - 1, gTop = gy > 0 ? gy - 1 : gy;
     for (let j = gTop; j < gTop + 2; j++) for (let i = 0; i < 2; i++) cells[j][right ? COLS - 2 + i : i] = "gate";
     return { x: right ? COLS - 2 : 0, y: gTop, gx, gy, flip: right, img: makeFactory(gy - gTop) };
@@ -5069,14 +5074,14 @@ function buildMap(L) {
   const [bLeft, bTop] = lv.base || [bx > 0 ? bx - 1 : bx, by > 0 ? by - 1 : by];
   for (let j = bTop; j < bTop + 2; j++) for (let i = bLeft; i < bLeft + 2; i++) cells[j][i] = "base";
   const paths = wps.map((wp, n) => {
-    const g0 = gates[n], pts = [[g0.gx + (g0.flip ? 1 : -1), g0.gy], ...wp].map(([x, y]) => ({ x: (x + 0.5) * T, y: (y + 0.5) * T }));
+    const g0 = gates[n], pts = [g0.trident ? [g0.gx, g0.gy - 1] : [g0.gx + (g0.flip ? 1 : -1), g0.gy], ...wp].map(([x, y]) => ({ x: (x + 0.5) * T, y: (y + 0.5) * T }));
     const segs = []; let total = 0;
     for (let i = 0; i < pts.length - 1; i++) { const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y); segs.push({ a: pts[i], b: pts[i + 1], start: total, len }); total += len; }
     return { segs, total };
   });
   // Flying robots skip the road and fly straight from their factory to the treehouse.
   const flights = gates.map((g0) => {
-    const a = { x: (g0.gx + (g0.flip ? 1 : -1) + 0.5) * T, y: (g0.gy + 0.5) * T }, b = { x: (bLeft + 1) * T, y: (bTop + 1) * T };
+    const a = g0.trident ? { x: (g0.gx + 0.5) * T, y: (g0.gy - 0.5) * T } : { x: (g0.gx + (g0.flip ? 1 : -1) + 0.5) * T, y: (g0.gy + 0.5) * T }, b = { x: (bLeft + 1) * T, y: (bTop + 1) * T };
     const len = Math.hypot(b.x - a.x, b.y - a.y); return { segs: [{ a, b, start: 0, len }], total: len };
   });
   if (lv.islands) {   // Sky Islands: every square that isn't on an island is open sky (nothing can be built there)
@@ -5105,7 +5110,7 @@ function buildMap(L) {
   const lava = new Set((lv.lava || []).map(([qx, qy]) => qx + "," + qy));   // glowing lava squares on the road
   const ice = new Set((lv.ice || []).map(([qx, qy]) => qx + "," + qy));   // icy road squares on the frozen lake
   const look = Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) => (x * 31 + y * 17 + x * y) % 97));
-  return { throne: lv.throne, goldPiles: lv.goldPiles, tunnel: lv.tunnel, islands: lv.islands, waterfalls: lv.waterfalls, landmark: lv.landmark, moon: lv.moon, quick, lava, ice, lake: lv.lake, cells, segs: paths[0].segs, total: paths[0].total, paths, flights, factoryOrder, gate: gates[0], gates, base: { x: bLeft, y: bTop, img: tree, gray: grayCopy(tree) }, grassOrder: grass, look, scenery, theme };
+  return { nPlain, throne: lv.throne, goldPiles: lv.goldPiles, tunnel: lv.tunnel, islands: lv.islands, waterfalls: lv.waterfalls, landmark: lv.landmark, moon: lv.moon, quick, lava, ice, lake: lv.lake, cells, segs: paths[0].segs, total: paths[0].total, paths, flights, factoryOrder, gate: gates[0], gates, base: { x: bLeft, y: bTop, img: tree, gray: grayCopy(tree) }, grassOrder: grass, look, scenery, theme };
 }
 // Where a robot is right now (robots on a two-factory level each follow their own path).
 function rpos(r) { const q = posAt(r.path || G.map, r.d); if (r.flying) q.y -= 14; return q; }   // flying robots are up in the air
@@ -5821,12 +5826,13 @@ function drawBase(x, map, gray) {
 }
 function drawFactory(x, map) {
   for (const gt of map.gates || [map.gate]) {
+    if (gt.trident) { x.save(); x.imageSmoothingEnabled = false; x.drawImage(tridentArt(gt.stage || 0), gt.x * T, gt.y * T, 2 * T, 3 * T); x.restore(); continue; }
     if (gt.flip) { x.save(); x.translate(gt.x * T + 2 * T, gt.y * T); x.scale(-1, 1); x.drawImage(gt.img, 0, 0, 2 * T, 2 * T); x.restore(); }
     else x.drawImage(gt.img, gt.x * T, gt.y * T, 2 * T, 2 * T);
   }
 }
 function drawSmoke(x, map, time) {
-  for (const gt of (map.gates || [map.gate]).filter((g) => !g.castle)) [4, 11, 18].forEach((sx, i) => {
+  for (const gt of (map.gates || [map.gate]).filter((g) => !g.castle && !g.trident)) [4, 11, 18].forEach((sx, i) => {
     for (let k = 0; k < 4; k++) {
       const ph = (time * 0.5 + k / 4 + i * 0.37) % 1;
       const off = (sx + 2) * 2 + Math.sin(time * 2 + k + i) * 3 + ph * 10;
@@ -5877,6 +5883,7 @@ function startGame(L, d, tutorial, online, resuming) {
   tipQueue.length = 0;
   setTimeout(() => { if (G && G.level === L && G.wave === 0) showNextWave(); }, 0);
   if (!resuming && SETTINGS.towers.fire.iceDragon && SETTINGS.towers.fire.iceDragon.themes.includes(SETTINGS.levels[L].theme)) setTimeout(() => G && G.level === L && tip(`Snowy level bonus: tap a Fire Dragon to turn it into an Ice Dragon for ${SETTINGS.towers.fire.iceDragon.cost} leaves. Its icy blasts hit harder and slow robots down like a Water Frog!`, undefined, "Heads up"), 60);
+  if (!resuming && SETTINGS.levels[L].tridents) setTimeout(() => G && G.level === L && tip(`Two giant tridents send out EXTRA robots! Tap a trident to smash it for ${SETTINGS.levels[L].tridents.breakCost} Maple Leaves. Smash it ${SETTINGS.levels[L].tridents.breakSteps} times and it stops for good.`, undefined, "Heads up"), 1500);
   if (!resuming && SETTINGS.levels[L].castle) setTimeout(() => G && G.level === L && tip(`The castle sends out EXTRA robots! Tap the castle to overgrow it with plants for ${SETTINGS.levels[L].castle.overgrowCost} leaves. Each time, it sends fewer extras. Overgrow it ${SETTINGS.levels[L].castle.overgrowSteps} times to stop it completely! Watch out: robots slide faster on the icy road.`, undefined, "Heads up"), 50);
   if (tutorial) tip("Welcome! Robots march down the road to your treehouse. Stop them with towers: tap a tower at the bottom, then tap the grass next to the road to place it. Try the Fire Dragon first.", 0);
   $("code-chip").hidden = true; $("friends").hidden = true;
@@ -7256,6 +7263,8 @@ board.addEventListener("pointerdown", (e) => {
   if (G.crabSpot && G.crabSpot.x === c.x && G.crabSpot.y === c.y) { openCrabShop(); return; }
   { const mn = G.map.moon; if (mn && c.x >= mn.x && c.x < mn.x + mn.w && c.y >= mn.y && c.y < mn.y + mn.h && !G.pick) { tapMoon(); return; } }   // the Moon: something sleeps behind it…
   if (G.shell && G.shell.x === c.x && G.shell.y === c.y) { collectShell(); return; }   // a seashell!   // the Hermit Crab's secret shop
+  { const tg = G.map.gates.find((g) => g.trident && c.x >= g.x && c.x < g.x + 2 && c.y >= g.y && c.y < g.y + 3);   // tap a giant trident to smash it
+    if (tg) { breakTrident(tg); return; } }
   { const cg = G.map.gates.find((g) => g.castle);   // tap the robots' castle to overgrow it with plants
     if (cg && c.x >= cg.x && c.x < cg.x + 2 && c.y >= cg.y && c.y < cg.y + 2) { overgrowCastle(cg); return; } }
   const t = towerAt(c.x, c.y);
@@ -7284,6 +7293,46 @@ board.addEventListener("pointerdown", (e) => {
   G.sel = null; $("tpanel").hidden = true;
 });
 
+function breakTrident(g) {
+  const tr = SETTINGS.levels[G.level].tridents; G.tridentHits = G.tridentHits || []; const n = G.tridentHits[g.ti] || 0, px = g.x * T + 32, py = g.y * T + 6;
+  if (n >= tr.breakSteps) { floatText(px, py, "Already broken!", "#9ae8ff"); return; }
+  if (G.leaves < tr.breakCost) { Sound.play("nope"); floatText(px, py, "Need " + tr.breakCost, "#ff8a7a"); return; }
+  G.leaves -= tr.breakCost; noteSpent(tr.breakCost); G.tridentHits[g.ti] = n + 1; g.stage = n + 1; redrawGround();
+  for (let i = 0; i < 26; i++) { const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 70; G.particles.push({ kind: "spark", x: px, y: py + 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0, life: 0.7, col: Math.random() < 0.6 ? "#ffd34d" : "#9ae8ff" }); }
+  floatText(px, py - 8, g.stage >= tr.breakSteps ? "SMASHED!" : `Cracked ${g.stage}/${tr.breakSteps}`, "#ffd34d", 1.4);
+  Sound.play("upgrade"); updateHud();
+}
+// The giant trident, 16 x 24 dots (drawn 4x bigger): stage 0 = whole and glowing, 4 = smashed to a stump
+const TRIDENT_ART = [];
+function tridentArt(stage) {
+  if (TRIDENT_ART[stage]) return TRIDENT_ART[stage];
+  const W = 16, H = 24, c = document.createElement("canvas"); c.width = W; c.height = H; const k = c.getContext("2d");
+  const grid = Array.from({ length: H }, () => Array(W).fill(null)), P = (i, j, col) => { if (i >= 0 && j >= 0 && i < W && j < H) grid[j][i] = col; }, R = (x0, y0, x1, y1, col) => { for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) P(i, j, col); };
+  const dull = stage >= 4, G1 = dull ? "#a89a6a" : "#ffd34d", G2 = dull ? "#7a6e48" : "#c9a23a", G3 = dull ? "#c8bc90" : "#fff1a8";
+  // the stone pedestal with a dark doorway the robots come out of
+  R(1, 19, 14, 23, "#8a94a0"); R(1, 19, 14, 19, "#b0bac4"); R(13, 20, 14, 23, "#6a7480"); for (const i of [3, 7, 11]) P(i, 21, "#a0aab4");
+  R(6, 20, 9, 23, "#0e1418"); P(6, 20, "#8a94a0"); P(9, 20, "#8a94a0"); if (!dull) { P(7, 22, "#ff3b2f"); P(8, 22, "#ff3b2f"); }   // red robot eyes in the doorway
+  const top = stage >= 4 ? 13 : 0;   // smashed: only a broken stump of the shaft is left
+  R(7, Math.max(8, top), 8, 18, G1); R(8, Math.max(8, top), 8, 18, G2);   // the shaft
+  if (stage < 4) {
+    R(2, 6, 13, 7, G1); R(2, 7, 13, 7, G2);   // the crossbar
+    R(7, 1, 8, 6, G1); P(7, 0, G3); P(8, 0, G1); P(8, 3, G2);   // middle prong
+    if (stage < 2) { R(2, 2, 3, 6, G1); P(2, 1, G3); P(3, 1, G1); } else { R(2, 5, 3, 6, G1); P(2, 4, "#6a5a2a"); }   // left prong (snapped off at stage 2)
+    if (stage < 3) { R(12, 2, 13, 6, G1); P(12, 1, G3); P(13, 1, G1); } else { R(12, 5, 13, 6, G1); P(13, 4, "#6a5a2a"); }   // right prong (snapped off at stage 3)
+    R(6, 8, 9, 10, "#2a8ab8"); R(7, 8, 8, 9, stage ? "#6ad0f0" : "#c8ffff");   // the magic orb that powers it
+  } else { P(7, 12, G2); P(8, 11, G2); P(7, 13, "#5a4a2a"); }
+  // cracks
+  const cracks = [[[8, 3], [7, 4]], [[7, 12], [8, 13], [7, 14]], [[4, 6], [5, 7], [11, 7], [10, 6]], [[8, 16], [7, 17]]];
+  for (let n = 0; n < Math.min(stage, 4); n++) for (const [i, j] of cracks[n]) if (grid[j][i]) P(i, j, "#3a2a08");
+  if (stage >= 2) { R(0, 21, 2, 22, G2); P(1, 21, G1); }   // broken pieces lying at its foot
+  if (stage >= 3) { R(13, 22, 15, 23, G2); P(14, 22, G1); }
+  if (stage >= 4) { R(3, 17, 5, 18, G2); R(10, 18, 12, 18, G2); P(4, 17, G1); }
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    if (grid[j][i]) { k.fillStyle = grid[j][i]; k.fillRect(i, j, 1, 1); continue; }
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => grid[j + b] && grid[j + b][i + a])) { k.fillStyle = "#1a120c"; k.fillRect(i, j, 1, 1); }
+  }
+  return (TRIDENT_ART[stage] = c);
+}
 function overgrowCastle(cg) {
   const cs = SETTINGS.levels[G.level].castle, n = G.overgrow || 0, px = cg.x * T + 32, py = cg.y * T + 10;
   if (n >= cs.overgrowSteps) { floatText(px, py, "Already overgrown!", "#b6f59a"); return; }
@@ -7396,6 +7445,7 @@ function resumeSaved(L) {
   G.towers = sv.towers.map((t) => ({ ...t, picks: t.picks ? [...t.picks] : t.picks }));
   G.fromSave = true; G.waveActive = false; G.paused = false; G.speed = PREFS.speed || 1; $("b-speed").textContent = G.speed + "×";
   const cg = G.map.gates.find((g) => g.castle); if (cg && G.overgrow) cg.img = castleImage(cg.door, G.overgrow);   // the castle stays overgrown
+  for (const g of G.map.gates) if (g.trident) g.stage = (G.tridentHits || [])[g.ti] || 0;   // smashed tridents stay smashed
   G.factoryCount = 0; redrawGround(); G.flashTiles = [];
   renderShelf(); updateHud(); $("banner").hidden = true; tipQueue.length = 0;
   setTimeout(() => { if (G && G.level === L) showNextWave(); }, 0);
@@ -7525,6 +7575,17 @@ function spawn(q) {
       if ((G.castleN - 1) % cs.overgrowSteps >= (G.overgrow || 0)) spawn({ ...q, path: (base.flying ? G.map.flights : G.map.paths)[ci] });   // unless the plants keep it inside
     }
   }
+  // Poseidon's Gates: every few robots, one of the giant tridents sends out an EXTRA copy (never a Boss). They take turns.
+  // Each time you smash a trident it stops 1 of every 4 of its extras; fully broken, it sends none.
+  const tr = SETTINGS.levels[G.level].tridents;
+  if (tr && !q.path && !q.fromTrident) {
+    G.spawnN2 = (G.spawnN2 || 0) + 1;
+    if (G.spawnN2 % tr.every === 0 && !base.isBoss && q.type !== "boss" && G.wave >= (tr.fromWave || 1)) {
+      const tg = G.map.gates.filter((g) => g.trident), g = tg[(G.tridentTurn = (G.tridentTurn || 0) + 1) % tg.length];
+      G.tridentN = G.tridentN || []; G.tridentN[g.ti] = (G.tridentN[g.ti] || 0) + 1; const hits = (G.tridentHits || [])[g.ti] || 0;
+      if (g && (G.tridentN[g.ti] - 1) % tr.breakSteps >= hits) spawn({ ...q, fromTrident: true, path: (base.flying ? G.map.flights : G.map.paths)[G.map.gates.indexOf(g)] });
+    }
+  }
   let aura = 0;
   const cap = Math.min(d.strongestAura, G.wave < 6 ? 1 : G.wave < 11 ? 2 : 3);
   if (cap > 0 && !base.fixedHealth && Math.random() < d.auraChance * Math.min(1, 0.3 + G.wave / 10)) aura = 1 + Math.floor(Math.random() * cap);
@@ -7536,7 +7597,7 @@ function spawn(q) {
   G.robots.push({
     type: q.type, aura, hp, maxHp: hp, speed: base.speed * d.robotSpeed * (q.fast || 1), d: q.d || 0, fast: q.fast || undefined,
     flying: !!base.flying,
-    path: q.path || (base.flying ? G.map.flights : G.map.paths)[(G.spawnN = (G.spawnN || 0) + 1) % G.map.paths.length],   // two factories take turns
+    path: q.path || (base.flying ? G.map.flights : G.map.paths)[(G.spawnN = (G.spawnN || 0) + 1) % (G.map.nPlain || G.map.paths.length)],   // two factories take turns (tridents only send their extras)
     leaves: Math.round(base.leaves * (A ? A.leaves : 1) * (hasBlueprint() ? 1.1 : 1)), points: Math.round(base.points * (A ? A.points : 1)),
     slowT: 0, slowBy: 0, rootT: 0, burnT: 0, burnDps: 0, hideT: 0, dead: false, wob: Math.random() * 6, hitT: 0, fromMummy: !!q.fromMummy,
   });
@@ -9731,9 +9792,16 @@ function draw() {
 
   // the robots' factory sits on top, so robots walk out of its door
   // (the ground under each factory is painted back over the robots first, so a robot still inside can't peek out around the factory's edges)
-  for (const g of G.map.gates || []) x.drawImage(G.ground, g.x * T, g.y * T, 2 * T, 2 * T, g.x * T, g.y * T, 2 * T, 2 * T);
+  for (const g of G.map.gates || []) { const h = (g.h || 2) * T; x.drawImage(G.ground, g.x * T, g.y * T, 2 * T, h, g.x * T, g.y * T, 2 * T, h); }
   drawFactory(x, G.map);
   drawSmoke(x, G.map, G.time);
+  { const tr = SETTINGS.levels[G.level].tridents;   // "tap to smash" sign over each giant trident
+    if (tr) for (const g of G.map.gates.filter((g) => g.trident)) { const n = (G.tridentHits || [])[g.ti] || 0; if (n >= tr.breakSteps) continue;
+      const ok = G.leaves >= tr.breakCost, bx = g.x * T + 32, by = g.y * T - 6 + Math.sin(G.time * 3 + g.ti) * 2;
+      x.font = "bold 11px " + getComputedStyle(document.body).fontFamily; x.textAlign = "center";
+      const label = `Smash ${n}/${tr.breakSteps}: ${tr.breakCost}`, w = x.measureText(label).width + 10;
+      x.fillStyle = ok ? "rgba(20,60,90,0.9)" : "rgba(30,30,30,0.75)"; x.fillRect(bx - w / 2, by - 11, w, 15);
+      x.fillStyle = ok ? "#ffd34d" : "#c9ced6"; x.fillText(label, bx, by); x.textAlign = "left"; } }
   { const cg = G.map.gates.find((g) => g.castle), cs = SETTINGS.levels[G.level].castle;   // "tap to overgrow" sign over the castle
     if (cg && (G.overgrow || 0) < cs.overgrowSteps) {
       const ok = G.leaves >= cs.overgrowCost; let bx = cg.x * T + 32; const by = cg.y * T - 10 + Math.sin(G.time * 3) * 2;
@@ -9745,7 +9813,7 @@ function draw() {
     }
   }
   drawBase(x, G.map, G.takeover && G.takeover.done);
-  if (Math.sin(G.time * 6) > 0) { x.fillStyle = "#ff3b2f"; for (const gt of G.map.gates.filter((g) => !g.castle)) x.fillRect(gt.flip ? gt.x * T + 6 : gt.x * T + 54, gt.y * T + 18, 4, 4); }
+  if (Math.sin(G.time * 6) > 0) { x.fillStyle = "#ff3b2f"; for (const gt of G.map.gates.filter((g) => !g.castle && !g.trident)) x.fillRect(gt.flip ? gt.x * T + 6 : gt.x * T + 54, gt.y * T + 18, 4, 4); }
 
   // frog tongues
   for (const tg of G.tongues) {

@@ -1284,8 +1284,20 @@ const SETTINGS = {
               trees: [[1, 2], [6, 2], [2, 8], [8, 4]], mushrooms: [[3, 1], [6, 6], [1, 11]], tallGrass: [[0, 0], [8, 1], [2, 6], [6, 11], [9, 11]] },
     // ---- Coming soon (World 2): Lost Atlantis and The Abyss. Their maps are designed; their waves aren't yet. ----
     poseidongates: { name: "Poseidon's Gates", world: 2, comingSoon: true, theme: "atlantis",   // (coming soon: the map is ready, the waves come later)
-              about: "The entrance to Lost Atlantis: white marble floors, golden tridents and tall columns. The road is a golden mosaic that weaves up and down through the great gates.",
+              about: "The entrance to Lost Atlantis: white marble floors, golden tridents and tall columns. The road is a golden mosaic that weaves up and down, and two GIANT golden tridents send out extra robots. Spend Maple Leaves to smash them!",
               path: [[0, 9], [3, 9], [3, 2], [8, 2], [8, 9], [12, 9], [12, 2], [16, 2], [16, 8]],
+              // Two giant golden tridents stand in the middle of the board and send out EXTRA robots (like the Tundra's castle).
+              // Tap one to smash it with Maple Leaves: each smash stops 1 of every 4 of its extras; smashed 4 times, it's broken for good.
+              tridents: {
+                every: 3,              // for every 3rd robot in a wave, a trident sends out an extra one (never a Boss); the two tridents take turns
+                fromWave: 2,           // the tridents start sending extras on this wave
+                breakCost: 150,        // leaves to smash a trident once
+                breakSteps: 4,         // smash it this many times to break it completely
+                spots: [
+                  { at: [5, 3], path: [[5, 6], [5, 8], [8, 8]] },     // the trident's top-left square (it's 2 wide, 3 tall); its road out of the door joins the main road
+                  { at: [10, 2], path: [[10, 5], [10, 7], [12, 7]] },
+                ],
+              },
               trees: [[2, 1], [5, 4], [10, 4], [14, 4], [18, 1], [5, 11], [10, 11], [18, 10], [6, 7]], mushrooms: [[1, 6], [10, 1], [14, 7], [19, 4], [6, 0]], tallGrass: [[0, 2], [4, 6], [10, 7], [14, 11], [18, 6], [2, 11], [7, 11]] },
     crystalpalace: { name: "The Crystal Palace", world: 2, comingSoon: true, theme: "crystalpal",   // (coming soon: the map is ready, the waves come later)
               about: "A palace made entirely of glowing crystal. The road of blue crystal glass spirals around and around, deeper and deeper into the middle where your treehouse waits.",
