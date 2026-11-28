@@ -9482,7 +9482,7 @@ function tickTeamSkin(dt) {
   if (G.teamStarT > 0) return; G.teamStarT = set.starEvery;
   const pool = G.robots.filter((o) => !o.dead && !o.under && !o.spinning); if (!pool.length) return;
   const o = pool.reduce((a, b) => (b.maxHp || b.hp) > (a.maxHp || a.hp) ? b : a), q = rpos(o);   // always the strongest robot
-  G.stars = G.stars || []; G.stars.push({ tg: o, tx: q.x, ty: q.y, sx: q.x + 230 > 630 ? q.x - 230 : q.x + 230, sy: Math.max(-10, q.y - 300), t: 0, dur: 0.9, dmg: Math.min(set.starMax || 1000, (o.maxHp || o.hp) * (set.starPart || 0.05)) });
+  G.stars = G.stars || []; G.stars.push({ tg: o, tx: q.x, ty: q.y, sx: q.x + 230 > 630 ? q.x - 230 : q.x + 230, sy: Math.max(-10, q.y - 300), t: 0, dur: 0.9, dmg: set.starDamage || Math.min(set.starMax || 1000, (o.maxHp || o.hp) * (set.starPart || 0.05)) });   // (starDamage: a set amount for every shooting star)
   Sound.play("pegasus");
 }
 // ---- Team Shadow: Eclipse ----
