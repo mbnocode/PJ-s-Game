@@ -8063,6 +8063,8 @@ function hurt(r, amt, vision, isBurn, kind) {
 // Serpent's Shop items like the Golden Acorn Doubler make each acorn drop count more
 function acornTimes(s) { let n = 1; for (const [key, it] of Object.entries(SETTINGS.serpentShop || {})) if (it.acornTimes && s && s.materials && s.materials[key]) n = Math.max(n, it.acornTimes); return n; }
 function noteSpent(n) { G.spentLeaves = (G.spentLeaves || 0) + n; if (G.spentLeaves >= 10000) earnAch("bigspender"); }   // (Big Spender)
+// Owl wind pushes a robot back, but only so far in its whole life (SETTINGS.owlPushMax squares), so a robot can't get stuck forever in front of lots of Owls
+function owlPush(o, amt) { const room = Math.max(0, (SETTINGS.owlPushMax ?? 10) * T - (o.pushed || 0)), a = Math.min(amt, room); if (a <= 0) return; o.pushed = (o.pushed || 0) + a; o.knock = (o.knock || 0) + a; }
 function kill(r) {
   r.dead = true;
   // Junk Splitter: bursts into Mini-Clankers that keep marching from where it fell
@@ -8280,7 +8282,7 @@ function landShot(sh) {
       if (Math.hypot(q.x - c.x, q.y - c.y) <= R) { hurt(o, s.damage * 0.5, s.vision, false, sh.kind); if (!o.dead && sh.kind === "water") { o.slowT = s.slowSeconds; o.slowBy = s.slowBy; }
         if (!o.dead && (sh.kind === "fire" || sh.kind === "phoenix") && !sh.ice && !(SETTINGS.robots[o.type] || {}).waterTimes) { o.burnT = s.burnSeconds; o.burnDps = s.burnDamagePerSecond; }
         if (!o.dead && sh.ice) { o.slowT = s.slowSeconds; o.slowBy = s.slowBy; }
-        if (!o.dead && sh.kind === "air" && !isHeavy(o)) o.knock = (o.knock || 0) + s.pushBack * T * 0.6; }
+        if (!o.dead && sh.kind === "air" && !isHeavy(o)) owlPush(o, s.pushBack * T * 0.6); }
     }
     G.fx.push({ kind: "splash", x: c.x, y: c.y, r: R, t: 0.3, col: sh.ice ? "170,225,255" : sh.kind === "fire" ? "255,140,50" : sh.kind === "air" ? "235,248,255" : sh.kind === "crab" ? "255,150,110" : "120,200,255" });
     if (sh.kind === "crab") { burst(c.x, c.y, "#ffb08a", 10); burst(c.x, c.y, "#e8f6ff", 8); G.shake = Math.max(G.shake, 0.05); }
@@ -8292,7 +8294,7 @@ function landShot(sh) {
   if ((sh.kind === "fire" || sh.kind === "phoenix") && !sh.ice && !(SETTINGS.robots[r.type] || {}).waterTimes) { r.burnT = s.burnSeconds; r.burnDps = s.burnDamagePerSecond; }
   if (sh.ice) { r.slowT = s.slowSeconds; r.slowBy = s.slowBy; }   // the Ice Dragon's blast chills robots
   if (sh.kind === "water") { r.slowT = s.slowSeconds; r.slowBy = s.slowBy; }
-  if (sh.kind === "air" && !isHeavy(r)) r.knock = (r.knock || 0) + s.pushBack * T;
+  if (sh.kind === "air" && !isHeavy(r)) owlPush(r, s.pushBack * T);
   if (sh.kind === "hacked" && !isHeavy(r) && !r.dead && Math.random() < (s.hackChance || 0)) {   // hacked! the robot walks backward for a moment
     r.knock = (r.knock || 0) + (s.hackSquares || 1) * T; const q = rpos(r); floatText(q.x, q.y - 18, "Hacked!", "#4fd1b8", 0.8); burst(q.x, q.y, "#4fd1b8", 6);
   }   // slides back over a moment (Bosses are too heavy to push)
