@@ -7704,7 +7704,7 @@ $("b-vacuum").onclick = () => {
 /* ---------- Save & exit / Resume game ---------- */
 // A saved game is kept in the save slot, one per level. It's always saved between waves
 // (in the middle of a wave, it saves the game from just before that wave started).
-const SNAP_SKIP = new Set(["stars", "beams", "volcano", "blobs", "pet", "mouse", "groundPainted", "planks", "map", "ground", "diff", "robots", "shots", "fx", "particles", "tongues", "queue", "online", "sel", "pick", "hover", "inspect", "inspectGone",
+const SNAP_SKIP = new Set(["teamKey", "teams", "stars", "beams", "volcano", "blobs", "pet", "mouse", "groundPainted", "planks", "map", "ground", "diff", "robots", "shots", "fx", "particles", "tongues", "queue", "online", "sel", "pick", "hover", "inspect", "inspectGone",
   "merge", "bonus", "bonusTimer", "flashTiles", "waveSnap", "paused", "over", "takeover", "aim", "aimPos", "meteors", "burns", "walls", "crabSpot", "shake", "kingStorm", "slotDirty", "waveActive", "waveClock"]);
 const plain = (v) => v === null || ["number", "string", "boolean"].includes(typeof v);
 function snapshotGame() {
