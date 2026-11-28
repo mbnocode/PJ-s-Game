@@ -9462,9 +9462,21 @@ function teamSkin(st) {
   const set = (SETTINGS.skinSets || {})[st]; if (!G || !set) return null;
   return teamSkinEquipped(st) >= (SETTINGS.teamSkinCount ?? 7) ? { st, set } : null;
 }
+// Little badges in the bottom-left corner of the battle showing which team skin powers are on right now
+function drawTeamBadges(x) {
+  if (!G.teams || !G.teams.size) return;
+  x.save(); x.font = "bold 11px " + getComputedStyle(document.body).fontFamily; let bx = 4;
+  for (const st of G.teams) { const set = SETTINGS.skinSets[st], label = `${set.icon || "✨"} Team ${lookName(st)}`, w = x.measureText(label).width + 12;
+    x.fillStyle = "rgba(16,20,30,0.72)"; x.beginPath(); x.roundRect(bx, 384 - 20, w, 16, 8); x.fill(); x.strokeStyle = set.color || "#e8d8ff"; x.lineWidth = 1.5; x.stroke();
+    x.fillStyle = set.color || "#e8d8ff"; x.fillText(label, bx + 6, 384 - 8); bx += w + 4; }
+  x.restore();
+}
 function teamHas(st) { return !!(G && G.teams && G.teams.has(st)); }
 function tickTeamSkin(dt) {
   const now = Object.keys(SETTINGS.skinSets || {}).filter((st) => teamSkin(st)), key = now.join(",");
+  if (G.teamKey === undefined && !now.length) {   // the very start of a level with no team power: if you're close to one, say how close
+    const need = SETTINGS.teamSkinCount ?? 7, close = Object.keys(SETTINGS.skinSets || {}).map((st) => [st, teamSkinEquipped(st)]).filter(([, n]) => n >= need - 2).sort((a, b) => b[1] - a[1])[0];
+    if (close) floatText(320, 60, `Team ${lookName(close[0])}: ${close[1]}/${need} skins equipped. ${need - close[1]} more for its power!`, "#e8d8ff", 2.5); }
   if (key !== G.teamKey) { const before = G.teams || new Set(); G.teamKey = key; G.teams = new Set(now);
     now.filter((st) => !before.has(st)).forEach((st, i) => { const set = SETTINGS.skinSets[st]; floatText(320, 60 + i * 22, `${set.icon || "✨"} Team ${lookName(st)}! ${set.name}`, set.color || "#e8d8ff", 2); Sound.play("fanfare"); });
     $("b-eclipse").hidden = !teamHas("shadow"); $("b-cosmic").hidden = !teamHas("galaxy"); refitIfAbilitiesChanged(); }
@@ -10322,7 +10334,7 @@ function draw() {
   }
   x.globalAlpha = 1;
   if (G.map.tunnel) drawSkullRock(x, G.map.tunnel);
-  drawTeamFx(x); drawStars(x); drawCosmicBlast(x);
+  drawTeamFx(x); drawStars(x); drawCosmicBlast(x); drawTeamBadges(x);
   for (const f of G.fx) {
     if (f.kind !== "text") continue;
     const a = Math.min(1, f.t / 0.4), rise = (f.life - f.t) * 18;
