@@ -1075,7 +1075,7 @@ button.link { background: none; border: none; box-shadow: none; color: var(--mut
 
 const COLS = 20, ROWS = 12, T = 32;
 const LEVEL_ORDER = ["meadow", "forest", "swamp", "beach", "desert", "pyramid", "basalt", "magma", "volcano", "tundra", "glacier", "blizzard", "skyislands", "thunder", "storm", "infinity"];   // (Infinity sits at the very end of the list)
-const W2_ORDER = ["coralreef", "kelpforest", "clambay"];   // World 2: the Sunken Kingdom
+const W2_ORDER = ["coralreef", "kelpforest", "clambay", "piratecove", "skullisland", "ghostship", "steamfields", "blacksmoker", "seavolcano"];   // World 2: the Sunken Kingdom
 const DIFF_ORDER = ["easy", "normal", "hard", "nightmare"];
 // The tower shop is 3 across: Owl, Wizard and Healer Deer on top; Dragon, Frog and Tree Giant underneath.
 const TOWER_ORDER = ["air", "wizard", "healer", "squirrel", "fire", "water", "plant", "crab", "pegasus", "hydra", "wolf", "nightowl", "hacked", "phoenix", "kraken"];
@@ -2784,6 +2784,127 @@ for (const [k, draw] of [
     P(0, 7, "#c8d0d6"); P(0, 10, "#c8d0d6"); P(1, 8, "#4a5059"); P(1, 9, "#4a5059");   // the propeller
   }],
 ]) { SPR[k] = pixSprite(16, 16, draw); SPRF[k] = flipCanvas(SPR[k]); }
+// New robots for Pirate Waters and Volcanic Vents (all face right)
+{
+  const ell = (P, cx, cy, rx, ry, f) => { for (let j = Math.floor(cy - ry); j <= cy + ry; j++) for (let i = Math.floor(cx - rx); i <= cx + rx; i++) { const dx = i + 0.5 - cx, dy = j + 0.5 - cy; if ((dx / rx) ** 2 + (dy / ry) ** 2 <= 1) { const c = typeof f === "function" ? f(dx / rx, dy / ry, i, j) : f; if (c) P(i, j, c); } } };
+  const shade = (cols) => (nx, ny) => { const l = 0.55 - nx * 0.3 - ny * 0.55; return cols[Math.max(0, Math.min(cols.length - 1, Math.floor(l * cols.length)))]; };
+  const line = (P, pts, col, w = 1) => { for (let k = 0; k < pts.length - 1; k++) { const [a, b] = pts[k], [c, d] = pts[k + 1], n = Math.max(Math.abs(c - a), Math.abs(d - b)) * 2 || 1; for (let s = 0; s <= n; s++) { const x = a + (c - a) * s / n, y = b + (d - b) * s / n; for (let q = 0; q < w; q++) P(x, y + q, col); } } };
+  const STEEL = ["#3a4048", "#5a646c", "#7a848c", "#9aa4ac", "#c9d4dc", "#eef2f5"];
+  const fade = (src, a) => { const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; const x = c.getContext("2d"); x.globalAlpha = a; x.drawImage(src, 0, 0); return c; };
+  const BOTS = [
+    ["piratebot", 32, ({ P, rect, disc }) => {   // a robot pirate: a black tricorn hat with a skull, an eye patch, a striped shirt, a cutlass and a peg leg
+      rect(10, 13, 22, 24, "#f4f0e4"); for (const j of [14, 17, 20, 23]) rect(10, j, 22, j + 1, "#c8322a"); rect(22, 14, 22, 24, "#a82a22");   // striped shirt
+      rect(9, 22, 23, 23, "#3a2414"); P(16, 22, "#ffd34d");   // belt
+      ell(P, 16, 8.5, 7, 5.5, shade(STEEL)); rect(9, 9, 23, 13, "#9aa4ac"); rect(23, 9, 23, 13, "#5a646c");   // the robot head
+      rect(10, 9, 15, 10, "#16191d"); disc(12.5, 10.5, 2, "#16191d"); line(P, [[9, 8], [23, 6]], "#16191d");   // eye patch
+      disc(19.5, 10.5, 1.6, "#ff3b2f"); P(19, 10, "#ffd0c0"); rect(17, 12, 22, 12, "#3a4048");   // red eye, mouth
+      for (let i = 5; i <= 27; i++) { const h = Math.round(3 - Math.abs(i - 16) / 5); rect(i, 5 - h, i, 5, "#1e1a1a"); } rect(4, 4, 28, 5, "#2a2424"); P(4, 3, "#2a2424"); P(28, 3, "#2a2424");   // tricorn hat
+      disc(16, 1.8, 1.3, "#f4f0e4"); P(15, 3, "#f4f0e4"); P(17, 3, "#f4f0e4"); P(15, 1, "#16191d"); P(17, 1, "#16191d");   // skull on the hat
+      rect(6, 14, 8, 19, "#9aa4ac"); rect(24, 14, 26, 18, "#9aa4ac"); rect(26, 17, 27, 18, "#5a3a1c");   // arms and a sword grip
+      line(P, [[27, 16], [30, 6]], "#e8eef2", 2); P(29, 5, "#ffffff"); rect(25, 16, 29, 16, "#ffd34d");   // the cutlass
+      rect(11, 25, 14, 30, "#5a646c"); rect(10, 30, 15, 31, "#2a2a2e");   // a robot leg and boot
+      rect(18, 25, 19, 31, "#a8743e"); P(18, 31, "#6a4a2a");   // the peg leg
+    }],
+    ["kegbot", 32, ({ P, rect, disc }) => {   // a walking powder keg: a wooden barrel with iron hoops, angry painted eyes, and a lit fuse
+      ell(P, 16, 16, 10, 12, (nx, ny, i) => i % 4 === 0 ? "#6a4020" : shade(["#4a2a14", "#6a4020", "#8a5a2a", "#a8743e", "#c8904a"])(nx, ny * 0.6));   // the barrel
+      for (const j of [7, 15, 24]) rect(7, j, 25, j + 1, j === 15 ? "#3a3e44" : "#4a5059"); for (const j of [7, 24]) for (let i = 8; i <= 24; i += 4) P(i, j, "#9aa4ac");   // iron hoops
+      rect(10, 11, 13, 13, "#16191d"); rect(19, 11, 22, 13, "#16191d"); P(12, 12, "#ffd34d"); P(20, 12, "#ffd34d"); line(P, [[9, 9], [13, 11]], "#16191d"); line(P, [[23, 9], [19, 11]], "#16191d");   // angry eyes
+      line(P, [[12, 19], [20, 21]], "#e8e0c8", 2); line(P, [[20, 19], [12, 21]], "#e8e0c8", 2);   // a painted X
+      line(P, [[16, 4], [18, 1], [20, 1]], "#c8b08a"); disc(21, 1, 1.4, "#ffd34d"); P(22, 0, "#ff8a2a"); P(21, 1, "#ffffff");   // the lit fuse
+      rect(10, 28, 12, 31, "#5a646c"); rect(20, 28, 22, 31, "#5a646c"); rect(9, 31, 13, 31, "#2a2a2e"); rect(19, 31, 23, 31, "#2a2a2e");   // little robot legs
+    }],
+    ["parrotbot", 32, ({ P, rect, disc }) => {   // a robot parrot drone: bright red, green and blue metal feathers, a steel beak and a propeller on its head
+      for (let k = 0; k < 6; k++) line(P, [[12 - k, 14], [3 - k * 0.5, 6 + k * 2]], k % 2 ? "#2a9a4a" : "#3ac860", 2);   // the top wing
+      ell(P, 16, 17, 7, 6, shade(["#7a1a14", "#a8221a", "#d8322a", "#ff4a3a", "#ff8a7a"]));   // body
+      ell(P, 22, 11, 5, 4.5, shade(["#7a1a14", "#a8221a", "#d8322a", "#ff4a3a", "#ff8a7a"]));   // head
+      for (let j = 9; j <= 14; j++) for (let i = 26; i <= 26 + (14 - j) * 0.6 + 1; i++) P(i, j, j < 11 ? "#eef2f5" : "#9aa4ac"); rect(26, 13, 28, 14, "#5a646c");   // steel beak
+      disc(23, 10, 1.5, "#ffffff"); P(23, 10, "#16191d"); P(24, 9, "#ffd34d");   // eye
+      for (let k = 0; k < 5; k++) line(P, [[11, 19 + k], [1, 23 + k * 2]], k % 2 ? "#1e6ad0" : "#3a8aff");   // tail feathers
+      for (let k = 0; k < 4; k++) line(P, [[13, 18], [8 - k, 26 + k]], k % 2 ? "#ffd34d" : "#f2a020");   // the bottom wing
+      rect(21, 5, 21, 6, "#7a848c"); rect(17, 4, 25, 4, "#c9d4dc");   // propeller
+      P(15, 24, "#5a646c"); P(17, 24, "#5a646c"); rect(14, 25, 18, 25, "#7a848c");   // little claw feet
+    }],
+    ["skelebot", 32, ({ P, rect, disc }) => {   // a robot skeleton pirate: a bone-white skull with glowing red eyes, a bandana, a rib cage and bony arms and legs
+      const B = "#ece6d2", Bd = "#b8ae94";
+      ell(P, 16, 8, 6.5, 6, (nx, ny) => ny < -0.4 ? "#fffbe8" : nx > 0.4 ? Bd : B); rect(12, 12, 20, 14, B); for (const i of [13, 15, 17, 19]) P(i, 14, "#2a261e");   // skull and jaw
+      rect(9, 3, 23, 4, "#c8322a"); rect(9, 2, 22, 2, "#e0443a"); P(8, 5, "#c8322a"); P(7, 6, "#a82a22"); for (const i of [11, 16, 21]) P(i, 3, "#ffffff");   // bandana with white dots
+      disc(13.5, 8.5, 1.8, "#16191d"); disc(18.5, 8.5, 1.8, "#16191d"); P(13, 8, "#ff3b2f"); P(18, 8, "#ff3b2f"); P(16, 11, "#2a261e");   // eye sockets with red glows, nose
+      rect(15, 15, 16, 25, Bd); for (const j of [16, 18, 20, 22]) { line(P, [[15, j], [10, j + 1]], B); line(P, [[16, j], [21, j + 1]], B); }   // spine and rib cage
+      rect(11, 24, 20, 25, B);   // hips
+      line(P, [[10, 16], [7, 20], [8, 24]], B); line(P, [[21, 16], [25, 18], [27, 15]], B); rect(26, 10, 27, 15, "#9aa4ac"); P(26, 9, "#eef2f5");   // arms, one holding a rusty dagger
+      line(P, [[12, 26], [11, 31]], B); line(P, [[19, 26], [21, 31]], B); rect(9, 31, 12, 31, Bd); rect(20, 31, 23, 31, Bd);   // legs
+    }],
+    ["ghostbot", 32, ({ P, rect, disc }) => {   // a ghost robot: a glowing see-through green ghost shape with a robot visor, a wavy tattered tail and an old chain
+      for (let j = 3; j <= 28; j++) { const w = j < 12 ? Math.sqrt(Math.max(0, 81 - (12 - j) ** 2)) : 9 - (j - 12) * 0.15; for (let i = Math.round(15 - w); i <= Math.round(15 + w); i++) { if (j > 23 && (i + Math.round(j / 2)) % 5 < 2) continue; P(i, j, i < 10 ? "#d8fff0" : i > 20 ? "#5ac8a0" : j < 8 ? "#c8ffe8" : "#8af0c8"); } }   // the ghostly body with a ragged bottom
+      rect(8, 10, 23, 14, "#16191d"); disc(12, 12, 1.6, "#7affb0"); disc(19, 12, 1.6, "#7affb0"); P(11, 11, "#ffffff"); P(18, 11, "#ffffff");   // the visor
+      rect(12, 17, 19, 19, "#2a5a4a"); for (const i of [13, 15, 17]) P(i, 18, "#d8fff0");   // a spooky mouth
+      for (let k = 0; k < 7; k++) disc(25 + (k % 2), 14 + k * 2.2, 1.1, k % 2 ? "#5a646c" : "#9aa4ac");   // a rusty chain
+      P(3, 6, "#c8ffe8"); P(28, 4, "#c8ffe8"); P(2, 20, "#8af0c8");   // ghostly sparkles
+    }],
+    ["steambot", 32, ({ P, rect, disc }) => {   // a copper boiler robot: a pressure-gauge face, a chimney puffing steam, valves and rivets
+      ell(P, 16, 18, 10, 9.5, shade(["#5a2a10", "#8a4a1e", "#b86a2a", "#d8884a", "#f0b078"]));   // the copper boiler
+      for (const j of [11, 25]) for (let i = 9; i <= 23; i += 3) P(i, j, "#5a2a10");   // rivets
+      disc(16, 17, 5, "#3a3e44"); disc(16, 17, 4, "#f4f0e4"); for (let a = 0; a < 6; a++) { const ang = Math.PI * (0.8 + a * 0.28); P(16 + Math.cos(ang) * 3, 17 + Math.sin(ang) * 3, "#7a848c"); }
+      line(P, [[16, 17], [18.5, 14.5]], "#e0443a"); P(16, 17, "#16191d");   // the pressure-gauge face, needle in the red
+      disc(12, 12.5, 1.3, "#ff8a2a"); disc(20, 12.5, 1.3, "#ff8a2a");   // glowing eyes
+      rect(9, 4, 12, 10, "#3a3e44"); rect(9, 4, 12, 4, "#5a646c"); disc(10, 1.5, 2, "rgba(240,244,248,0.9)"); disc(14, 0.5, 1.6, "rgba(220,228,236,0.8)");   // chimney and steam
+      rect(24, 9, 27, 10, "#c9a23a"); disc(28, 9.5, 1.5, "#e0443a");   // a valve
+      rect(5, 15, 7, 22, "#8a4a1e"); rect(25, 15, 27, 22, "#8a4a1e"); disc(6, 23, 1.6, "#5a646c"); disc(26, 23, 1.6, "#5a646c");   // arms
+      rect(11, 27, 14, 31, "#5a646c"); rect(18, 27, 21, 31, "#5a646c"); rect(10, 31, 15, 31, "#2a2a2e"); rect(17, 31, 22, 31, "#2a2a2e");   // legs
+    }],
+    ["wormbot", 32, ({ P, rect, disc }) => {   // a giant robot tube worm: a white segmented tube with steel bands, a red feathery plume and a glowing robot eye
+      for (let j = 10; j <= 31; j++) { const x0 = 16 + Math.round(Math.sin(j * 0.25) * 2); for (let i = x0 - 4; i <= x0 + 4; i++) P(i, j, j % 5 === 0 ? "#7a848c" : i < x0 - 2 ? "#ffffff" : i > x0 + 2 ? "#b8b0a0" : "#ece6d8"); }   // the tube
+      ell(P, 16, 10, 5, 3, shade(STEEL)); disc(17.5, 10, 1.4, "#ffd34d"); P(17, 9, "#ffffff");   // the robot head with a glowing eye
+      for (let k = 0; k < 9; k++) { const ang = Math.PI * (1.1 + k * 0.1); line(P, [[16, 8], [16 + Math.cos(ang) * 9, 8 + Math.sin(ang) * 8]], k % 2 ? "#e0443a" : "#ff6a5a"); }   // the red feathery plume
+      for (let k = 0; k < 9; k++) { const ang = Math.PI * (1.1 + k * 0.1); P(16 + Math.cos(ang) * 9, 8 + Math.sin(ang) * 8, "#ffb0a0"); }
+      rect(6, 29, 26, 31, "#5a5040"); for (let i = 7; i <= 25; i += 3) P(i, 29, "#e8d060");   // sulfur crust at its base
+    }],
+    ["magmacrab", 32, ({ P, rect, disc }) => {   // a magma crab: a black basalt shell split by glowing orange cracks, and claws glowing red-hot
+      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const x0 = 16 + s * (5 + k * 3); line(P, [[x0, 22], [x0 + s * 3, 25], [x0 + s * 3, 29]], "#2a2024"); P(x0 + s * 3, 30, "#ff6a1a"); }   // legs
+      for (const s of [-1, 1]) line(P, [[16 + s * 7, 17], [16 + s * 10, 14], [16 + s * 11, 13]], "#3a3034", 2);   // arms
+      ell(P, 16, 19, 10.5, 7, shade(["#141012", "#201a1c", "#2e2628", "#3e3436", "#5a4e50"]));   // the basalt shell
+      for (const pts of [[[9, 18], [12, 17], [14, 19], [17, 18]], [[18, 22], [21, 20], [24, 21]], [[13, 14], [15, 15]]]) line(P, pts, "#ff6a1a"); for (const [i, j] of [[12, 17], [21, 20]]) P(i, j, "#ffd04a");   // glowing cracks
+      for (const i of [12, 20]) { rect(i, 8, i, 13, "#3a3034"); disc(i + 0.5, 7.5, 2, "#ffd04a"); P(i, 7, "#ffffff"); }   // glowing eyes on stalks
+      for (const s of [-1, 1]) { const cx = s < 0 ? 5 : 27; ell(P, cx, 10, 5, 4.5, shade(["#5a1a08", "#a8300e", "#e04a14", "#ff7a2a", "#ffc04a"])); for (let k = 0; k < 4; k++) P(cx + s * (2 + k * 0.5), 9 + k * 0.4, "#16191d"); P(cx - s, 7, "#fff0a0"); }   // red-hot claws
+    }],
+    ["smokerbot", 32, ({ P, rect, disc }) => {   // a smokestack robot: a dark iron body with a glowing furnace belly and a tall chimney puffing black smoke
+      rect(5, 2, 10, 14, "#2a2428"); rect(5, 2, 6, 14, "#4a4044"); rect(4, 2, 11, 3, "#1a1618"); P(7, 2, "#ff7a2a"); P(8, 2, "#ffd04a");   // the tall chimney
+      disc(8, -0.5, 3, "#3a3438"); disc(4, 0.5, 2.2, "#2a2428");   // black smoke
+      rect(8, 12, 25, 26, "#3a3236"); rect(8, 12, 25, 12, "#5a5056"); rect(25, 13, 25, 26, "#1a1618");   // iron body
+      rect(12, 18, 21, 24, "#1a1618"); rect(13, 19, 20, 23, "#ff6a1a"); rect(14, 20, 19, 22, "#ffd04a"); for (const i of [14, 16, 18]) rect(i, 19, i, 23, "#2a2024");   // the glowing furnace grate
+      rect(13, 14, 22, 16, "#16191d"); disc(19.5, 15, 1.3, "#ff8a2a"); P(19, 14, "#ffe0a0");   // a visor with one glowing eye
+      for (const [i, j] of [[10, 13], [23, 13], [10, 25], [23, 25]]) P(i, j, "#7a6e72");   // rivets
+      rect(26, 15, 28, 21, "#3a3236"); rect(5, 15, 7, 21, "#3a3236");   // arms
+      rect(10, 27, 14, 31, "#2a2428"); rect(19, 27, 23, 31, "#2a2428"); rect(9, 31, 15, 31, "#16191d"); rect(18, 31, 24, 31, "#16191d");   // legs
+    }],
+    ["ghostcaptain", 48, ({ P, rect, disc }) => {   // THE GHOST CAPTAIN: a giant glowing ghost pirate with a huge skull hat, burning green eyes, a seaweed beard, a ragged coat and a hook hand
+      for (let j = 10; j <= 46; j++) { const w = j < 22 ? Math.sqrt(Math.max(0, 196 - (22 - j) ** 2)) : 14 - (j - 22) * 0.2; for (let i = Math.round(23 - w); i <= Math.round(23 + w); i++) { if (j > 40 && (i + Math.round(j / 2)) % 6 < 2) continue; P(i, j, i < 14 ? "#c8ffe8" : i > 32 ? "#3a9a7a" : "#7ae8c0"); } }   // the ghostly body
+      for (let j = 26; j <= 44; j++) for (let i = 12; i <= 34; i++) if (Math.abs(i - 23) > 4 + (j - 26) * 0.1 && Math.abs(i - 23) < 11 - Math.max(0, j - 40)) P(i, j, (i + j) % 7 === 0 ? "#2a1a3a" : i < 23 ? "#4a2a5a" : "#3a1e48");   // the ragged captain's coat
+      for (let j = 28; j <= 42; j += 4) { P(19, j, "#ffd34d"); P(27, j, "#ffd34d"); }   // gold buttons
+      for (let i = 7; i <= 39; i++) { const h = Math.round(6 - Math.abs(i - 23) / 3); rect(i, 10 - h, i, 11, "#16141a"); } rect(5, 10, 41, 12, "#22202a"); rect(5, 12, 41, 12, "#ffd34d"); P(5, 9, "#22202a"); P(41, 9, "#22202a");   // the huge tricorn hat with a gold trim
+      disc(23, 6, 2.6, "#f4f0e4"); P(22, 6, "#16191d"); P(24, 6, "#16191d"); line(P, [[19, 9], [27, 3]], "#f4f0e4"); line(P, [[19, 3], [27, 9]], "#f4f0e4");   // skull and crossbones
+      disc(18.5, 17.5, 3, "#0a1a14"); disc(27.5, 17.5, 3, "#0a1a14"); disc(18.5, 17.5, 1.7, "#7affb0"); disc(27.5, 17.5, 1.7, "#7affb0"); P(18, 17, "#ffffff"); P(27, 17, "#ffffff");   // burning green eyes
+      for (let k = 0; k < 9; k++) line(P, [[16 + k * 2, 22], [15 + k * 2 + (k % 2) * 2, 28 + (k % 3) * 2]], k % 2 ? "#2a6a3a" : "#3a8a4a");   // a seaweed beard
+      rect(37, 24, 41, 30, "#4a2a5a"); line(P, [[41, 30], [43, 34], [41, 37], [38, 36]], "#c9d4dc", 2);   // the hook hand
+      rect(4, 24, 9, 30, "#4a2a5a"); line(P, [[4, 30], [1, 40]], "#e8eef2", 2); rect(2, 29, 7, 29, "#ffd34d");   // a ghostly cutlass
+      for (const [i, j] of [[3, 15], [44, 18], [6, 44], [42, 44], [10, 3]]) { P(i, j, "#c8ffe8"); P(i + 1, j, "#7ae8c0"); }   // ghost sparkles
+    }],
+    ["magmaserpent", 48, ({ P, rect, disc }) => {   // THE MAGMA SERPENT: a gigantic sea serpent of black basalt scales with magma glowing between them, horns, and jaws full of fire
+      const scale = (i, j) => ((i + j * 2) % 6 === 0 || (i * 2 - j) % 7 === 0) ? "#ff6a1a" : ((i + j) % 3 === 0 ? "#2e2628" : "#201a1c");
+      for (let k = 0; k <= 60; k++) { const t2 = k / 60, cx = 4 + t2 * 32, cy = 34 + Math.sin(t2 * Math.PI * 2.2) * 7, r = 3 + t2 * 3.5;   // the coiling body
+        for (let j = Math.floor(cy - r); j <= cy + r; j++) for (let i = Math.floor(cx - r); i <= cx + r; i++) if ((i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 <= r * r) P(i, j, j < cy - r * 0.5 ? "#4a3e40" : j > cy + r * 0.6 ? "#a8300e" : scale(i, j)); }
+      for (let k = 0; k < 6; k++) { const x0 = 8 + k * 5, y0 = 34 + Math.sin((x0 - 4) / 32 * Math.PI * 2.2) * 7 - (3 + (x0 - 4) / 32 * 3.5); line(P, [[x0, y0], [x0 + 1, y0 - 3]], "#ff8a2a"); }   // fiery back fins
+      ell(P, 36, 18, 10, 8, shade(["#141012", "#201a1c", "#2e2628", "#4a3e40", "#6a5e60"]));   // the head
+      for (let j = 17; j <= 26; j++) for (let i = 38; i <= 47; i++) if (Math.abs(j - 21) <= (i - 37) * 0.55) P(i, j, j === 21 ? "#ffd04a" : "#ff4a1a");   // jaws full of fire
+      for (const i of [40, 43, 46]) { P(i, 17 + (i - 38) * 0.1, "#f4f0e4"); P(i, 25, "#f4f0e4"); }   // fangs
+      line(P, [[30, 12], [26, 5], [24, 3]], "#5a4e50", 2); line(P, [[35, 11], [34, 4], [36, 1]], "#5a4e50", 2); P(24, 3, "#ff8a2a"); P(36, 1, "#ff8a2a");   // horns
+      disc(37, 15, 2.2, "#ffd04a"); P(37, 15, "#ff2a00"); P(36, 14, "#ffffff");   // a burning eye
+      for (const [i, j] of [[10, 22], [20, 46], [44, 34], [5, 46]]) { P(i, j, "#ffd04a"); P(i + 1, j - 1, "#ff6a1a"); }   // embers
+    }],
+  ];
+  for (const [k, n, draw] of BOTS) { SPR[k] = pixSprite(n, n, draw); SPRF[k] = flipCanvas(SPR[k]); }
+  for (const k of ["ghostbot", "ghostcaptain"]) { SPR[k + "_shut"] = fade(SPR[k], 0.3); SPRF[k + "_shut"] = flipCanvas(SPR[k + "_shut"]); }   // (fading out: nothing can hit it)
+}
 // ---- Better, more detailed art (32 x 32) for the sea robots and the Plank Layer: replaces the older 16 x 16 pictures above ----
 {
   // New 32 x 32 art for the sea robots (non-bosses) and the Paratrooper. All face right.
@@ -3121,7 +3242,7 @@ function drawWorldMap2() {
   x.fillStyle = "rgba(255,170,230,0.7)"; x.beginPath(); x.arc(640, 120, 9, Math.PI, 0); x.fill(); x.strokeStyle = "rgba(255,190,240,0.7)"; x.lineWidth = 1.5; for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(633 + k * 5, 120); x.quadraticCurveTo(630 + k * 5, 132, 634 + k * 5, 142); x.stroke(); }
   for (let n = 0; n < 55; n++) { const a = R() * W, b = 30 + R() * 390, r = 1 + R() * 3; x.strokeStyle = `rgba(230,250,255,${0.6 * (1 - a / 1400)})`; x.lineWidth = 1; x.beginPath(); x.arc(a, b, r, 0, Math.PI * 2); x.stroke(); }
   // each area's name along the top
-  [["The Sunny Shallows", "#ffe9a8", false], ...W2_SOON_AREAS.map((ar) => [ar.name, ar.col, true])].forEach(([nm, col, soon], i) => { const a = (AREA[i][0] + AREA[i][1]) / 2;
+  [["The Sunny Shallows", "#ffe9a8", false], ...W2_SOON_AREAS.map((ar) => [ar.name, ar.col, ar.levels.some(([lk]) => !SETTINGS.levels[lk] || SETTINGS.levels[lk].comingSoon)])].forEach(([nm, col, soon], i) => { const a = (AREA[i][0] + AREA[i][1]) / 2;
     x.font = "bold 15px 'Atkinson Hyperlegible', sans-serif"; x.textAlign = "center"; x.lineWidth = 4; x.strokeStyle = "rgba(4,14,40,0.75)"; x.strokeText(nm, a, 26); x.fillStyle = col; x.fillText(nm, a, 26);
     if (soon) { x.font = "11px 'Atkinson Hyperlegible', sans-serif"; x.lineWidth = 3; x.strokeText("coming soon", a, 40); x.fillStyle = "#dfe8f0"; x.fillText("coming soon", a, 40); } });
   // the trail between the levels
@@ -4537,7 +4658,7 @@ function renderWorldMap() {
   const ORDER = w2 ? W2_ORDER : LEVEL_ORDER, POS = w2 ? { ...W2_MAP, ...Object.fromEntries(W2_SOON.map((c) => [c.look, c.pos])) } : WORLD_MAP;
   ORDER.forEach((L) => { if (unlocked(L) && L !== "infinity" && !(s.best[L] && Object.keys(s.best[L]).length)) here = here || L; });
   const numbered = ORDER.filter((L) => L !== "infinity");   // (Infinity shows ∞, so it doesn't use up a number)
-  const nodes = ORDER.map((L) => [L, SETTINGS.levels[L].name, false, numbered.indexOf(L) + 1]).concat((w2 ? W2_SOON : (SETTINGS.comingSoon || [])).filter((c) => POS[c.look]).map((c) => [c.look, c.name, true, "?"]));
+  const nodes = ORDER.map((L) => [L, SETTINGS.levels[L].name, false, numbered.indexOf(L) + 1]).concat((w2 ? W2_SOON : (SETTINGS.comingSoon || [])).filter((c) => POS[c.look] && !ORDER.includes(c.look)).map((c) => [c.look, c.name, true, "?"]));   // (a coming-soon spot that's now a real level shows up once, as the real level)
   for (const [L, name, soon, num] of nodes) {
     const pos = POS[L]; if (!pos) continue;
     const open = !soon && unlocked(L), best = (!soon && s.best[L]) || {}, stars = Math.max(0, ...DIFF_ORDER.map((d) => (best[d] && best[d].stars) || 0));
@@ -6333,10 +6454,10 @@ function playBoxOpening(prize, done) {
 const LAVA_FOES = ["crawler", "obsidian", "emberbat", "fireproof", "diver", "pillartitan", "magmaking", "volcanoheart"];
 const SNOW_FOES = ["snowplow", "snowball", "penguin", "snowdrone", "yetimech", "glaciergolem", "superglaciergolem", "blizzardking", "universegolem", "universetitan"];
 const STORM_FOES = ["gustrunner", "staticbot", "thunderbird", "balloonbot", "balloonpilot", "planklayer", "paratrooper", "cyclonegolem", "skyblimp", "thundertitan"];
-const SEA_FOES = ["torpedo", "subbot", "jellybot", "crabclaw", "clambot", "starfish", "octobot", "eelbot", "hermitbot", "anglerbot", "barnaclebot", "mantabot", "pufferbot", "seaturtle", "clamtitan"];   // (the Diver Bot and the Mecha Megalodon are resting until their levels come back)   // the Sunken Kingdom (World 2)
+const SEA_FOES = ["torpedo", "subbot", "jellybot", "crabclaw", "clambot", "starfish", "octobot", "eelbot", "hermitbot", "anglerbot", "barnaclebot", "mantabot", "pufferbot", "seaturtle", "clamtitan", "piratebot", "kegbot", "parrotbot", "skelebot", "ghostbot", "ghostcaptain", "steambot", "wormbot", "magmacrab", "smokerbot", "magmaserpent"];   // (the Diver Bot and the Mecha Megalodon are resting until their levels come back)   // the Sunken Kingdom (World 2)
 const MAIN_FOES = ["clanker", "scout", "walker", "tank", "hider", "tesla", "boss", "sludgeleviathan", "sandboss", "splitter", "repair", "drone", "mummy", "pharaohmachine", ...LAVA_FOES, ...SNOW_FOES, ...STORM_FOES, ...SEA_FOES];
 const NEW_FOES = new Set([]);   // robots on the Enemies page that aren't in any waves yet
-const BOSS_FOES = new Set(["boss", "sludgeleviathan", "pharaohmachine", "sandboss", "pillartitan", "magmaking", "volcanoheart", "yetimech", "glaciergolem", "superglaciergolem", "blizzardking", "universegolem", "universetitan", "superclanker", "cyclonegolem", "skyblimp", "thundertitan", "megalodon", "pufferbot", "seaturtle", "clamtitan"]);
+const BOSS_FOES = new Set(["ghostcaptain", "magmaserpent", "boss", "sludgeleviathan", "pharaohmachine", "sandboss", "pillartitan", "magmaking", "volcanoheart", "yetimech", "glaciergolem", "superglaciergolem", "blizzardking", "universegolem", "universetitan", "superclanker", "cyclonegolem", "skyblimp", "thundertitan", "megalodon", "pufferbot", "seaturtle", "clamtitan"]);
 const FOE_ABOUT = {
   clamtitan: "A gigantic armored robot clam with spikes on its lid, angry red eyes and a huge glowing pearl inside. The boss of the Giant Clam Bay.",
   crabclaw: "A rusty robot crab with two big steel claws and red eyes on stalks. From the Coral Reef.",
@@ -6355,6 +6476,17 @@ const FOE_ABOUT = {
   subbot: "A little yellow submarine with a red robot eye in its porthole and a steel nose cone. From the Sunken Kingdom.",
   jellybot: "A glowing robot jellyfish that floats over everything, trailing sparking wire tentacles. From the Sunken Kingdom.",
   megalodon: "A gigantic armored robot shark with glowing red eyes and jaws full of steel teeth. The final boss of The Sunken City.",
+  piratebot: "A robot pirate with a tricorn hat, an eye patch, a cutlass and a peg leg. From Pirate Waters.",
+  kegbot: "A walking barrel of gunpowder with iron hoops, angry painted eyes and a lit fuse. From Pirate Waters.",
+  parrotbot: "A robot parrot drone with bright metal feathers, a steel beak and a little propeller on its head. From Pirate Waters.",
+  skelebot: "A robot skeleton pirate with a red bandana, glowing red eyes and a rusty dagger. From Skull Island Lagoon.",
+  ghostbot: "A glowing, see-through ghost robot dragging an old chain. From The Ghost Ship.",
+  ghostcaptain: "The giant ghost of a robot pirate captain: a huge skull hat, burning green eyes, a seaweed beard and a hook hand. The final boss of The Ghost Ship.",
+  steambot: "A copper boiler robot with a pressure gauge for a face and a chimney puffing steam. From the Volcanic Vents.",
+  wormbot: "A giant robot tube worm with a red feathery plume. It hides by pulling itself down into the sea floor. From the Volcanic Vents.",
+  magmacrab: "A crab with a black rock shell, glowing magma cracks and red-hot claws. From the Volcanic Vents.",
+  smokerbot: "An iron robot with a glowing furnace in its belly and a tall chimney pouring out black smoke. From the Volcanic Vents.",
+  magmaserpent: "A gigantic sea serpent made of black volcanic rock, with magma glowing between its scales and jaws full of fire. The final boss of The Undersea Volcano.",
   clanker: "A rusty old farm bot. Slow and weak, it shows up in the first waves.",
   scout: "Tiny and quick. It zooms down the path, so hit it fast.",
   walker: "The everyday robot. Sturdier than a Clanker and marches at a steady pace.",
@@ -6553,6 +6685,17 @@ function renderEnemies() {
       : k === "seaturtle" ? `Miniboss. Every ${r.troopEvery} seconds ${r.troopCount} Clankers pop out of the factory on its shell. Every time it loses ${Math.round(r.shellEveryPart * 100)}% of its health, it hides in its shell for ${r.shellSeconds} seconds, and nothing can hurt it.`
       : k === "divebot" ? `Special: really tough and slow. Every ${r.anchorEvery} seconds it throws its anchor onto the closest tower (within ${r.anchorRadius} squares), pinning it so it can't attack for ${r.anchorSeconds} seconds. Shows up in Shipwreck Cove.`
       : k === "torpedo" ? `Special: every ${r.dashEvery} seconds its propeller kicks in and it shoots forward ${r.dashSpeed} times faster. Shows up in the Sunken Kingdom.`
+      : k === "piratebot" ? `Special: if it reaches your treehouse, it also steals ${r.stealLeaves} Maple Leaves! Shows up in Pirate Waters.`
+      : k === "kegbot" ? `Special: when destroyed it EXPLODES, knocking out every tower within ${r.blastRadius} squares for ${r.blastSeconds} seconds. Shows up in Pirate Waters.`
+      : k === "parrotbot" ? `Special: flies straight to your treehouse over everything, so only towers that hit flying robots can reach it. Shows up in Pirate Waters.`
+      : k === "skelebot" ? `Special: the first time it's destroyed, its bones put themselves back together with ${Math.round(r.rebuildPart * 100)}% health! Shows up on Skull Island Lagoon and The Ghost Ship.`
+      : k === "ghostbot" ? `Special: every ${r.shutEvery} seconds it fades away for ${r.shutSeconds} seconds, and nothing can hit it. Shows up on The Ghost Ship.`
+      : k === "ghostcaptain" ? `Special: the final boss of The Ghost Ship (wave 30), with ${r.health.toLocaleString()} health. Every ${r.shutEvery} seconds it fades away for ${r.shutSeconds} seconds where nothing can hit it, and every ${r.troopEvery} seconds ${r.troopCount} Ghost Bots fly out of it.`
+      : k === "steambot" ? `Special: every ${r.inkEvery} seconds it blasts out steam that blinds every tower within ${r.inkRadius} squares for ${r.inkSeconds} seconds. Shows up in the Volcanic Vents.`
+      : k === "wormbot" ? `Special: every ${r.burrowEvery} seconds it pulls itself into the sea floor for ${r.burrowSeconds} seconds, where nothing can hit it. Shows up in the Volcanic Vents.`
+      : k === "magmacrab" ? `Special: fire does nothing to it, Water Frogs do ${r.waterTimes} times damage, and its claws block a whole hit every ${r.clawBlockEvery} seconds. Shows up in the Volcanic Vents.`
+      : k === "smokerbot" ? `Special: every ${r.smokeEvery} seconds it pours out black smoke that hides every robot within ${r.smokeRadius} squares for ${r.smokeSeconds} seconds (only towers with Vision can still see them). Shows up in the Volcanic Vents.`
+      : k === "magmaserpent" ? `Special: the final boss of The Undersea Volcano (wave 30), with ${r.health.toLocaleString()} health. Every ${r.burrowEvery} seconds it dives into the magma where nothing can hit it, it throws lava bombs that knock out towers near it, and when destroyed it bursts into ${r.splitInto} Magma Cubes!`
       : k === "subbot" ? `Special: its steel nose cone blocks ${Math.round((1 - r.frontArmor) * 100)}% of the damage from towers in front of it. Hit it from behind or the side! Shows up in the Sunken Kingdom.`
       : k === "jellybot" ? `Special: floats over everything (only towers that hit flying robots can reach it), and every ${r.zapEvery} seconds it zaps a tower near it, stunning it for ${r.zapSeconds} seconds. Shows up in the Sunken Kingdom.`
       : k === "megalodon" ? `Special: the final boss of The Sunken City (wave 30), with ${r.health.toLocaleString()} health. Every ${r.dashEvery} seconds it charges forward, and every ${r.troopEvery} seconds it fires ${r.troopCount} Torpedo Bots out of its mouth!`
@@ -7698,6 +7841,17 @@ function startWave() {
     pufferbot: "The Puffer Bot is coming! When it gets hurt it puffs up into a spiky ball: it takes half damage and its spikes stop nearby towers for a moment. Keep hitting it!",
     seaturtle: "The Sea Turtle Fortress is coming! Clankers keep popping out of the factory on its shell, and when it's hurt it hides in its shell where nothing can hurt it. Wait for it to come back out!",
     divebot: "Diver Bots are here! They're slow but really tough, and they throw their anchors onto towers to pin them down for a few seconds.",
+    piratebot: "Pirate Bots are here! If one reaches your treehouse it steals Maple Leaves too. Don't let them through!",
+    kegbot: "Powder Keg Bots are here! When you destroy one it EXPLODES and knocks out the towers near it for a moment. Hit them from far away!",
+    parrotbot: "Parrot Drones fly straight at your treehouse over everything! Only towers that hit flying robots can reach them.",
+    skelebot: "Skeleton Bots are here! The first time you destroy one, its bones put themselves back together. You have to beat them twice!",
+    ghostbot: "Ghost Bots are here! Every few seconds they fade away, and nothing can hit them until they come back.",
+    ghostcaptain: "THE GHOST CAPTAIN rises from the deep!! It fades away so nothing can hit it, and its ghost crew keeps flying out of it. Hit it with everything you've got!",
+    steambot: "Steam Bots are here! Their steam blasts blind the towers near them for a few seconds.",
+    wormbot: "Tube Worm Bots are here! They pull themselves down into the sea floor, where nothing can hit them, and pop back up.",
+    magmacrab: "Magma Crabs are here! Fire does nothing to them, but Water Frogs hit them extra hard. Their claws block hits too.",
+    smokerbot: "Smokestack Bots are here! Their black smoke hides the robots around them, so only towers with Vision (like the Owl) can see them.",
+    magmaserpent: "THE MAGMA SERPENT erupts from the volcano!! It dives into the magma where nothing can hit it, throws lava bombs at your towers, and bursts into Magma Cubes when it's beaten!",
     torpedo: "Torpedo Bots are here! Every few seconds their propeller kicks in and they shoot forward super fast.",
     subbot: "Sub Bots are here! Their steel nose cone blocks half the damage from towers in front of them, so hit them from behind or the side.",
     jellybot: "Jelly Drones float over everything (only towers that hit flying robots can reach them), and they zap towers near them so they can't attack for a moment.",
@@ -7913,6 +8067,16 @@ function kill(r) {
     if (best) { spawn({ type: sb.dropType, d: best.d, path: best.pm }); const pl = G.robots[G.robots.length - 1]; pl.chute = 0.6; pl.crash = true; }
     burst(q.x, q.y - 6, "#e0443a", 12); burst(q.x, q.y - 6, "#ffd34d", 8); floatText(q.x, q.y - 22, "Pop!", "#ffd34d");
   }
+  if (sb && sb.blastRadius) {   // Powder Keg Bot: KABOOM! knocks out the towers around it
+    const q = rpos(r); let n = 0;
+    for (const t of G.towers) if (Math.hypot(t.x * T + 16 - q.x, t.y * T + 16 - q.y) <= sb.blastRadius * T) { if (t.kind === "phoenix") phoenixRebirth(t); else { t.stunT = Math.max(t.stunT || 0, sb.blastSeconds); t.zapT = sb.blastSeconds; n++; } }
+    burst(q.x, q.y, "#ff8a2a", 22); burst(q.x, q.y, "#ffd34d", 14); burst(q.x, q.y, "#3a3438", 10); G.shake = Math.max(G.shake, 0.25); Sound.play("smash");
+    floatText(q.x, q.y - 24, n ? "KABOOM!" : "Boom!", "#ff8a2a", 0.9);
+  }
+  if (sb && sb.rebuildPart && !r.rebuilt) {   // Skeleton Bot: the bones put themselves back together once
+    const q = rpos(r); spawn({ type: r.type, d: r.d, path: r.path }); const nb = G.robots[G.robots.length - 1]; nb.rebuilt = true; nb.hp = nb.maxHp * sb.rebuildPart; nb.points = 0; nb.leaves = Math.round(nb.leaves / 2);
+    floatText(q.x, q.y - 22, "Rebuilt!", "#ece6d2", 0.8); burst(q.x, q.y, "#ece6d2", 12);
+  }
   if (sb && sb.splitInto && !r.reformed) {
     const grp = { id: Math.random() };
     for (let i = 0; i < sb.splitInto; i++) { spawn({ type: sb.splitType || "mini", d: Math.max(0, r.d - i * 9), path: r.path, fromMummy: r.type === "mummy" }); if (sb.reformSeconds) { const k = G.robots[G.robots.length - 1]; k.group = grp; k.reformT = sb.reformSeconds; } }
@@ -7994,6 +8158,7 @@ function reachBase(r) {
   (G.hurtFrom = G.hurtFrom || new Set()).add(G.map.paths.indexOf(r.path) >= 0 ? G.map.paths.indexOf(r.path) : (G.map.flights || []).indexOf(r.path));   // which factory's robots got through (Two-Front War)
   const dmg = (SETTINGS.robots[r.type] || {}).baseHit || Math.min(SETTINGS.maxHitPerRobot, Math.max(1, Math.ceil(r.hp * SETTINGS.robotHitRatio)));
   G.health = Math.max(0, G.health - dmg);
+  { const st = (SETTINGS.robots[r.type] || {}).stealLeaves; if (st && G.leaves > 0) { const n = Math.min(G.leaves, st); G.leaves -= n; floatText(G.map.base.x * T + 32, G.map.base.y * T - 24, `Stole ${n} leaves!`, "#ffd34d", 1.2); } }   // Pirate Bot: plunder!
   G.shake = 0.3; Sound.play("hit");
   floatText(G.map.base.x * T + 32, G.map.base.y * T - 8, "-" + dmg, "#ff6a5a");
   redrawGround(); updateHud();
@@ -8157,7 +8322,7 @@ function tickBonusLeaf(dt) {
   const free = [];
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++)
     if (G.map.cells[y][x] === "grass" && !towerAt(x, y) && !G.map.scenery[x + "," + y] && !isFactory(x, y)) free.push({ x, y });
-  const wreck = G.map.theme === "wreck", byRoad = wreck ? free.filter((c) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => (G.map.cells[c.y + b] || [])[c.x + a] === "path")) : free;   // Shipwreck Cove: treasure chests wash up next to the road
+  const wreck = G.map.theme === "wreck" || G.map.theme === "cove", byRoad = wreck ? free.filter((c) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => (G.map.cells[c.y + b] || [])[c.x + a] === "path")) : free;   // Shipwreck Cove: treasure chests wash up next to the road
   if (byRoad.length) { const c = byRoad[Math.random() * byRoad.length | 0]; const pk = squirrelLeafPerks(); G.bonus = { x: c.x, y: c.y, t: 0, stay: SETTINGS.bonusLeaf.staySeconds + pk.stay + (wreck ? 2 : 0), amt: (SETTINGS.bonusLeaf.leaves + pk.value) * (wreck ? 2 : 1), gold: pk.value > 0, chest: wreck }; Sound.play("place"); }
 }
 function collectBonusLeaf(vacuum, byPet) {   // vacuum: the Leaf Vacuum collected it, for this much of its value; byPet: your pet picked it up
@@ -8845,8 +9010,20 @@ function stormPowers(dt) {
   if (G.planks) G.planks = G.planks.filter((b) => (b.t -= dt) > 0);   // shortcut bridges only last a while
   for (const r of G.robots) {
     if (r.dead) continue;
-    const S = RS[r.type] || {}; if (!S.dashEvery && !S.zapEvery && !S.pearlEvery && !S.inkEvery && !S.barnacleEvery && !S.shutEvery && !S.anchorEvery && !S.spinEvery && !S.strikeEvery && !S.troopEvery && !S.bridgeReach) continue;
+    const S = RS[r.type] || {}; if (!S.dashEvery && !S.zapEvery && !S.pearlEvery && !S.inkEvery && !S.barnacleEvery && !S.shutEvery && !S.anchorEvery && !S.spinEvery && !S.strikeEvery && !S.troopEvery && !S.bridgeReach && !S.burrowEvery && !S.smokeEvery) continue;
     const q = rpos(r);
+    if (S.burrowEvery) {   // Tube Worm Bot (and the Magma Serpent): pulls itself down into the sea floor, where nothing can hit it
+      r.burrowT = (r.burrowT ?? S.burrowEvery * 0.6) - dt;
+      if (!r.under && r.burrowT <= 0) { r.under = true; r.burrowT = S.burrowSeconds; floatText(q.x, q.y - 26, r.type === "magmaserpent" ? "Into the magma!" : "Burrow!", "#e8d060", 0.7); burst(q.x, q.y, r.type === "magmaserpent" ? "#ff6a1a" : "#9a8e78", 12); }
+      else if (r.under && r.burrowT <= 0) { r.under = false; r.burrowT = S.burrowEvery; burst(q.x, q.y, r.type === "magmaserpent" ? "#ffd04a" : "#c8bca0", 12); }
+    }
+    if (S.smokeEvery) {   // Smokestack Bot: pours out black smoke that hides the robots around it
+      r.smokeT = (r.smokeT ?? S.smokeEvery * 0.5) - dt;
+      if (r.smokeT <= 0) { r.smokeT = S.smokeEvery; let n = 0;
+        for (const o of G.robots) if (!o.dead && !isHeavy(o)) { const p2 = rpos(o); if (Math.hypot(p2.x - q.x, p2.y - q.y) <= S.smokeRadius * T) { o.hideT = Math.max(o.hideT || 0, S.smokeSeconds); n++; } }
+        for (let k = 0; k < 22; k++) { const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 50; G.particles.push({ kind: "spark", x: q.x, y: q.y - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, t: 0, life: 0.9, col: k % 3 ? "#2a2428" : "#4a4044" }); }
+        if (n) floatText(q.x, q.y - 26, "Smoke!", "#9a9096", 0.7); }
+    }
     if (S.dashEvery) {   // Gust Runner: a gust of wind pushes it forward
       r.dashT = (r.dashT ?? S.dashEvery * (0.4 + Math.random() * 0.6)) - dt;
       if (r.dashT <= 0) { r.dashT = S.dashEvery; r.dashLeft = S.dashSeconds; if (!PREFS.simple) for (let i = 0; i < 6; i++) G.particles.push({ kind: "spark", x: q.x, y: q.y, vx: (q.dx < 0 ? 1 : -1) * (40 + Math.random() * 40), vy: (Math.random() - 0.5) * 20, t: 0, life: 0.35, col: "#e6f4ff" }); }
@@ -8866,7 +9043,7 @@ function stormPowers(dt) {
       if (r.pearlT <= 0) {
         const hit = G.towers.filter((t) => t.kind !== "phoenix" && !(t.stunT > 0) && Math.hypot(t.x * T + 16 - q.x, t.y * T + 16 - q.y) <= S.pearlRadius * T).sort((a, b) => Math.hypot(a.x * T - q.x, a.y * T - q.y) - Math.hypot(b.x * T - q.x, b.y * T - q.y)).slice(0, S.pearlCount);
         if (!hit.length) r.pearlT = 0.5;
-        else { r.pearlT = S.pearlEvery; Sound.play("smash"); floatText(q.x, q.y - 54, "Pearl blast!", "#f4f4ff");
+        else { r.pearlT = S.pearlEvery; Sound.play("smash"); floatText(q.x, q.y - 54, S.pearlText || "Pearl blast!", S.pearlText ? "#ffb03a" : "#f4f4ff");
           for (const t of hit) { const tx = t.x * T + 16, ty = t.y * T + 10;
             for (let k = 0; k < 10; k++) G.particles.push({ kind: "spark", x: q.x + (tx - q.x) * k / 10, y: q.y - 14 + (ty - q.y + 14) * k / 10 - Math.sin(k / 10 * Math.PI) * 30, vx: 0, vy: 0, t: 0, life: 0.35, col: k % 2 ? "#ffffff" : "#f0c8e8" });
             t.stunT = Math.max(t.stunT || 0, S.pearlSeconds); t.pearlT = S.pearlSeconds; floatText(tx, ty - 14, "Bonk!", "#f4f4ff", 0.7); burst(tx, ty, "#ffffff", 10); } }
@@ -8878,8 +9055,8 @@ function stormPowers(dt) {
         const hit = G.towers.filter((t) => t.kind !== "phoenix" && Math.hypot(t.x * T + 16 - q.x, t.y * T + 16 - q.y) <= S.inkRadius * T);
         if (!hit.length) r.inkT = 0.5;
         else { r.inkT = S.inkEvery; Sound.play("swish");
-          for (let k = 0; k < 18; k++) { const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 60; G.particles.push({ kind: "spark", x: q.x, y: q.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.6, col: k % 3 ? "#2a1a3a" : "#5a3a90" }); }
-          for (const t of hit) { t.stunT = Math.max(t.stunT || 0, S.inkSeconds); t.inkT = S.inkSeconds; floatText(t.x * T + 16, t.y * T - 4, "Inked!", "#b48cf0", 0.7); } }
+          for (let k = 0; k < 18; k++) { const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 60; G.particles.push({ kind: "spark", x: q.x, y: q.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.6, col: S.inkCols ? S.inkCols[k % 2] : k % 3 ? "#2a1a3a" : "#5a3a90" }); }
+          for (const t of hit) { t.stunT = Math.max(t.stunT || 0, S.inkSeconds); t.inkT = S.inkSeconds; floatText(t.x * T + 16, t.y * T - 4, S.inkText || "Inked!", S.inkCols ? "#e8f0f8" : "#b48cf0", 0.7); } }
       }
     }
     if (S.barnacleEvery) {   // Barnacle Bot: sticks a barnacle onto a tower, which makes it attack slower
@@ -8894,7 +9071,7 @@ function stormPowers(dt) {
     }
     if (S.shutEvery) {   // Clam Bot: snaps its shell shut every few seconds (nothing can hurt it then)
       if (r.shut > 0) { r.shut -= dt; if (r.shut <= 0) r.shutCd = S.shutEvery; }
-      else { r.shutCd = (r.shutCd ?? S.shutEvery * 0.7) - dt; if (r.shutCd <= 0) { r.shut = S.shutSeconds; floatText(q.x, q.y - 22, "Snap!", "#c9d4dc", 0.5); } }
+      else { r.shutCd = (r.shutCd ?? S.shutEvery * 0.7) - dt; if (r.shutCd <= 0) { r.shut = S.shutSeconds; floatText(q.x, q.y - 22, S.shutText || "Snap!", S.shutText ? "#9affc0" : "#c9d4dc", 0.5); } }
     }
     if (S.zapEvery) {   // Static Bot: zaps the closest tower
       r.zapT = (r.zapT ?? S.zapEvery * 0.5) - dt;
@@ -9793,7 +9970,7 @@ function draw() {
   for (const r of sorted) {
     if (G.map.tunnel && inTunnel(r)) continue;   // inside the skull rock: completely out of sight
     const p = rpos(r), big = isHeavy(r);
-    const sz = r.type === "megalodon" ? 104 : r.type === "clamtitan" ? 100 : r.type === "mantabot" ? 38 : r.type === "eelbot" ? 32 : r.type === "starfish" ? 30 : r.type === "starlet" ? 18 : r.type === "hermitkid" ? 20 : r.type === "octobot" || r.type === "anglerbot" || r.type === "crabclaw" || r.type === "clambot" || r.type === "hermitbot" || r.type === "barnaclebot" ? 30 : r.type === "seaturtle" ? 80 : r.type === "pufferbot" ? (r.puffT > 0 ? 74 : 56) : r.type === "subbot" || r.type === "divebot" ? 32 : r.type === "torpedo" ? 26 : r.type === "jellybot" ? 26 : r.type === "universetitan" || r.type === "thundertitan" || r.type === "superclanker" ? 100 : r.type === "sludgeleviathan" || r.type === "pharaohmachine" ? 80 : r.type === "skyblimp" ? 96 : r.type === "balloonbot" ? 32 : r.type === "paratrooper" || r.type === "balloonpilot" ? 22 : r.type === "planklayer" ? 28 : r.type === "cyclonegolem" ? 60 : r.type === "thunderbird" || r.type === "gustrunner" ? 24 : r.type === "staticbot" ? 30 : r.type === "superglaciergolem" ? 84 : r.type === "sandboss" || r.type === "pillartitan" || r.type === "volcanoheart" || r.type === "yetimech" || r.type === "glaciergolem" || r.type === "universegolem" ? 60 :
+    const sz = r.type === "ghostcaptain" ? 100 : r.type === "magmaserpent" ? 104 : ["piratebot", "kegbot", "skelebot", "ghostbot", "steambot", "wormbot", "magmacrab", "smokerbot"].includes(r.type) ? 30 : r.type === "parrotbot" ? 28 : r.type === "megalodon" ? 104 : r.type === "clamtitan" ? 100 : r.type === "mantabot" ? 38 : r.type === "eelbot" ? 32 : r.type === "starfish" ? 30 : r.type === "starlet" ? 18 : r.type === "hermitkid" ? 20 : r.type === "octobot" || r.type === "anglerbot" || r.type === "crabclaw" || r.type === "clambot" || r.type === "hermitbot" || r.type === "barnaclebot" ? 30 : r.type === "seaturtle" ? 80 : r.type === "pufferbot" ? (r.puffT > 0 ? 74 : 56) : r.type === "subbot" || r.type === "divebot" ? 32 : r.type === "torpedo" ? 26 : r.type === "jellybot" ? 26 : r.type === "universetitan" || r.type === "thundertitan" || r.type === "superclanker" ? 100 : r.type === "sludgeleviathan" || r.type === "pharaohmachine" ? 80 : r.type === "skyblimp" ? 96 : r.type === "balloonbot" ? 32 : r.type === "paratrooper" || r.type === "balloonpilot" ? 22 : r.type === "planklayer" ? 28 : r.type === "cyclonegolem" ? 60 : r.type === "thunderbird" || r.type === "gustrunner" ? 24 : r.type === "staticbot" ? 30 : r.type === "superglaciergolem" ? 84 : r.type === "sandboss" || r.type === "pillartitan" || r.type === "volcanoheart" || r.type === "yetimech" || r.type === "glaciergolem" || r.type === "universegolem" ? 60 :
       r.type === "snowball" ? Math.min(44, 22 + (r.grown || 0) * 0.9) : r.type === "snowplow" ? 32 : r.type === "penguin" ? 24 : r.type === "icechunk" || r.type === "starchunk" ? 20 : big ? 56 : r.type === "magmacube" ? 36 : r.type === "magmasmall" ? 22 : r.type === "emberbat" ? 24 : r.type === "tank" ? 34 : r.type === "scout" ? 24 : r.type === "mini" ? 18 : r.type === "splitter" ? 32 : 28;
     const wob = r.type === "clanker" ? Math.sin(r.wob) * 1.6 : Math.abs(Math.sin(r.wob)) * -1.2;
     const hidden = r.hideT > 0 || r.under;
