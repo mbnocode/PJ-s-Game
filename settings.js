@@ -523,9 +523,10 @@ const SETTINGS = {
   skeletonMerchant: { level: "skullisland", chance: 0.3, shelves: 3 },   // chance: how often he is home between waves
   skeletonShop: {
     bonearmor: { name: "Bone Armor", cost: 900, unlock: true, shelf: 1, picture: "bones", about: "Armor made of old whale bones for your treehouse: +10 max health in every level, forever." },
-    doubloon: { name: "Cursed Doubloon", cost: 1200, unlock: true, shelf: 2, picture: "doubloon", about: "A cursed pirate coin: Pirate Bots can't steal your Maple Leaves anymore, and Skeleton Bots can't put themselves back together. Forever!" },
+    doubloon: { name: "Cursed Doubloon", cost: 1200, unlock: true, shelf: 2, picture: "doubloon", about: "A cursed pirate coin that turns the pirates' tricks against them, forever: Pirate Bots can't steal your Maple Leaves, Skeleton Bots can't put themselves back together, Powder Kegs can't knock out your towers, and every robot in Pirate Waters drops 25% more Maple Leaves!" },
     grog: { name: "Bottle of Grog", cost: 60, shelf: 3, picture: "grog", maxHeld: 5, about: "Your next game starts with 200 extra Maple Leaves (used up by itself when a game starts). Carry up to 5." },
   },
+  doubloonLeaves: 0.25,      // extra Maple Leaves from robots in Pirate Waters with the Cursed Doubloon
   boneArmorHealth: 10,       // extra max health from Bone Armor
   grogLeaves: 200,           // Maple Leaves from a Bottle of Grog
   // The Bone Vault: a secret shop INSIDE the Skeleton Merchant's shop. Poke the gold buttons on his coat 3 times.
