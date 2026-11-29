@@ -356,6 +356,10 @@ const SETTINGS = {
     ghostbot:    { name: "Ghost Bot", health: 340, speed: 1.35, leaves: 18, points: 50, shutEvery: 3.5, shutSeconds: 1.6, shutText: "Boo!" },   // fades away (can't be hit) every few seconds
     ghostcaptain: { name: "The Ghost Captain", health: 45000, speed: 0.55, leaves: 450, points: 7000, baseHit: 130, isBoss: true, fixedHealth: true,
                    shutEvery: 7, shutSeconds: 2.2, shutText: "BOO!", troopEvery: 6, troopCount: 3, troopType: "ghostbot", troopNear: true, troopText: "Ghost crew!" },
+    // ---- Water bosses ----
+    rayqueen:    { name: "Electric Ray Queen", health: 15000, speed: 0.9, leaves: 170, points: 700, baseHit: 50, isBoss: true, fixedHealth: true, zapEvery: 4, zapRadius: 2.5, zapSeconds: 1.8, zapChain: 4, chainReach: 2 },   // mini-boss: chain zaps towers
+    captainbarnacle: { name: "Captain Barnacle", health: 35000, speed: 0.5, leaves: 420, points: 6000, baseHit: 120, isBoss: true, fixedHealth: true,
+                   pearlEvery: 6, pearlRadius: 3, pearlCount: 3, pearlSeconds: 2, pearlText: "Cannon fire!", troopEvery: 7, troopCount: 2, troopType: "barnaclebot", troopNear: true, troopText: "Barnacles!" },
     // ---- The Abyss robots ----
     lanternbot:  { name: "Lantern Fish Bot", health: 650, speed: 1.15, leaves: 26, points: 70, zapEvery: 5, zapRadius: 2, zapSeconds: 1.5 },   // its lantern flashes and stuns a tower
     gulperbot:   { name: "Gulper Eel Bot", health: 700, speed: 1.2, leaves: 26, points: 70, dashEvery: 3.5, dashSeconds: 0.7, dashSpeed: 2.6 },   // lunges forward
@@ -1395,7 +1399,7 @@ const SETTINGS = {
                 [[["parrotbot", "crabclaw", "anglerbot", "eelbot"], 29, 0.39]],                        // 27
                 [[["parrotbot", "mantabot"], 15, 0.3], [["tank", "piratebot", "parrotbot", "anglerbot"], 15, 0.37]],   // 28
                 [[["starfish", "crabclaw", "kegbot", "piratebot"], 31, 0.34]],                         // 29
-                [["seaturtle", 2, 10], ["boss", 2, 6, 11000], [["skelebot", "skelebot", "kegbot", "anglerbot"], 28, 0.42]],   // 30: FINALE
+                [["captainbarnacle", 1, 0], [["skelebot", "piratebot", "kegbot", "skelebot"], 24, 0.6]],             // 30: FINALE: Captain Barnacle
               ] },
     ghostship: { name: "The Ghost Ship", world: 2, acornDropChance: 0.09, theme: "ghost",
               robotHealth: 2.0, scoreTimes: 6.8, lateToughness: { fromWave: 8, perWave: 0.06 }, towerBoosts: { nightowl: { damageTimes: 1.4 } },
@@ -1701,7 +1705,7 @@ const SETTINGS = {
                 [[["eelbot", "hider"], 11, 0.95]],                                                     // 7
                 [["phantomjelly", 6, 0.74], [["hider", "tank"], 6, 0.93]],                             // 8
                 [[["tank", "phantomjelly"], 13, 0.9]],                                                 // 9
-                [["pufferbot", 1, 0], [["guardbot", "repair"], 8, 0.87]],                              // 10: pufferbot
+                [["rayqueen", 1, 0], [["guardbot", "repair"], 8, 0.87]],                              // 10: rayqueen
                 [[["hider", "tank"], 15, 0.84]],                                                       // 11
                 [[["shardbot", "phantomjelly"], 8, 0.65], [["eelbot", "phantomjelly"], 8, 0.81]],      // 12
                 [[["repair", "tank"], 17, 0.79]],                                                      // 13
@@ -1721,7 +1725,7 @@ const SETTINGS = {
                 [[["anglerbot", "repair", "phantomjelly", "eelbot"], 29, 0.39]],                       // 27
                 [[["shardbot", "mantabot"], 15, 0.3], [["guardbot", "tank", "hider", "gulperbot"], 15, 0.37]],   // 28
                 [[["tritonbot", "divebot", "hider", "steambot"], 31, 0.34]],                           // 29
-                [["seaturtle", 2, 8], [["divebot", "eelbot", "gulperbot", "tritonbot"], 19, 0.31]],    // 30: seaturtle
+                [["rayqueen", 1, 0], ["seaturtle", 1, 0], [["divebot", "eelbot", "gulperbot", "tritonbot"], 19, 0.31]],    // 30: rayqueen
                 [[["lanternbot", "eelbot", "guardbot", "tank"], 33, 0.3]],                             // 31
                 [[["shardbot", "mantabot"], 17, 0.24], [["divebot", "hider", "tank", "eelbot"], 17, 0.3]],   // 32
                 [[["hider", "anglerbot", "gulperbot", "guardbot"], 35, 0.3]],                          // 33
