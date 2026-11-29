@@ -356,6 +356,15 @@ const SETTINGS = {
     ghostbot:    { name: "Ghost Bot", health: 340, speed: 1.35, leaves: 18, points: 50, shutEvery: 3.5, shutSeconds: 1.6, shutText: "Boo!" },   // fades away (can't be hit) every few seconds
     ghostcaptain: { name: "The Ghost Captain", health: 45000, speed: 0.55, leaves: 450, points: 7000, baseHit: 130, isBoss: true, fixedHealth: true,
                    shutEvery: 7, shutSeconds: 2.2, shutText: "BOO!", troopEvery: 6, troopCount: 3, troopType: "ghostbot", troopNear: true, troopText: "Ghost crew!" },
+    // ---- The Abyss robots ----
+    lanternbot:  { name: "Lantern Fish Bot", health: 650, speed: 1.15, leaves: 26, points: 70, zapEvery: 5, zapRadius: 2, zapSeconds: 1.5 },   // its lantern flashes and stuns a tower
+    gulperbot:   { name: "Gulper Eel Bot", health: 700, speed: 1.2, leaves: 26, points: 70, dashEvery: 3.5, dashSeconds: 0.7, dashSpeed: 2.6 },   // lunges forward
+    squidbot:    { name: "Giant Squid Bot", health: 950, speed: 0.9, leaves: 32, points: 85, inkEvery: 5, inkRadius: 2.2, inkSeconds: 2.5 },   // ink blinds towers
+    isopodbot:   { name: "Isopod Bot", health: 1300, speed: 0.75, leaves: 36, points: 95, shutEvery: 4.5, shutSeconds: 1.8, shutText: "Roll up!" },   // rolls into an armored ball
+    phantomjelly: { name: "Phantom Jelly", health: 320, speed: 1.8, leaves: 16, points: 45, flying: true, shutEvery: 4, shutSeconds: 1.2, shutText: "Fade!" },   // flies, and fades away
+    leviathan:   { name: "The Abyssal Leviathan", health: 90000, speed: 0.45, leaves: 800, points: 16000, baseHit: 250, isBoss: true, fixedHealth: true,
+                   burrowEvery: 9, burrowSeconds: 2.5, burrowText: "Into the dark!", inkEvery: 6, inkRadius: 3, inkSeconds: 3, inkText: "Ink storm!",
+                   troopEvery: 8, troopCount: 2, troopType: "squidbot", troopNear: true, troopText: "Squids!" },
     // ---- Lost Atlantis robots ----
     guardbot:    { name: "Atlantean Guard", health: 600, speed: 1.1, leaves: 24, points: 65, clawBlockEvery: 2.5 },   // its shield blocks a whole hit every few seconds
     marblebot:   { name: "Marble Golem", health: 1100, speed: 0.7, leaves: 32, points: 85, shutEvery: 5, shutSeconds: 2, shutText: "Stone!" },   // turns to stone (can't be hurt) every few seconds
@@ -1537,7 +1546,7 @@ const SETTINGS = {
                 [[["steambot", "magmacrab", "smokerbot", "eelbot"], 31, 0.34]],                        // 29
                 [["magmaserpent", 1, 0], [["magmacrab", "smokerbot", "fireproof", "magmacube"], 26, 0.5]],   // 30: FINALE
               ] },
-    // ---- World 2: Lost Atlantis (35 waves each). Coming soon: The Abyss (maps designed, waves not yet). ----
+    // ---- World 2: Lost Atlantis (35 waves each) and The Abyss (37, 37 and 40 waves) ----
     poseidongates: { name: "Poseidon's Gates", world: 2, acornDropChance: 0.1, theme: "atlantis",
               robotHealth: 3.3, scoreTimes: 8.4, lateToughness: { fromWave: 8, perWave: 0.06 },   // 35 waves
               about: "The entrance to Lost Atlantis: white marble floors, golden tridents and tall columns. The road is a golden mosaic that weaves up and down, and two GIANT golden tridents send out extra robots. Spend Maple Leaves to smash them!",
@@ -1677,19 +1686,142 @@ const SETTINGS = {
                 [[["steambot", "repair", "guardbot", "marblebot"], 36, 0.3]],                          // 34
                 [["sunkenking", 1, 0], [["guardbot", "marblebot", "tritonbot", "crystalbot"], 28, 0.55]],   // 35: FINALE
               ] },
-    twilightdrop: { name: "The Twilight Drop", world: 2, comingSoon: true, theme: "twilight",   // (coming soon: the map is ready, the waves come later)
+    twilightdrop: { name: "The Twilight Drop", world: 2, acornDropChance: 0.1, theme: "twilight",
+              robotHealth: 3.9, scoreTimes: 9.6, lateToughness: { fromWave: 8, perWave: 0.06 }, towerBoosts: { nightowl: { damageTimes: 1.3 } },   // 37 waves
               about: "The edge of the deep sea, where the sunlight runs out. Glowing jellyfish and sea pens light the way as the road goes down, step by step, like a giant staircase into the dark.",
               path: [[0, 1], [4, 1], [4, 3], [8, 3], [8, 5], [12, 5], [12, 7], [16, 7], [16, 10], [11, 10]],
-              trees: [[2, 4], [6, 6], [10, 8], [14, 10], [18, 9], [7, 1], [11, 2], [15, 4], [3, 9]], mushrooms: [[1, 7], [10, 0], [14, 2], [18, 4], [7, 10]], tallGrass: [[0, 4], [5, 8], [9, 7], [13, 1], [17, 1], [19, 11], [2, 11]] },
-    midnighttrench: { name: "The Midnight Trench", world: 2, comingSoon: true, theme: "midnight",   // (coming soon: the map is ready, the waves come later)
+              trees: [[2, 4], [6, 6], [10, 8], [14, 10], [18, 9], [7, 1], [11, 2], [15, 4], [3, 9]], mushrooms: [[1, 7], [10, 0], [14, 2], [18, 4], [7, 10]], tallGrass: [[0, 4], [5, 8], [9, 7], [13, 1], [17, 1], [19, 11], [2, 11]],
+              waves: [
+                [["lanternbot", 4, 1.42], ["tritonbot", 2, 1.12]],                                     // 1: first lanternbot
+                [["eelbot", 7, 1.09]],                                                                 // 2
+                [["gulperbot", 4, 1.37], ["lanternbot", 4, 1.07]],                                     // 3: first gulperbot
+                [["phantomjelly", 4, 0.83], ["guardbot", 5, 1.04]],                                    // 4
+                [["boss", 1, 0, 16000], ["phantomjelly", 4, 1.31], ["steambot", 2, 1.01]],             // 5: boss
+                [[["tank", "hider"], 10, 0.98]],                                                       // 6
+                [[["eelbot", "hider"], 11, 0.95]],                                                     // 7
+                [["phantomjelly", 6, 0.74], [["hider", "tank"], 6, 0.93]],                             // 8
+                [[["tank", "phantomjelly"], 13, 0.9]],                                                 // 9
+                [["pufferbot", 1, 0], [["guardbot", "repair"], 8, 0.87]],                              // 10: pufferbot
+                [[["hider", "tank"], 15, 0.84]],                                                       // 11
+                [[["shardbot", "phantomjelly"], 8, 0.65], [["eelbot", "phantomjelly"], 8, 0.81]],      // 12
+                [[["repair", "tank"], 17, 0.79]],                                                      // 13
+                [[["steambot", "tank"], 18, 0.76]],                                                    // 14
+                [["seaturtle", 1, 0], ["lanternbot", 8, 0.6], [["divebot", "eelbot"], 11, 0.73]],      // 15: seaturtle
+                [[["shardbot", "phantomjelly"], 9, 0.56], [["tritonbot", "phantomjelly", "hider"], 10, 0.7]],   // 16
+                [[["divebot", "phantomjelly", "tritonbot"], 20, 0.67]],                                // 17
+                [[["tank", "steambot", "hider"], 21, 0.65]],                                           // 18
+                [[["gulperbot", "tank", "guardbot"], 22, 0.62]],                                       // 19
+                [["boss", 2, 5, 30000], [["mantabot", "phantomjelly"], 7, 0.47], [["gulperbot", "divebot", "guardbot"], 7, 0.59]],   // 20: boss
+                [[["tritonbot", "guardbot", "gulperbot"], 24, 0.56]],                                  // 21
+                [[["tank", "anglerbot", "phantomjelly"], 25, 0.53]],                                   // 22
+                [[["lanternbot", "anglerbot", "steambot"], 26, 0.51]],                                 // 23
+                [[["phantomjelly", "mantabot"], 13, 0.38], [["divebot", "hider", "guardbot", "anglerbot"], 14, 0.48]],   // 24
+                [["cyclonegolem", 1, 0], [["steambot", "lanternbot", "anglerbot", "repair"], 17, 0.45]],   // 25: cyclonegolem
+                [[["guardbot", "eelbot", "tritonbot", "divebot"], 28, 0.42]],                          // 26
+                [[["anglerbot", "repair", "phantomjelly", "eelbot"], 29, 0.39]],                       // 27
+                [[["shardbot", "mantabot"], 15, 0.3], [["guardbot", "tank", "hider", "gulperbot"], 15, 0.37]],   // 28
+                [[["tritonbot", "divebot", "hider", "steambot"], 31, 0.34]],                           // 29
+                [["seaturtle", 2, 8], [["divebot", "eelbot", "gulperbot", "tritonbot"], 19, 0.31]],    // 30: seaturtle
+                [[["lanternbot", "eelbot", "guardbot", "tank"], 33, 0.3]],                             // 31
+                [[["shardbot", "mantabot"], 17, 0.24], [["divebot", "hider", "tank", "eelbot"], 17, 0.3]],   // 32
+                [[["hider", "anglerbot", "gulperbot", "guardbot"], 35, 0.3]],                          // 33
+                [[["lanternbot", "repair", "steambot", "divebot"], 36, 0.3]],                          // 34
+                [["boss", 2, 5, 40000], ["pufferbot", 1, 0], [["guardbot", "hider", "tritonbot", "anglerbot"], 22, 0.3]],   // 35: boss
+                [[["phantomjelly", "mantabot"], 18, 0.24], [["anglerbot", "lanternbot", "gulperbot", "phantomjelly"], 19, 0.3]],   // 36
+                [["boss", 3, 5, 50000], ["seaturtle", 1, 0], [["lanternbot", "gulperbot", "phantomjelly", "divebot"], 36, 0.34]],   // 37: FINALE
+              ] },
+    midnighttrench: { name: "The Midnight Trench", world: 2, acornDropChance: 0.1, theme: "midnight",
+              robotHealth: 4.1, scoreTimes: 10.0, lateToughness: { fromWave: 8, perWave: 0.06 },   // 37 waves
               about: "A long, dark trench where the only light comes from glowing sea creatures. The road zig-zags back and forth across the whole trench from the right, past giant old whale bones.",
               path: [[19, 2], [2, 2], [2, 5], [17, 5], [17, 8], [2, 8], [2, 10], [9, 10]],
-              trees: [[5, 0], [11, 0], [17, 0], [6, 3], [13, 3], [8, 6], [14, 6], [5, 11], [14, 11]], mushrooms: [[0, 4], [19, 7], [0, 10], [10, 4], [12, 9]], tallGrass: [[2, 0], [9, 0], [4, 3], [16, 3], [4, 7], [12, 7], [18, 10]] },
-    abyss: { name: "The Abyss", world: 2, comingSoon: true, theme: "abyss",   // (coming soon: the map is ready, the waves come later)
+              trees: [[5, 0], [11, 0], [17, 0], [6, 3], [13, 3], [8, 6], [14, 6], [5, 11], [14, 11]], mushrooms: [[0, 4], [19, 7], [0, 10], [10, 4], [12, 9]], tallGrass: [[2, 0], [9, 0], [4, 3], [16, 3], [4, 7], [12, 7], [18, 10]],
+              waves: [
+                [["squidbot", 4, 1.42], ["smokerbot", 2, 1.12]],                                       // 1: first squidbot
+                [["smokerbot", 7, 1.09]],                                                              // 2
+                [["isopodbot", 4, 1.37], ["wormbot", 4, 1.07]],                                        // 3: first isopodbot
+                [["phantomjelly", 4, 0.83], ["gulperbot", 5, 1.04]],                                   // 4
+                [["pufferbot", 1, 0], ["divebot", 4, 1.31], ["crystalbot", 2, 1.01]],                  // 5: pufferbot
+                [[["wormbot", "splitter"], 10, 0.98]],                                                 // 6
+                [[["splitter", "isopodbot"], 11, 0.95]],                                               // 7
+                [["phantomjelly", 6, 0.74], [["wormbot", "squidbot"], 6, 0.93]],                       // 8
+                [[["tank", "splitter"], 13, 0.9]],                                                     // 9
+                [["boss", 1, 0, 22000], [["marblebot", "squidbot"], 8, 0.87]],                         // 10: boss
+                [[["isopodbot", "splitter"], 15, 0.84]],                                               // 11
+                [[["mantabot", "parrotbot"], 8, 0.65], [["gulperbot", "crystalbot"], 8, 0.81]],        // 12
+                [[["marblebot", "isopodbot"], 17, 0.79]],                                              // 13
+                [[["splitter", "divebot"], 18, 0.76]],                                                 // 14
+                [["cyclonegolem", 1, 0], [["crystalbot", "splitter"], 11, 0.73]],                      // 15: cyclonegolem
+                [[["phantomjelly", "mantabot"], 9, 0.56], [["gulperbot", "lanternbot", "isopodbot"], 10, 0.7]],   // 16
+                [[["splitter", "isopodbot", "wormbot"], 20, 0.67]],                                    // 17
+                [[["marblebot", "smokerbot", "squidbot"], 21, 0.65]],                                  // 18
+                [[["tank", "marblebot", "wormbot"], 22, 0.62]],                                        // 19
+                [["seaturtle", 1, 0], ["squidbot", 6, 0.8], [["phantomjelly", "mantabot"], 7, 0.47], [["tank", "wormbot", "crystalbot"], 7, 0.59]],   // 20: seaturtle
+                [[["divebot", "marblebot", "gulperbot"], 24, 0.56]],                                   // 21
+                [[["tank", "gulperbot", "smokerbot"], 25, 0.53]],                                      // 22
+                [[["wormbot", "tank", "squidbot"], 26, 0.51]],                                         // 23
+                [[["mantabot", "phantomjelly"], 13, 0.38], [["tank", "squidbot", "splitter", "lanternbot"], 14, 0.48]],   // 24
+                [["boss", 2, 5, 36000], [["isopodbot", "divebot", "tank", "smokerbot"], 17, 0.45]],    // 25: boss
+                [[["smokerbot", "divebot", "squidbot", "tank"], 28, 0.42]],                            // 26
+                [[["wormbot", "marblebot", "divebot", "gulperbot"], 29, 0.39]],                        // 27
+                [[["mantabot", "parrotbot"], 15, 0.3], [["divebot", "gulperbot", "squidbot", "splitter"], 15, 0.37]],   // 28
+                [[["wormbot", "divebot", "isopodbot", "marblebot"], 31, 0.34]],                        // 29
+                [["magmaking", 1, 0], ["pufferbot", 1, 0], [["tank", "splitter", "crystalbot", "squidbot"], 19, 0.31]],   // 30: magmaking
+                [[["wormbot", "lanternbot", "divebot", "splitter"], 33, 0.3]],                         // 31
+                [[["mantabot", "phantomjelly"], 17, 0.24], [["splitter", "wormbot", "smokerbot", "tank"], 17, 0.3]],   // 32
+                [[["isopodbot", "crystalbot", "squidbot", "gulperbot"], 35, 0.3]],                     // 33
+                [[["tank", "wormbot", "lanternbot", "gulperbot"], 36, 0.3]],                           // 34
+                [["seaturtle", 2, 8], ["boss", 1, 0, 50000], [["crystalbot", "divebot", "squidbot", "marblebot"], 22, 0.3]],   // 35: seaturtle
+                [[["phantomjelly", "mantabot"], 18, 0.24], [["wormbot", "splitter", "smokerbot", "tank"], 19, 0.3]],   // 36
+                [["megalodon", 1, 0], [["squidbot", "isopodbot", "divebot", "gulperbot"], 30, 0.45]],   // 37: FINALE
+              ] },
+    abyss: { name: "The Abyss", world: 2, acornDropChance: 0.1, theme: "abyss",
+              robotHealth: 4.3, scoreTimes: 10.5, lateToughness: { fromWave: 8, perWave: 0.06 }, towerBoosts: { phoenix: { damageTimes: 1.3 } },   // 40 waves
               about: "The very bottom of the ocean, the darkest place in the game. It's SO dark you can only see what your towers light up, and the robots' glowing eyes. Robots come from BOTH sides, and giant tentacles reach up out of the dark.",
               path: [[19, 6], [14, 6], [14, 1], [6, 1], [6, 10], [13, 10], [13, 8]],
               extraPaths: [[[0, 4], [3, 4], [3, 8], [6, 8]]],
-              trees: [[1, 1], [10, 3], [17, 2], [9, 7], [17, 10], [1, 10], [10, 11], [17, 8], [3, 6]], mushrooms: [[11, 5], [18, 4], [4, 1], [0, 7], [16, 0]], tallGrass: [[8, 3], [12, 3], [8, 6], [2, 2], [19, 11], [4, 11], [15, 11]] },
+              trees: [[1, 1], [10, 3], [17, 2], [9, 7], [17, 10], [1, 10], [10, 11], [17, 8], [3, 6]], mushrooms: [[11, 5], [18, 4], [4, 1], [0, 7], [16, 0]], tallGrass: [[8, 3], [12, 3], [8, 6], [2, 2], [19, 11], [4, 11], [15, 11]],
+              waves: [
+                [["isopodbot", 4, 1.42], ["gulperbot", 2, 1.12]],                                      // 1: first isopodbot
+                [["divebot", 7, 1.09]],                                                                // 2
+                [["squidbot", 4, 1.37], ["gulperbot", 4, 1.07]],                                       // 3: first squidbot
+                [["phantomjelly", 4, 0.83], ["guardbot", 5, 1.04]],                                    // 4
+                [["boss", 1, 0, 26000], ["lanternbot", 4, 1.31], ["squidbot", 2, 1.01]],               // 5: boss
+                [[["marblebot", "isopodbot"], 10, 0.98]],                                              // 6
+                [[["divebot", "marblebot"], 11, 0.95]],                                                // 7
+                [["phantomjelly", 6, 0.74], [["isopodbot", "phantomjelly"], 6, 0.93]],                 // 8
+                [[["phantomjelly", "repair"], 13, 0.9]],                                               // 9
+                [["seaturtle", 1, 0], [["lanternbot", "ghostbot"], 8, 0.87]],                          // 10: seaturtle
+                [[["isopodbot", "ghostbot"], 15, 0.84]],                                               // 11
+                [[["phantomjelly", "mantabot"], 8, 0.65], [["isopodbot", "gulperbot"], 8, 0.81]],      // 12
+                [[["phantomjelly", "divebot"], 17, 0.79]],                                             // 13
+                [[["guardbot", "isopodbot"], 18, 0.76]],                                               // 14
+                [["boss", 2, 5, 40000], [["magmacrab", "tank"], 11, 0.73]],                            // 15: boss
+                [[["mantabot", "shardbot"], 9, 0.56], [["guardbot", "repair", "squidbot"], 10, 0.7]],   // 16
+                [[["divebot", "tank", "magmacrab"], 20, 0.67]],                                        // 17
+                [[["marblebot", "repair", "lanternbot"], 21, 0.65]],                                   // 18
+                [[["gulperbot", "tank", "repair"], 22, 0.62]],                                         // 19
+                [["cyclonegolem", 1, 0], ["pufferbot", 1, 0], [["phantomjelly", "shardbot"], 7, 0.47], [["repair", "squidbot", "isopodbot"], 7, 0.59]],   // 20: cyclonegolem
+                [[["magmacrab", "guardbot", "repair"], 24, 0.56]],                                     // 21
+                [[["lanternbot", "gulperbot", "marblebot"], 25, 0.53]],                                // 22
+                [[["tank", "phantomjelly", "guardbot"], 26, 0.51]],                                    // 23
+                [[["phantomjelly", "shardbot"], 13, 0.38], [["guardbot", "phantomjelly", "isopodbot", "repair"], 14, 0.48]],   // 24
+                [["megalodon", 1, 0], [["marblebot", "phantomjelly", "tank", "guardbot"], 17, 0.45]],   // 25: megalodon
+                [[["divebot", "lanternbot", "phantomjelly", "guardbot"], 28, 0.42]],                   // 26
+                [[["ghostbot", "marblebot", "tank", "guardbot"], 29, 0.39]],                           // 27
+                [[["shardbot", "phantomjelly"], 15, 0.3], [["isopodbot", "squidbot", "marblebot", "guardbot"], 15, 0.37]],   // 28
+                [[["tank", "phantomjelly", "marblebot", "ghostbot"], 31, 0.34]],                       // 29
+                [["magmaking", 2, 8], [["repair", "guardbot", "gulperbot", "divebot"], 19, 0.31]],     // 30: magmaking
+                [[["lanternbot", "isopodbot", "gulperbot", "phantomjelly"], 33, 0.3]],                 // 31
+                [[["mantabot", "shardbot"], 17, 0.24], [["isopodbot", "squidbot", "divebot", "repair"], 17, 0.3]],   // 32
+                [[["guardbot", "divebot", "magmacrab", "marblebot"], 35, 0.3]],                        // 33
+                [[["divebot", "repair", "gulperbot", "marblebot"], 36, 0.3]],                          // 34
+                [["seaturtle", 2, 8], ["boss", 2, 5, 60000], [["guardbot", "isopodbot", "divebot", "squidbot"], 22, 0.3]],   // 35: seaturtle
+                [[["mantabot", "phantomjelly"], 18, 0.24], [["gulperbot", "guardbot", "ghostbot", "repair"], 19, 0.3]],   // 36
+                [[["repair", "phantomjelly", "isopodbot", "lanternbot"], 38, 0.3]],                    // 37
+                [[["ghostbot", "lanternbot", "divebot", "guardbot"], 39, 0.3]],                        // 38
+                [[["isopodbot", "gulperbot", "tank", "ghostbot"], 40, 0.3]],                           // 39
+                [["leviathan", 1, 0], [["isopodbot", "squidbot", "phantomjelly", "gulperbot"], 34, 0.5]],   // 40: FINALE
+              ] },
   },
 };
 /* ===================== end of PJ's settings ===================== */
