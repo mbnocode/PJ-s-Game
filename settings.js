@@ -356,6 +356,16 @@ const SETTINGS = {
     ghostbot:    { name: "Ghost Bot", health: 340, speed: 1.35, leaves: 18, points: 50, shutEvery: 3.5, shutSeconds: 1.6, shutText: "Boo!" },   // fades away (can't be hit) every few seconds
     ghostcaptain: { name: "The Ghost Captain", health: 45000, speed: 0.55, leaves: 450, points: 7000, baseHit: 130, isBoss: true, fixedHealth: true,
                    shutEvery: 7, shutSeconds: 2.2, shutText: "BOO!", troopEvery: 6, troopCount: 3, troopType: "ghostbot", troopNear: true, troopText: "Ghost crew!" },
+    // ---- Lost Atlantis robots ----
+    guardbot:    { name: "Atlantean Guard", health: 600, speed: 1.1, leaves: 24, points: 65, clawBlockEvery: 2.5 },   // its shield blocks a whole hit every few seconds
+    marblebot:   { name: "Marble Golem", health: 1100, speed: 0.7, leaves: 32, points: 85, shutEvery: 5, shutSeconds: 2, shutText: "Stone!" },   // turns to stone (can't be hurt) every few seconds
+    crystalbot:  { name: "Crystal Bot", health: 520, speed: 1.15, leaves: 24, points: 65, splitInto: 3, splitType: "shardbot" },   // shatters into flying shards
+    shardbot:    { name: "Crystal Shard", health: 120, speed: 2.2, leaves: 4, points: 12, flying: true },
+    seahorsebot: { name: "Seahorse Knight", health: 400, speed: 1.6, leaves: 22, points: 60, dashEvery: 3, dashSeconds: 0.8, dashSpeed: 2.4 },   // gallops forward in bursts
+    tritonbot:   { name: "Trident Thrower", health: 560, speed: 1.1, leaves: 26, points: 70, pearlEvery: 7, pearlRadius: 2.2, pearlCount: 2, pearlSeconds: 1.5, pearlText: "Trident!" },   // knocks out towers near it
+    sunkenking:  { name: "The Sunken King", health: 70000, speed: 0.5, leaves: 600, points: 12000, baseHit: 200, isBoss: true, fixedHealth: true,
+                   shutEvery: 9, shutSeconds: 2.5, shutText: "Royal Shield!", troopEvery: 7, troopCount: 3, troopType: "guardbot", troopNear: true, troopText: "Guards!",
+                   pearlEvery: 6, pearlRadius: 3, pearlCount: 4, pearlSeconds: 2, pearlText: "Trident storm!" },
     // ---- Volcanic Vents robots ----
     steambot:    { name: "Steam Bot", health: 400, speed: 1.25, leaves: 20, points: 55, inkEvery: 5, inkRadius: 1.8, inkSeconds: 2.5, inkText: "Steamed!", inkCols: ["#f0f4f8", "#c8d0d8"] },   // steam blinds towers near it
     wormbot:     { name: "Tube Worm Bot", health: 460, speed: 1.2, leaves: 20, points: 55, burrowEvery: 4, burrowSeconds: 1.8 },   // burrows into the sea floor (can't be hit)
@@ -1526,8 +1536,9 @@ const SETTINGS = {
                 [[["steambot", "magmacrab", "smokerbot", "eelbot"], 31, 0.34]],                        // 29
                 [["magmaserpent", 1, 0], [["magmacrab", "smokerbot", "fireproof", "magmacube"], 26, 0.5]],   // 30: FINALE
               ] },
-    // ---- Coming soon (World 2): Lost Atlantis and The Abyss. Their maps are designed; their waves aren't yet. ----
-    poseidongates: { name: "Poseidon's Gates", world: 2, comingSoon: true, theme: "atlantis",   // (coming soon: the map is ready, the waves come later)
+    // ---- World 2: Lost Atlantis (35 waves each). Coming soon: The Abyss (maps designed, waves not yet). ----
+    poseidongates: { name: "Poseidon's Gates", world: 2, acornDropChance: 0.1, theme: "atlantis",
+              robotHealth: 3.3, scoreTimes: 8.4, lateToughness: { fromWave: 8, perWave: 0.06 },   // 35 waves
               about: "The entrance to Lost Atlantis: white marble floors, golden tridents and tall columns. The road is a golden mosaic that weaves up and down, and two GIANT golden tridents send out extra robots. Spend Maple Leaves to smash them!",
               path: [[0, 9], [3, 9], [3, 2], [8, 2], [8, 9], [12, 9], [12, 2], [16, 2], [16, 8]],
               // Two giant golden tridents stand in the middle of the board and send out EXTRA robots (like the Tundra's castle).
@@ -1542,16 +1553,129 @@ const SETTINGS = {
                   { at: [10, 2], path: [[10, 5], [10, 7], [12, 7]] },
                 ],
               },
-              trees: [[2, 1], [5, 4], [10, 4], [14, 4], [18, 1], [5, 11], [10, 11], [18, 10], [6, 7]], mushrooms: [[1, 6], [10, 1], [14, 7], [19, 4], [6, 0]], tallGrass: [[0, 2], [4, 6], [10, 7], [14, 11], [18, 6], [2, 11], [7, 11]] },
-    crystalpalace: { name: "The Crystal Palace", world: 2, comingSoon: true, theme: "crystalpal",   // (coming soon: the map is ready, the waves come later)
+              trees: [[2, 1], [5, 4], [10, 4], [14, 4], [18, 1], [5, 11], [10, 11], [18, 10], [6, 7]], mushrooms: [[1, 6], [10, 1], [14, 7], [19, 4], [6, 0]], tallGrass: [[0, 2], [4, 6], [10, 7], [14, 11], [18, 6], [2, 11], [7, 11]],
+              waves: [
+                [["guardbot", 4, 1.42], ["magmacrab", 2, 1.12]],                                       // 1: first guardbot
+                [["eelbot", 7, 1.09]],                                                                 // 2
+                [["tritonbot", 4, 1.37], ["tank", 4, 1.07]],                                           // 3: first tritonbot
+                [["parrotbot", 4, 0.83], ["guardbot", 5, 1.04]],                                       // 4
+                [["boss", 1, 0, 8000], ["seahorsebot", 4, 1.31], ["tank", 2, 1.01]],                   // 5: boss
+                [[["piratebot", "repair"], 10, 0.98]],                                                 // 6
+                [[["piratebot", "steambot"], 11, 0.95]],                                               // 7
+                [["parrotbot", 6, 0.74], [["eelbot", "piratebot"], 6, 0.93]],                          // 8
+                [[["magmacrab", "eelbot"], 13, 0.9]],                                                  // 9
+                [["pufferbot", 1, 0], [["tritonbot", "steambot"], 8, 0.87]],                           // 10: pufferbot
+                [[["piratebot", "seahorsebot"], 15, 0.84]],                                            // 11
+                [[["parrotbot", "mantabot"], 8, 0.65], [["tank", "magmacrab"], 8, 0.81]],              // 12
+                [[["piratebot", "eelbot"], 17, 0.79]],                                                 // 13
+                [[["magmacrab", "piratebot"], 18, 0.76]],                                              // 14
+                [["seaturtle", 1, 0], [["hermitbot", "anglerbot"], 11, 0.73]],                         // 15: seaturtle
+                [[["mantabot", "parrotbot"], 9, 0.56], [["tritonbot", "anglerbot", "eelbot"], 10, 0.7]],   // 16
+                [[["steambot", "piratebot", "tritonbot"], 20, 0.67]],                                  // 17
+                [[["hermitbot", "repair", "magmacrab"], 21, 0.65]],                                    // 18
+                [[["hermitbot", "steambot", "anglerbot"], 22, 0.62]],                                  // 19
+                [["boss", 2, 5, 14000], [["mantabot", "parrotbot"], 7, 0.47], [["anglerbot", "tritonbot", "hermitbot"], 7, 0.59]],   // 20: boss
+                [[["hermitbot", "anglerbot", "guardbot"], 24, 0.56]],                                  // 21
+                [[["eelbot", "piratebot", "tank"], 25, 0.53]],                                         // 22
+                [[["tritonbot", "magmacrab", "guardbot"], 26, 0.51]],                                  // 23
+                [[["mantabot", "parrotbot"], 13, 0.38], [["guardbot", "steambot", "seahorsebot", "hermitbot"], 14, 0.48]],   // 24
+                [["cyclonegolem", 1, 0], ["pufferbot", 1, 0], [["anglerbot", "seahorsebot", "steambot", "tritonbot"], 17, 0.45]],   // 25: cyclonegolem
+                [[["seahorsebot", "anglerbot", "magmacrab", "eelbot"], 28, 0.42]],                     // 26
+                [[["seahorsebot", "eelbot", "tank", "steambot"], 29, 0.39]],                           // 27
+                [[["parrotbot", "mantabot"], 15, 0.3], [["tritonbot", "hermitbot", "guardbot", "magmacrab"], 15, 0.37]],   // 28
+                [[["tank", "eelbot", "tritonbot", "repair"], 31, 0.34]],                               // 29
+                [["magmaking", 1, 0], ["boss", 1, 0, 20000], [["hermitbot", "seahorsebot", "repair", "piratebot"], 19, 0.31]],   // 30: magmaking
+                [[["tank", "eelbot", "seahorsebot", "tritonbot"], 33, 0.3]],                           // 31
+                [[["parrotbot", "mantabot"], 17, 0.24], [["magmacrab", "anglerbot", "tritonbot", "guardbot"], 17, 0.3]],   // 32
+                [[["tank", "hermitbot", "magmacrab", "eelbot"], 35, 0.3]],                             // 33
+                [[["guardbot", "piratebot", "steambot", "magmacrab"], 36, 0.3]],                       // 34
+                [["boss", 3, 5, 24000], ["seaturtle", 2, 10], [["guardbot", "tritonbot", "seahorsebot", "guardbot"], 32, 0.38]],   // 35: FINALE
+              ] },
+    crystalpalace: { name: "The Crystal Palace", world: 2, acornDropChance: 0.1, theme: "crystalpal",
+              robotHealth: 3.5, scoreTimes: 8.8, lateToughness: { fromWave: 8, perWave: 0.06 }, towerBoosts: { wizard: { damageTimes: 1.3 } },   // 35 waves
               about: "A palace made entirely of glowing crystal. The road of blue crystal glass spirals around and around, deeper and deeper into the middle where your treehouse waits.",
               path: [[0, 1], [17, 1], [17, 10], [2, 10], [2, 4], [14, 4], [14, 7], [6, 7]],
-              trees: [[19, 4], [19, 9], [0, 7], [8, 5], [11, 5], [5, 8], [10, 8], [15, 11], [4, 11]], mushrooms: [[1, 3], [19, 0], [15, 5], [9, 2], [0, 11]], tallGrass: [[4, 0], [12, 0], [3, 5], [16, 8], [12, 11], [8, 11], [4, 2]] },
-    atlantisthrone: { name: "The Throne of Atlantis", world: 2, comingSoon: true, theme: "throne",   // (coming soon: the map is ready, the waves come later)
+              trees: [[19, 4], [19, 9], [0, 7], [8, 5], [11, 5], [5, 8], [10, 8], [15, 11], [4, 11]], mushrooms: [[1, 3], [19, 0], [15, 5], [9, 2], [0, 11]], tallGrass: [[4, 0], [12, 0], [3, 5], [16, 8], [12, 11], [8, 11], [4, 2]],
+              waves: [
+                [["crystalbot", 4, 1.42], ["crystalbot", 2, 1.12]],                                    // 1: first crystalbot
+                [["clambot", 7, 1.09]],                                                                // 2
+                [["marblebot", 4, 1.37], ["crystalbot", 4, 1.07]],                                     // 3: first marblebot
+                [["shardbot", 4, 0.83], ["smokerbot", 5, 1.04]],                                       // 4
+                [["pufferbot", 1, 0], ["guardbot", 4, 1.31], ["smokerbot", 2, 1.01]],                  // 5: pufferbot
+                [[["starfish", "tritonbot"], 10, 0.98]],                                               // 6
+                [[["clambot", "crystalbot"], 11, 0.95]],                                               // 7
+                [["shardbot", 6, 0.74], [["marblebot", "seahorsebot"], 6, 0.93]],                      // 8
+                [[["guardbot", "smokerbot"], 13, 0.9]],                                                // 9
+                [["boss", 1, 0, 12000], [["seahorsebot", "hider"], 8, 0.87]],                          // 10: boss
+                [[["seahorsebot", "tank"], 15, 0.84]],                                                 // 11
+                [[["jellybot", "mantabot"], 8, 0.65], [["clambot", "tritonbot"], 8, 0.81]],            // 12
+                [[["hider", "clambot"], 17, 0.79]],                                                    // 13
+                [[["seahorsebot", "crystalbot"], 18, 0.76]],                                           // 14
+                [["seaturtle", 1, 0], ["crystalbot", 8, 0.7], [["splitter", "starfish"], 11, 0.73]],   // 15: seaturtle
+                [[["shardbot", "mantabot"], 9, 0.56], [["smokerbot", "seahorsebot", "hider"], 10, 0.7]],   // 16
+                [[["tank", "hider", "guardbot"], 20, 0.67]],                                           // 17
+                [[["seahorsebot", "clambot", "tank"], 21, 0.65]],                                      // 18
+                [[["tank", "tritonbot", "smokerbot"], 22, 0.62]],                                      // 19
+                [["cyclonegolem", 1, 0], [["mantabot", "shardbot"], 7, 0.47], [["crystalbot", "hider", "guardbot"], 7, 0.59]],   // 20: cyclonegolem
+                [[["crystalbot", "smokerbot", "seahorsebot"], 24, 0.56]],                              // 21
+                [[["splitter", "smokerbot", "guardbot"], 25, 0.53]],                                   // 22
+                [[["guardbot", "crystalbot", "tank"], 26, 0.51]],                                      // 23
+                [[["jellybot", "shardbot"], 13, 0.38], [["splitter", "marblebot", "tank", "smokerbot"], 14, 0.48]],   // 24
+                [["boss", 2, 5, 20000], [["tritonbot", "starfish", "splitter", "seahorsebot"], 17, 0.45]],   // 25: boss
+                [[["guardbot", "crystalbot", "hider", "marblebot"], 28, 0.42]],                        // 26
+                [[["tank", "smokerbot", "tritonbot", "splitter"], 29, 0.39]],                          // 27
+                [[["jellybot", "shardbot"], 15, 0.3], [["marblebot", "guardbot", "seahorsebot", "splitter"], 15, 0.37]],   // 28
+                [[["starfish", "tritonbot", "marblebot", "guardbot"], 31, 0.34]],                      // 29
+                [["seaturtle", 2, 8], ["pufferbot", 2, 8], [["guardbot", "tritonbot", "hider", "tank"], 19, 0.31]],   // 30: seaturtle
+                [[["tank", "smokerbot", "tritonbot", "seahorsebot"], 33, 0.3]],                        // 31
+                [[["jellybot", "mantabot"], 17, 0.24], [["tritonbot", "crystalbot", "smokerbot", "clambot"], 17, 0.3]],   // 32
+                [[["tritonbot", "smokerbot", "clambot", "splitter"], 35, 0.3]],                        // 33
+                [[["smokerbot", "guardbot", "starfish", "tritonbot"], 36, 0.3]],                       // 34
+                [["boss", 3, 5, 28000], ["cyclonegolem", 1, 0], [["crystalbot", "marblebot", "shardbot", "tritonbot"], 34, 0.36]],   // 35: FINALE
+              ] },
+    atlantisthrone: { name: "The Throne of Atlantis", world: 2, acornDropChance: 0.1, theme: "throne",
+              robotHealth: 3.7, scoreTimes: 9.2, lateToughness: { fromWave: 8, perWave: 0.06 }, towerBoosts: { pegasus: { damageTimes: 1.3 } },   // 35 waves
               about: "The throne room of the lost king of Atlantis, all royal blue and gold. Robots march in from BOTH sides along matching red carpets, past the giant golden throne, to your treehouse in the middle.",
               mirror: true, base: [9, 8], throne: { x: 8, y: 0, w: 4, h: 3 },   // the giant throne at the top (nothing can be built there)
               path: [[0, 2], [5, 2], [5, 6], [2, 6], [2, 10], [7, 10], [7, 9], [9, 9]],
-              trees: [[0, 4], [3, 4], [7, 4], [4, 8], [7, 6]], mushrooms: [[1, 8], [8, 11], [3, 0]], tallGrass: [[0, 11], [6, 0], [4, 11], [9, 5]] },
+              trees: [[0, 4], [3, 4], [7, 4], [4, 8], [7, 6]], mushrooms: [[1, 8], [8, 11], [3, 0]], tallGrass: [[0, 11], [6, 0], [4, 11], [9, 5]],
+              waves: [
+                [["marblebot", 4, 1.42], ["marblebot", 2, 1.12]],                                      // 1: first marblebot
+                [["guardbot", 7, 1.09]],                                                               // 2
+                [["tritonbot", 4, 1.37], ["marblebot", 4, 1.07]],                                      // 3: first tritonbot
+                [["shardbot", 4, 0.83], ["marblebot", 5, 1.04]],                                       // 4
+                [["boss", 1, 0, 14000], ["crystalbot", 4, 1.31], ["seahorsebot", 2, 1.01]],            // 5: boss
+                [[["guardbot", "wormbot"], 10, 0.98]],                                                 // 6
+                [[["guardbot", "seahorsebot"], 11, 0.95]],                                             // 7
+                [["shardbot", 6, 0.74], [["repair", "seahorsebot"], 6, 0.93]],                         // 8
+                [[["wormbot", "marblebot"], 13, 0.9]],                                                 // 9
+                [["seaturtle", 1, 0], [["steambot", "seahorsebot"], 8, 0.87]],                         // 10: seaturtle
+                [[["skelebot", "tritonbot"], 15, 0.84]],                                               // 11
+                [[["parrotbot", "shardbot"], 8, 0.65], [["tritonbot", "tank"], 8, 0.81]],              // 12
+                [[["steambot", "repair"], 17, 0.79]],                                                  // 13
+                [[["marblebot", "ghostbot"], 18, 0.76]],                                               // 14
+                [["cyclonegolem", 1, 0], ["guardbot", 8, 0.6], [["crystalbot", "tank"], 11, 0.73]],    // 15: cyclonegolem
+                [[["mantabot", "parrotbot"], 9, 0.56], [["wormbot", "seahorsebot", "tritonbot"], 10, 0.7]],   // 16
+                [[["skelebot", "tritonbot", "seahorsebot"], 20, 0.67]],                                // 17
+                [[["tank", "tritonbot", "seahorsebot"], 21, 0.65]],                                    // 18
+                [[["steambot", "skelebot", "marblebot"], 22, 0.62]],                                   // 19
+                [["boss", 2, 5, 26000], [["parrotbot", "shardbot"], 7, 0.47], [["wormbot", "seahorsebot", "repair"], 7, 0.59]],   // 20: boss
+                [[["guardbot", "marblebot", "seahorsebot"], 24, 0.56]],                                // 21
+                [[["crystalbot", "tank", "guardbot"], 25, 0.53]],                                      // 22
+                [[["guardbot", "ghostbot", "repair"], 26, 0.51]],                                      // 23
+                [[["parrotbot", "shardbot"], 13, 0.38], [["tritonbot", "ghostbot", "skelebot", "guardbot"], 14, 0.48]],   // 24
+                [["magmaking", 1, 0], ["pufferbot", 1, 0], [["tritonbot", "seahorsebot", "guardbot", "wormbot"], 17, 0.45]],   // 25: magmaking
+                [[["tank", "wormbot", "tritonbot", "repair"], 28, 0.42]],                              // 26
+                [[["marblebot", "ghostbot", "tritonbot", "guardbot"], 29, 0.39]],                      // 27
+                [[["shardbot", "parrotbot"], 15, 0.3], [["seahorsebot", "guardbot", "tank", "tritonbot"], 15, 0.37]],   // 28
+                [[["wormbot", "crystalbot", "tank", "seahorsebot"], 31, 0.34]],                        // 29
+                [["seaturtle", 2, 8], ["boss", 1, 0, 34000], [["wormbot", "tank", "seahorsebot", "skelebot"], 19, 0.31]],   // 30: seaturtle
+                [[["seahorsebot", "steambot", "wormbot", "ghostbot"], 33, 0.3]],                       // 31
+                [[["shardbot", "mantabot"], 17, 0.24], [["marblebot", "skelebot", "guardbot", "tank"], 17, 0.3]],   // 32
+                [[["guardbot", "marblebot", "tank", "crystalbot"], 35, 0.3]],                          // 33
+                [[["steambot", "repair", "guardbot", "marblebot"], 36, 0.3]],                          // 34
+                [["sunkenking", 1, 0], [["guardbot", "marblebot", "tritonbot", "crystalbot"], 28, 0.55]],   // 35: FINALE
+              ] },
     twilightdrop: { name: "The Twilight Drop", world: 2, comingSoon: true, theme: "twilight",   // (coming soon: the map is ready, the waves come later)
               about: "The edge of the deep sea, where the sunlight runs out. Glowing jellyfish and sea pens light the way as the road goes down, step by step, like a giant staircase into the dark.",
               path: [[0, 1], [4, 1], [4, 3], [8, 3], [8, 5], [12, 5], [12, 7], [16, 7], [16, 10], [11, 10]],
