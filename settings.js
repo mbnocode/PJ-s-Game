@@ -384,7 +384,7 @@ const SETTINGS = {
     wormbot:     { name: "Tube Worm Bot", health: 460, speed: 1.2, leaves: 20, points: 55, burrowEvery: 4, burrowSeconds: 1.8 },   // burrows into the sea floor (can't be hit)
     magmacrab:   { name: "Magma Crab", health: 540, speed: 1.0, leaves: 22, points: 60, waterTimes: 2, clawBlockEvery: 3 },   // fire-proof, frogs hit extra hard, claws block hits
     smokerbot:   { name: "Smokestack Bot", health: 500, speed: 1.05, leaves: 22, points: 60, smokeEvery: 6, smokeRadius: 2, smokeSeconds: 2.5 },   // its smoke hides the robots around it
-    magmaserpent: { name: "The Magma Serpent", health: 60000, speed: 0.6, leaves: 500, points: 9000, baseHit: 150, isBoss: true, fixedHealth: true,
+    magmaserpent: { name: "The Magma Serpent", health: 60000, speed: 1.0, leaves: 500, points: 9000, baseHit: 150, isBoss: true, fixedHealth: true,
                    burrowEvery: 8, burrowSeconds: 2.5, pearlEvery: 6, pearlRadius: 2.5, pearlCount: 3, pearlSeconds: 2, pearlText: "Lava bomb!", splitInto: 4, splitType: "magmacube" },
     octobot:     { name: "Octo-Bot", health: 340, speed: 1.15, leaves: 20, points: 55, inkEvery: 6, inkRadius: 1.8, inkSeconds: 3 },   // ink blinds towers near it
     eelbot:      { name: "Electric Eel Bot", health: 260, speed: 1.6, leaves: 18, points: 50, zapEvery: 7, zapRadius: 2, zapSeconds: 1.5, zapChain: 4, chainReach: 1.6 },   // the zap jumps between towers that are close together
