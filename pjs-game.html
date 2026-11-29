@@ -8151,7 +8151,7 @@ function spawn(q) {
     : (q.hp || base.health) * w2Boss * (SETTINGS.robotHealthBoost || 1) * d.robotHealth * (SETTINGS.levels[G.level].robotHealth || 1) * late * (A ? A.health : 1);
   if (base.maxHealth && hp > base.maxHealth) hp = base.maxHealth;   // some robots (like the normal Boss) never get more health than this, however tough the level is
   G.robots.push({
-    type: q.type, aura, hp, maxHp: hp, speed: base.speed * d.robotSpeed * (q.fast || 1) * (SETTINGS.levels[G.level].world === 2 && crabItem("siren", 1) ? (SETTINGS.sirenSlow || 0.9) : 1),   /* (Siren's Song) */ d: q.d || 0, fast: q.fast || undefined,
+    type: q.type, aura, hp, maxHp: hp, speed: base.speed * d.robotSpeed * (SETTINGS.levels[G.level].robotSpeed || 1) * (q.fast || 1) * (SETTINGS.levels[G.level].world === 2 && crabItem("siren", 1) ? (SETTINGS.sirenSlow || 0.9) : 1),   /* (Siren's Song) */ d: q.d || 0, fast: q.fast || undefined,
     flying: !!base.flying,
     path: q.path || (base.flying ? G.map.flights : G.map.paths)[(G.spawnN = (G.spawnN || 0) + 1) % (G.map.nPlain || G.map.paths.length)],   // two factories take turns (tridents only send their extras)
     leaves: Math.round(base.leaves * (A ? A.leaves : 1) * (hasBlueprint() ? 1.1 : 1)), points: q.fromTrident ? 0 : (Math.round(base.points * (A ? A.points : 1))),   /* robots from Poseidon's tridents are worth no points */
