@@ -395,6 +395,10 @@ button.link { background: none; border: none; box-shadow: none; color: var(--mut
 .wm-moon { position: absolute; left: 74.5%; top: 10.5%; transform: translate(-50%, -50%); width: clamp(44px, 7vw, 84px); aspect-ratio: 1; padding: 0; background: none; border: none; box-shadow: none; z-index: 1; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .wm-moon:hover, .wm-moon:active, .wm-moon:focus, .wm-moon:focus-visible { background: none; border: none; box-shadow: none; outline: none; transform: translate(-50%, -50%); }
 .wm-moon:hover canvas { filter: drop-shadow(0 0 8px rgba(255, 240, 170, .75)); }   /* a soft moon glow instead of a box */
+.wm-witch { position: absolute; left: 6.5%; top: 90%; transform: translate(-50%, -50%); width: clamp(34px, 4.5vw, 64px); aspect-ratio: 4 / 3; padding: 0; background: none; border: none; box-shadow: none; z-index: 1; cursor: pointer; }
+.wm-witch:hover, .wm-witch:active, .wm-witch:focus, .wm-witch:focus-visible { background: none; border: none; box-shadow: none; outline: none; transform: translate(-50%, -50%); }
+.wm-witch canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.wm-witch:hover canvas { filter: drop-shadow(0 0 6px rgba(200, 140, 255, .8)); }
 .wm-moon canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 .wm-moon-say { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 700; color: #fff6c0; text-shadow: 0 1px 3px #000; pointer-events: none; }
 .wm-node { z-index: 1; touch-action: manipulation; } .wm-node .nm, .wm-node .st { pointer-events: none; }
@@ -801,7 +805,7 @@ button.link { background: none; border: none; box-shadow: none; color: var(--mut
     <p class="muted" id="slot-time" style="margin-top:-14px"></p>
     <div class="world-tabs" id="world-tabs" hidden><button id="wt-1" type="button">🌳 Home World</button><button id="wt-2" type="button">🌊 Sunken Kingdom</button><button class="link" id="wt-replay" type="button" title="Watch the journey to the Sunken Kingdom again">▶ Replay the journey</button></div>
     <div class="worldmap" id="worldmap"><canvas id="worldmap-art" width="2000" height="900" aria-hidden="true"></canvas><canvas id="worldmap-art2" width="2000" height="900" aria-hidden="true" hidden></canvas>
-      <button class="wm-moon" id="wm-moon" type="button" aria-label="The Moon"><canvas id="wm-moon-art" width="96" height="96"></canvas><span class="wm-moon-say" id="wm-moon-say"></span></button></div>
+      <button class="wm-moon" id="wm-moon" type="button" aria-label="The Moon"><canvas id="wm-moon-art" width="96" height="96"></canvas><span class="wm-moon-say" id="wm-moon-say"></span></button><button class="wm-witch" id="wm-witch" type="button" aria-label="A little glowing cave" hidden><canvas id="wm-witch-art" width="64" height="48"></canvas><span class="wm-moon-say" id="wm-witch-say"></span></button></div>
     <div class="row" id="levels-buttons"><button class="go" id="b-perks">Upgrades</button><button class="go" id="b-towers">Towers</button><button class="go" id="b-enemies">Enemies</button><button class="go" id="b-achievements">Achievements</button><button class="go" id="b-skins">Skins</button><button id="b-join">Join a friend's challenge</button><button id="b-boards">Leaderboards</button><button id="b-settings-levels">Settings</button></div>
     <div class="mappv" id="mappv" role="dialog" aria-modal="true" aria-labelledby="mappv-name" hidden>
       <div class="mappv-box">
@@ -2905,6 +2909,52 @@ for (const [k, draw] of [
   for (const [k, n, draw] of BOTS) { SPR[k] = pixSprite(n, n, draw); SPRF[k] = flipCanvas(SPR[k]); }
   for (const k of ["ghostbot", "ghostcaptain"]) { SPR[k + "_shut"] = fade(SPR[k], 0.3); SPRF[k + "_shut"] = flipCanvas(SPR[k + "_shut"]); }   // (fading out: nothing can hit it)
 }
+// World 2 secret shopkeepers and their wares
+{
+  const ell = (P, cx, cy, rx, ry, f) => { for (let j = Math.floor(cy - ry); j <= cy + ry; j++) for (let i = Math.floor(cx - rx); i <= cx + rx; i++) { const dx = i + 0.5 - cx, dy = j + 0.5 - cy; if ((dx / rx) ** 2 + (dy / ry) ** 2 <= 1) { const c = typeof f === "function" ? f(dx / rx, dy / ry, i, j) : f; if (c) P(i, j, c); } } };
+  const line = (P, pts, col, w = 1) => { for (let k = 0; k < pts.length - 1; k++) { const [a, b] = pts[k], [c, d] = pts[k + 1], n = Math.max(Math.abs(c - a), Math.abs(d - b)) * 2 || 1; for (let s = 0; s <= n; s++) { const x = a + (c - a) * s / n, y = b + (d - b) * s / n; for (let q = 0; q < w; q++) P(x, y + q, col); } } };
+  const B = "#ece6d2", Bd = "#b8ae94";
+  SPR.skelmerchant = pixSprite(32, 32, ({ P, rect, disc }) => {   // the Skeleton Merchant: a friendly skeleton with a tall top hat, a gold monocle and a lantern
+    rect(10, 1, 21, 8, "#1e1a1a"); rect(10, 1, 11, 8, "#3a3434"); rect(8, 8, 23, 9, "#2a2424"); rect(10, 6, 21, 6, "#8a2a2a");   // top hat with a red band
+    ell(P, 16, 14, 6.5, 5.5, (nx, ny) => ny < -0.4 ? "#fffbe8" : nx > 0.4 ? Bd : B); rect(12, 18, 20, 20, B); for (const i of [13, 15, 17, 19]) P(i, 20, "#2a261e");   // skull and grin
+    disc(13.5, 14, 1.8, "#16191d"); disc(18.5, 14, 1.8, "#16191d"); P(13, 13, "#7affb0"); P(18, 13, "#7affb0"); P(16, 17, "#2a261e");   // eye sockets with friendly green glows
+    for (let a = 0; a < 12; a++) P(18.5 + Math.cos(a / 12 * Math.PI * 2) * 2.6, 14 + Math.sin(a / 12 * Math.PI * 2) * 2.6, "#ffd34d"); line(P, [[21, 15], [22, 21]], "#c9a23a");   // gold monocle and chain
+    rect(11, 21, 21, 29, "#4a2a5a"); rect(11, 21, 21, 21, "#6a3a7a"); rect(15, 21, 16, 29, Bd); for (const j of [23, 26]) P(16, j, "#ffd34d");   // a fancy purple coat
+    line(P, [[11, 22], [7, 26], [6, 29]], B); line(P, [[21, 22], [25, 25], [26, 22]], B);   // bony arms
+    rect(24, 14, 28, 21, "#3a3e44"); rect(25, 15, 27, 20, "#ffd04a"); P(26, 17, "#ffffff"); rect(25, 13, 27, 13, "#5a646c");   // a glowing lantern
+    rect(12, 30, 14, 31, Bd); rect(18, 30, 20, 31, Bd);
+  });
+  SPR.ghostpirate = pixSprite(32, 32, ({ P, rect, disc }) => {   // the Ghost Pirate: a friendly see-through ghost with a bandana, a gold earring and a big grin
+    for (let j = 6; j <= 30; j++) { const w = j < 15 ? Math.sqrt(Math.max(0, 81 - (15 - j) ** 2)) : 9 - (j - 15) * 0.2; for (let i = Math.round(16 - w); i <= Math.round(16 + w); i++) { if (j > 26 && (i + Math.round(j / 2)) % 5 < 2) continue; P(i, j, i < 11 ? "#e0fff4" : i > 21 ? "#7ad8c0" : "#b4f4e0"); } }
+    rect(7, 5, 25, 9, "#c8322a"); rect(7, 5, 25, 5, "#e0443a"); for (const i of [10, 15, 20]) P(i, 7, "#ffffff"); line(P, [[25, 7], [29, 10], [28, 13]], "#c8322a", 2);   // red bandana
+    disc(12.5, 14, 2, "#16191d"); disc(19.5, 14, 2, "#16191d"); P(12, 13, "#ffffff"); P(19, 13, "#ffffff");   // eyes
+    rect(11, 19, 21, 21, "#2a5a4a"); for (const i of [12, 14, 18, 20]) P(i, 19, "#ffffff"); P(16, 21, "#ffd34d");   // a big grin (with a gold tooth!)
+    disc(7.5, 16, 1.4, "#ffd34d"); P(7, 16, "#16191d");   // gold earring
+    rect(22, 22, 29, 27, "#6a4020"); rect(22, 22, 29, 23, "#a8743e"); rect(24, 21, 27, 21, "#ffd34d"); P(25, 24, "#ffd34d"); P(26, 25, "#fff1a8");   // a little treasure chest
+    for (const [i, j] of [[3, 8], [28, 4], [2, 24]]) { P(i, j, "#e0fff4"); P(i + 1, j, "#b4f4e0"); }
+  });
+  SPR.seawitch = pixSprite(32, 32, ({ P, rect, disc }) => {   // the Sea Witch: a kind sea-green witch with a pointy shell hat, long seaweed hair, a fish tail and a glowing potion
+    for (let j = 0; j <= 9; j++) { const w = j * 1.1; for (let i = Math.round(16 - w); i <= Math.round(16 + w); i++) P(i, j, j < 3 ? "#7a4ac0" : "#5a3a90"); } rect(4, 9, 28, 10, "#3a2068"); P(16, 0, "#ffd34d"); rect(14, 4, 17, 5, "#ff9a5a"); P(15, 3, "#ff9a5a"); P(16, 6, "#ff9a5a");   // a pointy witch hat with a starfish
+    for (let j = 10; j <= 24; j++) { P(7 + (j % 3 === 0 ? 1 : 0), j, "#2a8a4a"); P(8, j, "#3aa85a"); P(23, j, "#3aa85a"); P(24 - (j % 3 === 0 ? 1 : 0), j, "#2a8a4a"); }   // long seaweed hair
+    ell(P, 16, 14.5, 6.5, 5, (nx, ny) => ny < -0.4 ? "#c8f4e0" : nx > 0.4 ? "#7ac8a8" : "#a8e8cc");   // face
+    disc(13.5, 14, 1.4, "#16191d"); disc(18.5, 14, 1.4, "#16191d"); P(13, 13, "#e0f8ff"); P(18, 13, "#e0f8ff"); rect(14, 17, 18, 17, "#5a3a90"); P(13, 16, "#5a3a90"); P(19, 16, "#5a3a90");   // eyes and a smile
+    rect(10, 19, 22, 24, "#5a3a90"); rect(10, 19, 22, 19, "#7a4ac0"); for (const i of [12, 16, 20]) P(i, 21, "#ffd34d");   // a purple robe with gold buttons
+    for (let j = 25; j <= 29; j++) for (let i = 11 + (j - 25); i <= 21 - (j - 25) * 0.4; i++) P(i, j, (i + j) % 2 ? "#2ab8a8" : "#3ad8c8");   // fish tail
+    rect(17, 29, 24, 30, "#3ad8c8"); rect(22, 28, 25, 28, "#2ab8a8");   // tail fin
+    line(P, [[10, 20], [6, 22], [5, 19]], "#a8e8cc"); rect(3, 13, 7, 18, "#c8f4ff"); rect(4, 15, 6, 18, "#ff6ad8"); P(4, 15, "#ffd0f0"); rect(4, 12, 6, 12, "#8a5a2a");   // holding a glowing potion
+    for (const [i, j] of [[27, 13], [28, 18], [26, 8]]) P(i, j, "#c8f4ff");   // bubbles
+  });
+  SPR.doubloon = pixSprite(16, 16, ({ P, disc }) => { disc(7.5, 7.5, 6.5, "#c9a23a"); disc(7.5, 7.5, 5.5, "#ffd34d"); disc(7.5, 7.5, 3, "#e0b030"); P(6, 6, "#3a2a08"); P(9, 6, "#3a2a08"); P(7, 9, "#3a2a08"); P(8, 9, "#3a2a08"); P(4, 3, "#fff1a8"); P(5, 2, "#fff1a8"); P(12, 11, "#7affb0"); P(13, 12, "#7affb0"); });   // a cursed coin with a little skull and a green glow
+  SPR.grog = pixSprite(16, 16, ({ P, rect }) => { rect(4, 5, 11, 15, "#3a6a2a"); rect(4, 5, 5, 15, "#5a9a3a"); rect(6, 1, 9, 4, "#3a6a2a"); rect(6, 0, 9, 1, "#8a5a2a"); rect(5, 9, 10, 12, "#f0e0b0"); P(7, 10, "#16191d"); P(8, 11, "#16191d"); P(10, 7, "#a8e88a"); });   // a green bottle with a label
+  SPR.spyglass = pixSprite(16, 16, ({ P }) => { for (let k = 0; k < 13; k++) { const x0 = 1 + k, y0 = 12 - k * 0.7, w = k < 4 ? 1 : k < 9 ? 1.5 : 2; for (let q = -w; q <= w; q++) P(x0, y0 + q, k % 4 === 0 ? "#ffd34d" : "#8a5a2a"); } P(14, 3, "#8fd3ff"); P(14, 4, "#c8ecff"); });   // a brass-and-wood spyglass
+  SPR.potion_deep = pixSprite(16, 16, ({ P, rect, disc }) => { disc(7.5, 10, 5, "#1e5aa8"); disc(7.5, 10, 4, "#3a8aff"); disc(6, 9, 1.2, "#c8ecff"); rect(6, 2, 9, 5, "#c8ecff"); rect(6, 1, 9, 1, "#8a5a2a"); P(9, 12, "#7cf4ff"); P(5, 12, "#7cf4ff"); });   // a deep-blue potion
+  SPR.potion_plenty = pixSprite(16, 16, ({ P, rect, disc }) => { disc(7.5, 10, 5, "#a8700e"); disc(7.5, 10, 4, "#f2c230"); disc(6, 9, 1.2, "#fff3b0"); rect(6, 2, 9, 5, "#fff3b0"); rect(6, 1, 9, 1, "#8a5a2a"); P(8, 11, "#ec7a2c"); P(9, 10, "#ec7a2c"); P(7, 12, "#ec7a2c"); });   // a golden potion with a leaf in it
+  SPR.sirenshell = pixSprite(16, 16, ({ P, disc }) => {   // a pink conch shell, with little music notes coming out of it
+    for (let k = 0; k < 7; k++) disc(4 + k * 1.2, 11 - k * 0.9, 3.6 - k * 0.42, k % 2 ? "#f4b0cc" : "#ffd0e4");   // the spiral cone
+    disc(3.5, 11.5, 2.6, "#ffe8f0"); disc(3.5, 11.5, 1.4, "#c87aa8"); P(6, 9, "#c87aa8"); P(8, 8, "#c87aa8"); P(10, 6, "#c87aa8");   // the opening and the spiral line
+    P(12, 1, "#ffffff"); P(12, 2, "#ffffff"); P(11, 3, "#ffffff"); P(14, 3, "#c8ecff"); P(14, 4, "#c8ecff"); P(13, 5, "#c8ecff");   // music notes
+  });
+}
 // ---- Better, more detailed art (32 x 32) for the sea robots and the Plank Layer: replaces the older 16 x 16 pictures above ----
 {
   // New 32 x 32 art for the sea robots (non-bosses) and the Paratrooper. All face right.
@@ -4657,7 +4707,7 @@ function drawWorldMap() {
 function renderWorldMap() {
   const box = $("worldmap"); if (!box) return;
   renderWorldTabs(); const w2 = curWorld() === 2;   // World 2 (the Sunken Kingdom) has its own map
-  $("worldmap-art").hidden = w2; $("worldmap-art2").hidden = !w2; $("wm-moon").hidden = w2; box.classList.toggle("w2", w2);
+  $("worldmap-art").hidden = w2; $("worldmap-art2").hidden = !w2; $("wm-moon").hidden = w2; $("wm-witch").hidden = !w2; if (w2) drawWitchCave(); box.classList.toggle("w2", w2);
   if (w2) drawWorldMap2(); else { drawWorldMap(); startWmMoon(); }
   box.querySelectorAll(".wm-node").forEach((n) => n.remove());
   const s = slot(); let here = null;
@@ -5385,7 +5435,9 @@ function buildMap(L) {
   const lava = new Set((lv.lava || []).map(([qx, qy]) => qx + "," + qy));   // glowing lava squares on the road
   const ice = new Set((lv.ice || []).map(([qx, qy]) => qx + "," + qy));   // icy road squares on the frozen lake
   const look = Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) => (x * 31 + y * 17 + x * y) % 97));
-  return { nPlain, throne: lv.throne, goldPiles: lv.goldPiles, tunnel: lv.tunnel, islands: lv.islands, waterfalls: lv.waterfalls, landmark: lv.landmark, moon: lv.moon, quick, lava, ice, lake: lv.lake, cells, segs: paths[0].segs, total: paths[0].total, paths, flights, factoryOrder, gate: gates[0], gates, base: { x: bLeft, y: bTop, img: tree, gray: grayCopy(tree) }, grassOrder: grass, look, scenery, theme };
+  let wheel = null;   // The Ghost Ship: the ship's wheel (the Ghost Pirate's Locker is hidden behind it)
+  if (lv.theme === "ghost") { for (let cy = ROWS - 2; cy >= 1 && !wheel; cy--) for (let cx = 1; cx < COLS - 1; cx++) if (cells[cy][cx] === "grass" && !scenery[cx + "," + cy] && (cx * 7 + cy) % 5 === 1) { wheel = { x: cx, y: cy }; scenery[cx + "," + cy] = "landmark"; break; } }
+  return { wheel, nPlain, throne: lv.throne, goldPiles: lv.goldPiles, tunnel: lv.tunnel, islands: lv.islands, waterfalls: lv.waterfalls, landmark: lv.landmark, moon: lv.moon, quick, lava, ice, lake: lv.lake, cells, segs: paths[0].segs, total: paths[0].total, paths, flights, factoryOrder, gate: gates[0], gates, base: { x: bLeft, y: bTop, img: tree, gray: grayCopy(tree) }, grassOrder: grass, look, scenery, theme };
 }
 // Where a robot is right now (robots on a two-factory level each follow their own path).
 function rpos(r) { const q = posAt(r.path || G.map, r.d); if (r.flying) q.y -= 14; return q; }   // flying robots are up in the air
@@ -5479,9 +5531,9 @@ function drawShipDeck(x, map) {
   let n = 0; for (let cy = 2; cy < ROWS - 2 && n < 2; cy++) for (let cx = 4; cx < COLS - 4 && n < 2; cx += 5) if (free(cx, cy) && free(cx + 1, cy) && (cx + cy) % 3 === 0) {   // cargo hatches with iron grates
     n++; const px = cx * T + 2, py = cy * T + 4; x.fillStyle = "#1a120c"; x.fillRect(px, py, 60, 24); x.fillStyle = "#3a2a1e"; x.fillRect(px + 2, py + 2, 56, 20);
     x.fillStyle = "#16191d"; for (let i = 6; i < 56; i += 7) x.fillRect(px + i, py + 3, 2, 18); for (let j = 6; j < 22; j += 6) x.fillRect(px + 3, py + j, 54, 1); }
-  for (let cy = ROWS - 2; cy >= 1; cy--) { let done = false; for (let cx = 1; cx < COLS - 1; cx++) if (free(cx, cy) && (cx * 7 + cy) % 5 === 1) {   // a ship's wheel
+  if (map.wheel) { const cx = map.wheel.x, cy = map.wheel.y; let done = false; {   // the ship's wheel
     const wx = cx * T + 16, wy = cy * T + 16; x.strokeStyle = "#2a1a10"; x.lineWidth = 4; x.beginPath(); x.arc(wx, wy, 11, 0, Math.PI * 2); x.stroke(); x.strokeStyle = "#8a6a40"; x.lineWidth = 2; x.stroke();
-    for (let a = 0; a < 8; a++) { const ang = a / 8 * Math.PI * 2; x.beginPath(); x.moveTo(wx, wy); x.lineTo(wx + Math.cos(ang) * 15, wy + Math.sin(ang) * 15); x.stroke(); } x.fillStyle = "#c8a060"; x.beginPath(); x.arc(wx, wy, 3, 0, Math.PI * 2); x.fill(); done = true; break; } if (done) break; }
+    for (let a = 0; a < 8; a++) { const ang = a / 8 * Math.PI * 2; x.beginPath(); x.moveTo(wx, wy); x.lineTo(wx + Math.cos(ang) * 15, wy + Math.sin(ang) * 15); x.stroke(); } x.fillStyle = "#c8a060"; x.beginPath(); x.arc(wx, wy, 3, 0, Math.PI * 2); x.fill(); done = true; } }
   let ropes = 0; for (let cy = 1; cy < ROWS - 1 && ropes < 3; cy++) for (let cx = COLS - 3; cx > 1 && ropes < 3; cx -= 6) if (free(cx, cy) && (cx + cy * 3) % 4 === 2) {   // coils of rope
     ropes++; const rx = cx * T + 16, ry = cy * T + 18; for (let k = 3; k >= 0; k--) { x.strokeStyle = k % 2 ? "#a88a5a" : "#7a6038"; x.lineWidth = 2.5; x.beginPath(); x.ellipse(rx, ry, 4 + k * 3, 2.5 + k * 1.8, 0, 0, Math.PI * 2); x.stroke(); } }
 }
@@ -6140,8 +6192,8 @@ function startGame(L, d, tutorial, online, resuming) {
   G = {
     level: L, diffKey: d, diff, map: buildMap(L), tutorial, tutStep: 0,
     wave: 0, waveActive: false, waveClock: 0, queue: [],
-    health: SETTINGS.baseHealth + perkValue("baseHealth") + crabItem("shellarmor", SETTINGS.shellArmorHealth), maxHealth: SETTINGS.baseHealth + perkValue("baseHealth") + crabItem("shellarmor", SETTINGS.shellArmorHealth),
-    leaves: resuming ? 0 : diff.startLeaves + perkValue("startLeaves") + takeLeafBoost(), killPoints: 0,
+    health: SETTINGS.baseHealth + perkValue("baseHealth") + crabItem("shellarmor", SETTINGS.shellArmorHealth) + crabItem("bonearmor", SETTINGS.boneArmorHealth || 10), maxHealth: SETTINGS.baseHealth + perkValue("baseHealth") + crabItem("shellarmor", SETTINGS.shellArmorHealth) + crabItem("bonearmor", SETTINGS.boneArmorHealth || 10),
+    leaves: resuming ? 0 : diff.startLeaves + perkValue("startLeaves") + takeLeafBoost() + takeShopBoosts(), killPoints: 0,
     damageBonus: perkValue("damage"), cheaper: perkValue("cheaper"),
     towers: [], robots: [], shots: [], fx: [], particles: [], tongues: [],
     paused: false, speed: 1, pick: null, sel: null, hover: null, over: false,
@@ -6824,6 +6876,9 @@ const ACHIEVEMENTS = [
   { id: "shellshocked", name: "Shell Shocked", about: "Beat the Beach using only Crabs.", pic: "crab" },
   { id: "fixitfail", name: "Fix-It Fail", about: "Destroy a Repair Bot before it heals anything.", pic: "repair" },
   { id: "secretshopper", name: "Secret Shopper", about: "Find the shopkeeper under the sand.", pic: "hermitcrab" },
+  { id: "bonemerchant", name: "Bone Deal", about: "Find the shopkeeper hiding inside the giant skull.", pic: "skelmerchant" },
+  { id: "ghostlocker", name: "Davy Jones' Visitor", about: "Find the ghost who guards the ship's treasure.", pic: "ghostpirate" },
+  { id: "seawitch", name: "Witch Way?", about: "Find the cave of the Sea Witch.", pic: "seawitch" },
   { id: "sunkenkingdom", name: "Under the Sea", about: "Travel to the Sunken Kingdom (beat the Eye of the Storm on Normal or harder).", pic: "kraken" },
   { id: "overthemoon", name: "Over the Moon", about: "Wake up the Moon Cat sleeping on the Moon above the world map.", pic: "mooncat" },
   { id: "twofront", name: "Two-Front War", about: "Beat the Desert while robots from one of its two factories never reach your treehouse.", pic: "gate" },
@@ -7202,6 +7257,10 @@ function towerStats(t) {
   if (t.overWave && t.overWave === G.wave && G.waveActive && out.attacksPerSecond) out.attacksPerSecond *= 2;   // Overcharge Battery: twice as fast this wave
   if (G.kingStorm && out.range) out.range *= 1 - G.kingStorm;   // the Blizzard King's howling blizzard shrinks every tower's range
   if (t.kind === "crab" && out.damage && crabItem("clawsharpener", 1)) out.damage *= SETTINGS.clawSharpenerTimes || 1.25;   // the Crab Claw Sharpener
+  if (G && SETTINGS.levels[G.level] && SETTINGS.levels[G.level].world === 2) {   // the Ghost Pirate's and Sea Witch's things only work underwater
+    if (out.damage && crabItem("deeppotion", 1)) out.damage *= SETTINGS.deepPotionTimes || 1.15;   // Potion of the Deep
+    if (out.range && crabItem("spyglass", 1)) out.range *= SETTINGS.spyglassTimes || 1.1;   // Captain's Spyglass
+  }
   if (out.maxDamage) { out.damageCap = out.maxDamage * (out.capTimes || 1); if (out.damage > out.damageCap) out.damage = out.damageCap; }   // the Wolf's cap (250), raised by its skin and by Wizard/Deer boosts
   return out;
 }
@@ -7558,6 +7617,8 @@ board.addEventListener("pointerdown", (e) => {
   G.hover = c;
   if (G.bonus && G.bonus.x === c.x && G.bonus.y === c.y) { collectBonusLeaf(); return; }
   if (G.crabSpot && G.crabSpot.x === c.x && G.crabSpot.y === c.y) { openCrabShop(); return; }
+  if (G.skullBlink && G.map.tunnel) { const tn = G.map.tunnel; if (c.x >= tn.x && c.x < tn.x + tn.w && c.y >= tn.y && c.y < tn.y + tn.h) { openW2Shop("skeleton"); return; } }   // the skull's eyes are glowing: someone's inside…
+  if (G.wheelSpin && G.map.wheel && G.map.wheel.x === c.x && G.map.wheel.y === c.y) { openW2Shop("ghost"); return; }   // the ship's wheel is spinning by itself…
   { const mn = G.map.moon; if (mn && c.x >= mn.x && c.x < mn.x + mn.w && c.y >= mn.y && c.y < mn.y + mn.h && !G.pick) { tapMoon(); return; } }   // the Moon: something sleeps behind it…
   if (G.shell && G.shell.x === c.x && G.shell.y === c.y) { collectShell(); return; }   // a seashell!   // the Hermit Crab's secret shop
   { const tg = G.map.gates.find((g) => g.trident && c.x >= g.x && c.x < g.x + 2 && c.y >= g.y && c.y < g.y + 3);   // tap a giant trident to smash it
@@ -7905,7 +7966,7 @@ function spawn(q) {
     : (q.hp || base.health) * w2Boss * (SETTINGS.robotHealthBoost || 1) * d.robotHealth * (SETTINGS.levels[G.level].robotHealth || 1) * late * (A ? A.health : 1);
   if (base.maxHealth && hp > base.maxHealth) hp = base.maxHealth;   // some robots (like the normal Boss) never get more health than this, however tough the level is
   G.robots.push({
-    type: q.type, aura, hp, maxHp: hp, speed: base.speed * d.robotSpeed * (q.fast || 1), d: q.d || 0, fast: q.fast || undefined,
+    type: q.type, aura, hp, maxHp: hp, speed: base.speed * d.robotSpeed * (q.fast || 1) * (SETTINGS.levels[G.level].world === 2 && crabItem("siren", 1) ? (SETTINGS.sirenSlow || 0.9) : 1),   /* (Siren's Song) */ d: q.d || 0, fast: q.fast || undefined,
     flying: !!base.flying,
     path: q.path || (base.flying ? G.map.flights : G.map.paths)[(G.spawnN = (G.spawnN || 0) + 1) % (G.map.nPlain || G.map.paths.length)],   // two factories take turns (tridents only send their extras)
     leaves: Math.round(base.leaves * (A ? A.leaves : 1) * (hasBlueprint() ? 1.1 : 1)), points: q.fromTrident ? 0 : (Math.round(base.points * (A ? A.points : 1))),   /* robots from Poseidon's tridents are worth no points */
@@ -8082,7 +8143,7 @@ function kill(r) {
     burst(q.x, q.y, "#ff8a2a", 22); burst(q.x, q.y, "#ffd34d", 14); burst(q.x, q.y, "#3a3438", 10); G.shake = Math.max(G.shake, 0.25); Sound.play("smash");
     floatText(q.x, q.y - 24, n ? "KABOOM!" : "Boom!", "#ff8a2a", 0.9);
   }
-  if (sb && sb.rebuildPart && !r.rebuilt) {   // Skeleton Bot: the bones put themselves back together once
+  if (sb && sb.rebuildPart && !r.rebuilt && !crabItem("doubloon", 1)) {   // Skeleton Bot: the bones put themselves back together once
     const q = rpos(r); spawn({ type: r.type, d: r.d, path: r.path }); const nb = G.robots[G.robots.length - 1]; nb.rebuilt = true; nb.hp = nb.maxHp * sb.rebuildPart; nb.points = 0; nb.leaves = Math.round(nb.leaves / 2);
     floatText(q.x, q.y - 22, "Rebuilt!", "#ece6d2", 0.8); burst(q.x, q.y, "#ece6d2", 12);
   }
@@ -8140,7 +8201,7 @@ function kill(r) {
   const bossDrop = isHeavy(r) && SETTINGS.bossDropsAcorn;
   if (bossDrop || (chance && Math.random() < chance)) {
     addStat("pyramidAcorns", acornTimes(slot()), ["pyramid"]);
-    const s = slot(), got = acornTimes(s) * (teamHas("gold") ? ((SETTINGS.skinSets.gold || {}).acornTimes || 2) : 1); s.acorns = (s.acorns || 0) + got; saveSlots(slots); G.acornsFound = (G.acornsFound || 0) + got; addStat("grassAcorns", got); addStat("lavaAcorns", got, LAVA_LEVELS); addStat("iceAcorns", got, ICE_LEVELS); addStat("skyAcorns", got, SKY_LEVELS);
+    const s = slot(), got = acornTimes(s) * (teamHas("gold") ? ((SETTINGS.skinSets.gold || {}).acornTimes || 2) : 1) * (bossDrop && crabItem("davyjones", 1) ? (SETTINGS.davyJonesAcorns || 3) : 1); s.acorns = (s.acorns || 0) + got; saveSlots(slots); G.acornsFound = (G.acornsFound || 0) + got; addStat("grassAcorns", got); addStat("lavaAcorns", got, LAVA_LEVELS); addStat("iceAcorns", got, ICE_LEVELS); addStat("skyAcorns", got, SKY_LEVELS);
     floatText(p.x, p.y - 18, got > 1 ? `+${got} Golden Acorns!` : "+1 Golden Acorn!", "#ffd34d", 1.6);
     G.particles.push({ kind: "acorn", x: p.x, y: p.y, t: 0, life: 0.8 });
     burst(p.x, p.y, "#ffd34d", 14); Sound.play("upgrade");
@@ -8167,7 +8228,7 @@ function reachBase(r) {
   (G.hurtFrom = G.hurtFrom || new Set()).add(G.map.paths.indexOf(r.path) >= 0 ? G.map.paths.indexOf(r.path) : (G.map.flights || []).indexOf(r.path));   // which factory's robots got through (Two-Front War)
   const dmg = (SETTINGS.robots[r.type] || {}).baseHit || Math.min(SETTINGS.maxHitPerRobot, Math.max(1, Math.ceil(r.hp * SETTINGS.robotHitRatio)));
   G.health = Math.max(0, G.health - dmg);
-  { const st = (SETTINGS.robots[r.type] || {}).stealLeaves; if (st && G.leaves > 0) { const n = Math.min(G.leaves, st); G.leaves -= n; floatText(G.map.base.x * T + 32, G.map.base.y * T - 24, `Stole ${n} leaves!`, "#ffd34d", 1.2); } }   // Pirate Bot: plunder!
+  { const st = (SETTINGS.robots[r.type] || {}).stealLeaves; if (st && G.leaves > 0 && !crabItem("doubloon", 1)) { const n = Math.min(G.leaves, st); G.leaves -= n; floatText(G.map.base.x * T + 32, G.map.base.y * T - 24, `Stole ${n} leaves!`, "#ffd34d", 1.2); } }   // Pirate Bot: plunder!
   G.shake = 0.3; Sound.play("hit");
   floatText(G.map.base.x * T + 32, G.map.base.y * T - 8, "-" + dmg, "#ff6a5a");
   redrawGround(); updateHud();
@@ -8785,6 +8846,7 @@ function wmMoonLoop(now) {
   wmMoonRaf = requestAnimationFrame(wmMoonLoop);
 }
 function startWmMoon() { if (!wmMoonRaf) wmMoonRaf = requestAnimationFrame(wmMoonLoop); }
+$("wm-witch").onclick = tapWitchCave;
 $("wm-moon").onclick = (e) => {
   e.stopPropagation(); Sound.init(); const s = slot(), say = $("wm-moon-say");
   if (s && s.moonCat) { openMoonShop(); return; }   // you've met the cat before: it wakes right up
@@ -8837,6 +8899,96 @@ function moonPortrait(now) {
 }
 document.body.appendChild($("moonshop"));   // (on top of everything)
 $("b-moon-back").onclick = () => { $("moonshop").hidden = true; if (G && !G.over) { G.paused = moonWasPaused; G.moonAwake = false; } };
+// ---- World 2 secret shops: the Skeleton Merchant (in the skull rock), the Ghost Pirate's Locker (behind the ship's wheel) and the Sea Witch (in a cave on the world map) ----
+function takeShopBoosts() {   // Bottles of Grog and Potions of Plenty get used up by themselves at the start of a game
+  const s = slot(); if (!s || !s.materials) return 0; let n = 0; const said = [];
+  if (s.materials.grog > 0) { s.materials.grog -= 1; if (!s.materials.grog) delete s.materials.grog; n += SETTINGS.grogLeaves || 200; said.push("Grog"); }
+  if (s.materials.plenty > 0) { s.materials.plenty -= 1; if (!s.materials.plenty) delete s.materials.plenty; n += SETTINGS.plentyLeaves || 300; said.push("Potion of Plenty"); }
+  if (n) { saveSlots(slots); setTimeout(() => popToast("leaf", said.join(" + ") + "!", `+${n} Maple Leaves this game`), 900); }
+  return n;
+}
+function tickW2Secrets(dt) {
+  const between = !G.waveActive && !G.over && G.wave >= 1;
+  for (const [cfg, flag, brk] of [[SETTINGS.skeletonMerchant, "skullBlink", "skullBreak"], [SETTINGS.ghostLocker, "wheelSpin", "wheelBreak"]]) {
+    if (!cfg || cfg.level !== G.level) continue;
+    if (!between) { G[flag] = false; continue; }
+    if (G[brk] !== G.wave) { G[brk] = G.wave; G[flag] = Math.random() < cfg.chance; }
+  }
+}
+function drawW2Secrets(x) {
+  if (G.wheelSpin && G.map.wheel) {   // the ship's wheel spins all by itself, glowing a ghostly green
+    const wx = G.map.wheel.x * T + 16, wy = G.map.wheel.y * T + 16, a = G.time * 2.5, g = x.createRadialGradient(wx, wy, 4, wx, wy, 26);
+    g.addColorStop(0, "rgba(120,255,190,0.5)"); g.addColorStop(1, "rgba(120,255,190,0)"); x.fillStyle = g; x.beginPath(); x.arc(wx, wy, 26, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#3a2a1c"; x.beginPath(); x.arc(wx, wy, 13, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = "#2a1a10"; x.lineWidth = 4; x.beginPath(); x.arc(wx, wy, 11, 0, Math.PI * 2); x.stroke(); x.strokeStyle = "#c8a060"; x.lineWidth = 2; x.stroke();
+    for (let k = 0; k < 8; k++) { const ang = a + k / 8 * Math.PI * 2; x.beginPath(); x.moveTo(wx, wy); x.lineTo(wx + Math.cos(ang) * 15, wy + Math.sin(ang) * 15); x.stroke(); }
+    x.fillStyle = "#ffd34d"; x.beginPath(); x.arc(wx, wy, 3, 0, Math.PI * 2); x.fill();
+    if (Math.sin(G.time * 4) > 0.6) { x.fillStyle = "#c8ffe8"; x.fillRect(wx + 14, wy - 16, 2, 2); x.fillRect(wx - 17, wy + 10, 2, 2); }
+  }
+}
+function drawSkullEyes(x, t) {   // drawn right on top of the skull rock: its eyes light up when the Skeleton Merchant is home
+  if (!G || !G.skullBlink) return;
+  const ox = t.x * T - 8, oy = t.y * T - 4, cx = (t.w * T + 16) / 8, pulse = 0.6 + 0.4 * Math.sin(G.time * 5), blink = (G.time % 3) < 0.15;
+  if (blink) return;
+  for (const ex of [cx - 6.5, cx + 6.5]) { const px = ox + ex * 4, py = oy + 18.5 * 4, g = x.createRadialGradient(px, py, 1, px, py, 16);
+    g.addColorStop(0, `rgba(255,230,120,${0.95 * pulse})`); g.addColorStop(0.4, `rgba(255,180,60,${0.5 * pulse})`); g.addColorStop(1, "rgba(255,160,40,0)"); x.fillStyle = g; x.beginPath(); x.arc(px, py, 16, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#fff6c0"; x.fillRect(px - 2, py - 2, 4, 4); }
+}
+const W2_SHOPS = {
+  skeleton: { title: "The Skeleton Merchant", items: () => SETTINGS.skeletonShop, cfg: () => SETTINGS.skeletonMerchant, back: "Back to the lagoon", ach: "bonemerchant", sprite: "skelmerchant",
+    say: "“Heh heh heh… Rattle rattle! You found my hideout inside the skull! I trade old pirate loot for Golden Acorns. No refunds… I've got no pockets.”", soon: "Coming soon. The skeleton is still digging up loot…", bg: ["#3a3530", "#1e1a16"], border: "#ece6d2" },
+  ghost: { title: "The Ghost Pirate's Locker", items: () => SETTINGS.ghostLockerShop, cfg: () => SETTINGS.ghostLocker, back: "Back to the deck", ach: "ghostlocker", sprite: "ghostpirate",
+    say: "“Woooo! Arr! Ye spun me wheel and found me locker! I've been guardin' this treasure for three hundred years. It's yours… for some Golden Acorns.”", soon: "Coming soon. The ghost is still searching the deep…", bg: ["#1e3a34", "#0e1e1a"], border: "#7ae8c0" },
+  witch: { title: "The Sea Witch", items: () => SETTINGS.seaWitchShop, cfg: () => SETTINGS.seaWitch, back: "Back to the map", ach: "seawitch", sprite: "seawitch",
+    say: "“Ooh, a visitor! Hardly anyone finds my little cave. I brew potions from kelp, pearls and moonlight. Care to trade some Golden Acorns?”", soon: "Coming soon. The witch's next potion is still bubbling…", bg: ["#3a2456", "#160e2a"], border: "#b48cf0" },
+};
+const w2ShopState = { open: null, wasPaused: false, anim: null };
+for (const [id, sh] of Object.entries(W2_SHOPS)) {   // build each shop's popup (just like the Hermit Crab's)
+  const d = document.createElement("div"); d.className = "crabshop"; d.id = "w2shop-" + id; d.hidden = true;
+  d.innerHTML = `<div class="cs-box" style="background:linear-gradient(180deg, ${sh.bg[0]}, ${sh.bg[1]});border-color:${sh.border}"><h2>${sh.title}</h2><canvas class="w2-portrait" id="w2p-${id}" width="128" height="128" style="width:128px;height:128px;image-rendering:pixelated"></canvas>
+    <p class="muted" id="w2say-${id}"></p><div class="acorns"><span id="w2ac-${id}">0</span> Golden Acorns</div><div class="perks" id="w2items-${id}"></div><button class="go" id="w2back-${id}">${sh.back}</button></div>`;
+  document.body.appendChild(d);
+  d.querySelector(`#w2back-${id}`).onclick = () => { d.hidden = true; w2ShopState.open = null; if (G && !G.over && id !== "witch") G.paused = w2ShopState.wasPaused; if (id === "witch") renderWorldMap && renderWorldMap(); };
+}
+function renderW2Shop(id) {
+  const sh = W2_SHOPS[id], s = slot(); $("w2ac-" + id).textContent = (s && s.acorns) || 0; $("w2say-" + id).textContent = sh.say;
+  renderShopShelves($("w2items-" + id), sh.items(), (sh.cfg() || {}).shelves || 3, s, "w2" + id, sh.soon, () => renderW2Shop(id));
+}
+function openW2Shop(id) {
+  const sh = W2_SHOPS[id]; earnAch(sh.ach); foundShop(id === "skeleton" ? "skeleton" : id === "ghost" ? "ghostpirate" : "seawitch");
+  if (G && !G.over && id !== "witch") { w2ShopState.wasPaused = G.paused; G.paused = true; }
+  w2ShopState.open = id; Sound.play("place"); renderW2Shop(id); $("w2shop-" + id).hidden = false;
+  if (!w2ShopState.anim) w2ShopState.anim = requestAnimationFrame(w2Portrait);
+}
+function w2Portrait(now) {
+  const id = w2ShopState.open; if (!id) { w2ShopState.anim = null; return; }
+  const c = $("w2p-" + id).getContext("2d"), t = now / 1000; c.imageSmoothingEnabled = false; c.clearRect(0, 0, 128, 128);
+  const glow = c.createRadialGradient(64, 70, 10, 64, 70, 64); glow.addColorStop(0, W2_SHOPS[id].border + "55"); glow.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = glow; c.fillRect(0, 0, 128, 128);
+  const bob = id === "ghost" || id === "witch" ? Math.sin(t * 2) * 3 : Math.round(Math.abs(Math.sin(t * 3)) * -2);
+  c.drawImage(SPR[W2_SHOPS[id].sprite], 0, bob, 128, 128);
+  if (id === "witch") for (let k = 0; k < 5; k++) { const yy = 120 - ((t * 30 + k * 26) % 120); c.fillStyle = "rgba(200,240,255,0.7)"; c.fillRect(20 + k * 21 + Math.sin(t * 3 + k) * 3, yy, 3, 3); }   // bubbles
+  w2ShopState.anim = requestAnimationFrame(w2Portrait);
+}
+// The Sea Witch's cave on the World 2 map
+let wmWitchTaps = 0;
+function drawWitchCave() {
+  const c = $("wm-witch-art"); if (!c) return; const x = c.getContext("2d"), t = performance.now() / 1000; x.clearRect(0, 0, 64, 48); x.imageSmoothingEnabled = false;
+  x.fillStyle = "#3a3448"; x.beginPath(); x.ellipse(32, 40, 30, 22, 0, Math.PI, 0); x.fill();   // a rocky mound
+  x.fillStyle = "#4e4660"; x.beginPath(); x.ellipse(26, 30, 18, 10, 0, Math.PI, 0); x.fill();
+  const g = x.createRadialGradient(32, 38, 2, 32, 38, 16); g.addColorStop(0, `rgba(200,140,255,${0.7 + 0.3 * Math.sin(t * 2)})`); g.addColorStop(1, "rgba(120,60,200,0)");
+  x.fillStyle = "#120c1e"; x.beginPath(); x.ellipse(32, 40, 9, 9, 0, Math.PI, 0); x.fill(); x.fillStyle = g; x.fillRect(16, 22, 32, 20);   // the glowing cave mouth
+  for (let k = 0; k < 3; k++) { const yy = 34 - ((t * 14 + k * 11) % 32); x.fillStyle = `rgba(210,240,255,${yy / 34})`; x.fillRect(30 + k * 3 + Math.sin(t * 3 + k) * 2, yy, 2, 2); }   // bubbles rising
+  x.fillStyle = "#3a8a4a"; x.fillRect(6, 30, 2, 10); x.fillRect(56, 28, 2, 12); x.fillStyle = "#5ab86a"; x.fillRect(7, 27, 1, 4); x.fillRect(57, 25, 1, 4);   // seaweed
+}
+setInterval(() => { const b = $("wm-witch"); if (b && !b.hidden && !$("s-levels").hidden) drawWitchCave(); }, 120);
+function tapWitchCave(e) {
+  e.stopPropagation(); Sound.init(); const s = slot(), say = $("wm-witch-say");
+  if (s && s.seaWitch) { openW2Shop("witch"); return; }
+  wmWitchTaps++; Sound.play("place");
+  if (wmWitchTaps < (SETTINGS.seaWitch.taps || 3)) { say.textContent = wmWitchTaps === 1 ? "Bubbles rise…" : "Someone is humming…"; setTimeout(() => { if (say.textContent !== "Who's there?!") say.textContent = ""; }, 1500); return; }
+  say.textContent = "Who's there?!"; if (s) { s.seaWitch = true; saveSlots(slots); }
+  setTimeout(() => { say.textContent = ""; openW2Shop("witch"); }, 800);
+}
 let crabWasPaused = false, crabAnim = null;
 function openCrabShop() {
   earnAch("secretshopper"); foundShop("crab");
@@ -9080,7 +9232,7 @@ function stormPowers(dt) {
     }
     if (S.shutEvery) {   // Clam Bot: snaps its shell shut every few seconds (nothing can hurt it then)
       if (r.shut > 0) { r.shut -= dt; if (r.shut <= 0) r.shutCd = S.shutEvery; }
-      else { r.shutCd = (r.shutCd ?? S.shutEvery * 0.7) - dt; if (r.shutCd <= 0) { r.shut = S.shutSeconds; floatText(q.x, q.y - 22, S.shutText || "Snap!", S.shutText ? "#9affc0" : "#c9d4dc", 0.5); } }
+      else { r.shutCd = (r.shutCd ?? S.shutEvery * 0.7) - dt; if (r.shutCd <= 0) { r.shut = S.shutSeconds * ((r.type === "ghostbot" || r.type === "ghostcaptain") && crabItem("lantern", 1) ? 0.5 : 1); floatText(q.x, q.y - 22, S.shutText || "Snap!", S.shutText ? "#9affc0" : "#c9d4dc", 0.5); } }
     }
     if (S.zapEvery) {   // Static Bot: zaps the closest tower
       r.zapT = (r.zapT ?? S.zapEvery * 0.5) - dt;
@@ -9245,7 +9397,7 @@ function update(dt) {
   tickTeamSkin(dt);   // team skin upgrades (like Galaxy's shooting stars)
   if (G.merge) tickMerge(dt);   // the Super Glacier Golem's merge cutscene
   { let k = 0; for (const r of G.robots) if (!r.dead && r.hp > 0) { const rs = (SETTINGS.robots[r.type] || {}).rangeShrink; if (rs > k) k = rs; } G.kingStorm = k; }   // the Blizzard King's blizzard
-  tickCrabSpot(dt);
+  tickCrabSpot(dt); tickW2Secrets(dt);
   tickLightning(dt);   // Thunder Peaks
   tickShells(dt);      // Seashell Collection (the Beach)
   for (const f of G.fx) if (f.kind === "bite" && !f.hit && (f.age = (f.age || 0) + dt) >= 0.12) {   // a Hydra laser hits
@@ -10297,7 +10449,7 @@ function draw() {
   if ((G.map.theme === "thunder" || G.map.theme === "storm") && !PREFS.simple) drawStormRain(x);
   drawBonusLeaf(x);
   drawPet(x);
-  drawCrabSpot(x);
+  drawCrabSpot(x); drawW2Secrets(x);
   if (G.map.moon) drawMoon(x);
   drawShell(x);
   drawInspect(x);
@@ -10502,6 +10654,7 @@ function drawSkullRock(x, t) {
   x.save(); x.imageSmoothingEnabled = false;
   x.fillStyle = "rgba(0,0,0,0.3)"; x.beginPath(); x.ellipse((t.x + t.w / 2) * T + 4, (t.y + t.h) * T + 2, t.w * T / 2 + 6, 10, 0, 0, Math.PI * 2); x.fill();
   x.drawImage(SKULL_ROCK, t.x * T - 8, t.y * T - 4, SKULL_ROCK.width * 4, SKULL_ROCK.height * 4); x.restore();
+  drawSkullEyes(x, t);
 }
 // ---- Max-upgrade animations (a fully upgraded tower gets its own special look) ----
 const MAX_FX_KINDS = new Set(["wizard", "healer", "squirrel", "water", "plant", "crab", "pegasus", "hacked", "kraken", "nightowl", "wolf"]);

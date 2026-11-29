@@ -494,6 +494,35 @@ const SETTINGS = {
   bottleLeaves: 150,          // Maple Leaves in a Message in a Bottle
   shellArmorHealth: 15,       // extra max health from Shell Armor
   clawSharpenerTimes: 1.5,    // Crab damage with the Crab Claw Sharpener (1.5 = 50% more)
+  // ---------------- WORLD 2 SECRET SHOPS ----------------
+  // The Skeleton Merchant: on Skull Island Lagoon, between waves, the giant skull rock's eyes sometimes light up. Tap the skull!
+  skeletonMerchant: { level: "skullisland", chance: 0.5, shelves: 3 },
+  skeletonShop: {
+    bonearmor: { name: "Bone Armor", cost: 900, unlock: true, shelf: 1, picture: "bones", about: "Armor made of old whale bones for your treehouse: +10 max health in every level, forever." },
+    doubloon: { name: "Cursed Doubloon", cost: 1200, unlock: true, shelf: 2, picture: "doubloon", about: "A cursed pirate coin: Pirate Bots can't steal your Maple Leaves anymore, and Skeleton Bots can't put themselves back together. Forever!" },
+    grog: { name: "Bottle of Grog", cost: 60, shelf: 3, picture: "grog", maxHeld: 5, about: "Your next game starts with 200 extra Maple Leaves (used up by itself when a game starts). Carry up to 5." },
+  },
+  boneArmorHealth: 10,       // extra max health from Bone Armor
+  grogLeaves: 200,           // Maple Leaves from a Bottle of Grog
+  // The Ghost Pirate's Locker: on The Ghost Ship, between waves, the ship's wheel sometimes spins by itself. Tap it!
+  ghostLocker: { level: "ghostship", chance: 0.5, shelves: 3 },
+  ghostLockerShop: {
+    lantern: { name: "Ghost Lantern", cost: 1500, unlock: true, shelf: 1, picture: "ghostlantern", about: "Its green light finds hiding ghosts: Ghost Bots and the Ghost Captain fade away for only half as long. Forever!" },
+    spyglass: { name: "Captain's Spyglass", cost: 1000, unlock: true, shelf: 2, picture: "spyglass", about: "See far across the sea: every tower gets 10% more range on underwater levels, forever." },
+    davyjones: { name: "Davy Jones' Treasure", cost: 2500, unlock: true, shelf: 3, picture: "treasure", about: "Every Boss and mini-boss you beat drops 3 Golden Acorns instead of 1, on every level, forever." },
+  },
+  spyglassTimes: 1.1,        // tower range on underwater levels with the Captain's Spyglass
+  davyJonesAcorns: 3,        // Golden Acorns from each Boss with Davy Jones' Treasure
+  // The Sea Witch: a tiny glowing cave at the bottom of the World 2 map. Tap it 3 times.
+  seaWitch: { taps: 3, shelves: 3 },
+  seaWitchShop: {
+    deeppotion: { name: "Potion of the Deep", cost: 1800, unlock: true, shelf: 1, picture: "potion_deep", about: "All your towers do 15% more damage on underwater levels, forever." },
+    siren: { name: "Siren's Song", cost: 2200, unlock: true, shelf: 2, picture: "sirenshell", about: "A sleepy magic song: robots move 10% slower on underwater levels, forever." },
+    plenty: { name: "Potion of Plenty", cost: 80, shelf: 3, picture: "potion_plenty", maxHeld: 5, about: "Your next game starts with 300 extra Maple Leaves (used up by itself when a game starts). Carry up to 5." },
+  },
+  deepPotionTimes: 1.15,     // tower damage on underwater levels with the Potion of the Deep
+  sirenSlow: 0.9,            // robot speed on underwater levels with the Siren's Song
+  plentyLeaves: 300,         // Maple Leaves from a Potion of Plenty
   // The Defector Robot: a robot who switched to nature's side. On the Enemies page, one robot card (this one) has a loose screw: tap it!
   defector: { card: "clanker", shelves: 3 },
   defectorShop: {
