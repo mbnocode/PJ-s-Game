@@ -1502,7 +1502,7 @@ const SETTINGS = {
               robotHealth: 3.1, scoreTimes: 8.0, lateToughness: { fromWave: 8, perWave: 0.06 }, towerBoosts: { water: { damageTimes: 1.4 } },
               about: "The heart of the Volcanic Vents: black rock with red-hot magma glowing through the cracks. The map is a perfect mirror: robots come from BOTH sides on two matching roads, and only meet at your treehouse in the middle.",
               mirror: true, base: [9, 7],   // the left road is copied onto the right side, so both halves match exactly
-              path: [[0, 5], [4, 5], [4, 10], [7, 10], [7, 8], [9, 8]],
+              path: [[0, 3], [3, 3], [3, 10], [6, 10], [6, 6], [8, 6], [8, 8], [9, 8]],   // (a little longer than it used to be)
               trees: [[1, 2], [6, 2], [2, 8], [8, 4]], mushrooms: [[3, 1], [6, 6], [1, 11]], tallGrass: [[0, 0], [8, 1], [2, 6], [6, 11], [9, 11]],
               waves: [
                 [["magmacrab", 4, 1.42], ["steambot", 2, 1.12]],                                       // 1: first magmacrab
