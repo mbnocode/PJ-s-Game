@@ -8926,13 +8926,13 @@ function drawW2Secrets(x) {
     if (Math.sin(G.time * 4) > 0.6) { x.fillStyle = "#c8ffe8"; x.fillRect(wx + 14, wy - 16, 2, 2); x.fillRect(wx - 17, wy + 10, 2, 2); }
   }
 }
-function drawSkullEyes(x, t) {   // drawn right on top of the skull rock: its eyes light up when the Skeleton Merchant is home
-  if (!G || !G.skullBlink) return;
-  const ox = t.x * T - 8, oy = t.y * T - 4, cx = (t.w * T + 16) / 8, pulse = 0.6 + 0.4 * Math.sin(G.time * 5), blink = (G.time % 3) < 0.15;
-  if (blink) return;
-  for (const ex of [cx - 6.5, cx + 6.5]) { const px = ox + ex * 4, py = oy + 18.5 * 4, g = x.createRadialGradient(px, py, 1, px, py, 16);
-    g.addColorStop(0, `rgba(255,230,120,${0.95 * pulse})`); g.addColorStop(0.4, `rgba(255,180,60,${0.5 * pulse})`); g.addColorStop(1, "rgba(255,160,40,0)"); x.fillStyle = g; x.beginPath(); x.arc(px, py, 16, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#fff6c0"; x.fillRect(px - 2, py - 2, 4, 4); }
+function drawSkullEyes(x, t) {   // drawn right on top of the skull rock: when the Skeleton Merchant is home, its eyes glow faintly for a moment every few seconds (easy to miss!)
+  if (!G || !G.skullBlink) return;   // (this is drawn with Simple Effects on too)
+  const cyc = (G.time + 1.7) % 4.5; if (cyc > 1.1) return;
+  const k = Math.sin(cyc / 1.1 * Math.PI), ox = t.x * T - 8, oy = t.y * T - 4, cx = (t.w * T + 16) / 8;
+  for (const ex of [cx - 6.5, cx + 6.5]) { const px = ox + ex * 4, py = oy + 18.5 * 4, g = x.createRadialGradient(px, py, 0.5, px, py, 8);
+    g.addColorStop(0, `rgba(255,214,110,${0.75 * k})`); g.addColorStop(1, "rgba(255,170,50,0)"); x.fillStyle = g; x.beginPath(); x.arc(px, py, 8, 0, Math.PI * 2); x.fill();
+    x.fillStyle = `rgba(255,240,180,${0.9 * k})`; x.fillRect(px - 1, py - 1, 2, 2); }
 }
 const W2_SHOPS = {
   skeleton: { title: "The Skeleton Merchant", items: () => SETTINGS.skeletonShop, cfg: () => SETTINGS.skeletonMerchant, back: "Back to the lagoon", ach: "bonemerchant", sprite: "skelmerchant",

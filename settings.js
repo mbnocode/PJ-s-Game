@@ -495,8 +495,8 @@ const SETTINGS = {
   shellArmorHealth: 15,       // extra max health from Shell Armor
   clawSharpenerTimes: 1.5,    // Crab damage with the Crab Claw Sharpener (1.5 = 50% more)
   // ---------------- WORLD 2 SECRET SHOPS ----------------
-  // The Skeleton Merchant: on Skull Island Lagoon, between waves, the giant skull rock's eyes sometimes light up. Tap the skull!
-  skeletonMerchant: { level: "skullisland", chance: 0.5, shelves: 3 },
+  // The Skeleton Merchant: on Skull Island Lagoon, between waves, the giant skull rock's eyes sometimes glow faintly for a moment. Tap the skull!
+  skeletonMerchant: { level: "skullisland", chance: 0.3, shelves: 3 },   // chance: how often he is home between waves
   skeletonShop: {
     bonearmor: { name: "Bone Armor", cost: 900, unlock: true, shelf: 1, picture: "bones", about: "Armor made of old whale bones for your treehouse: +10 max health in every level, forever." },
     doubloon: { name: "Cursed Doubloon", cost: 1200, unlock: true, shelf: 2, picture: "doubloon", about: "A cursed pirate coin: Pirate Bots can't steal your Maple Leaves anymore, and Skeleton Bots can't put themselves back together. Forever!" },
