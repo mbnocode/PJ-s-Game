@@ -3371,9 +3371,10 @@ function drawWorldMap2() {
   x.fillStyle = "rgba(255,170,230,0.7)"; x.beginPath(); x.arc(640, 120, 9, Math.PI, 0); x.fill(); x.strokeStyle = "rgba(255,190,240,0.7)"; x.lineWidth = 1.5; for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(633 + k * 5, 120); x.quadraticCurveTo(630 + k * 5, 132, 634 + k * 5, 142); x.stroke(); }
   for (let n = 0; n < 55; n++) { const a = R() * W, b = 30 + R() * 390, r = 1 + R() * 3; x.strokeStyle = `rgba(230,250,255,${0.6 * (1 - a / 1400)})`; x.lineWidth = 1; x.beginPath(); x.arc(a, b, r, 0, Math.PI * 2); x.stroke(); }
   // each area's name along the top
+  c._labels = (x) => { x.save(); x.setTransform(2, 0, 0, 2, 0, 0);   // (drawn after the map is pixelated, so the words stay sharp and easy to read)
   [["The Sunny Shallows", "#ffe9a8", false], ...W2_SOON_AREAS.map((ar) => [ar.name, ar.col, ar.levels.some(([lk]) => !SETTINGS.levels[lk] || SETTINGS.levels[lk].comingSoon)])].forEach(([nm, col, soon], i) => { const a = (AREA[i][0] + AREA[i][1]) / 2;
     x.font = "bold 15px 'Atkinson Hyperlegible', sans-serif"; x.textAlign = "center"; x.lineWidth = 4; x.strokeStyle = "rgba(4,14,40,0.75)"; x.strokeText(nm, a, 26); x.fillStyle = col; x.fillText(nm, a, 26);
-    if (soon) { x.font = "11px 'Atkinson Hyperlegible', sans-serif"; x.lineWidth = 3; x.strokeText("coming soon", a, 40); x.fillStyle = "#dfe8f0"; x.fillText("coming soon", a, 40); } });
+    if (soon) { x.font = "11px 'Atkinson Hyperlegible', sans-serif"; x.lineWidth = 3; x.strokeText("coming soon", a, 40); x.fillStyle = "#dfe8f0"; x.fillText("coming soon", a, 40); } }); x.restore(); };
   // the trail between the levels
   const trail = () => { x.beginPath(); W2_PATH.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); };
   x.lineWidth = 12; x.strokeStyle = "rgba(10,30,60,0.3)"; trail(); x.stroke();
@@ -4660,6 +4661,14 @@ function drawGlacierCave(x, R) {
   x.fillStyle = "rgba(150,190,230,0.5)"; x.beginPath(); x.ellipse(cx, by + 3, 24, 2.5, 0, 0, Math.PI * 2); x.fill();
   for (let n = 0; n < 14; n++) { const a = cx - 55 + R() * 110, b = by - 60 + R() * 64, sz = 1 + R() * 1.6; x.fillStyle = "rgba(255,255,255,0.95)"; x.fillRect(a - sz, b, sz * 2 + 1, 1); x.fillRect(a, b - sz, 1, sz * 2 + 1); }
 }
+// Both world maps get a gently pixel-art look: shrink the finished picture into chunky blocks, then blow it back up without smoothing
+function pixelateMap(c, block = SETTINGS.mapPixelSize || 5) {
+  if (!c || c.dataset.pix || !c.dataset.drawn) return; c.dataset.pix = "1";
+  const w = Math.round(c.width / block), h = Math.round(c.height / block), t = document.createElement("canvas"); t.width = w; t.height = h;
+  const k = t.getContext("2d"); k.imageSmoothingEnabled = true; k.imageSmoothingQuality = "high"; k.drawImage(c, 0, 0, w, h);
+  const x = c.getContext("2d"); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = false; x.clearRect(0, 0, c.width, c.height); x.drawImage(t, 0, 0, c.width, c.height); x.restore();
+  if (c._labels) c._labels(x);
+}
 function drawWorldMap() {
   const c = $("worldmap-art"); if (!c || c.dataset.drawn) return; c.dataset.drawn = "1";
   const x = c.getContext("2d"), W = 1000, H = 450; x.scale(2, 2);   // drawn at double detail so it stays sharp on a big screen
@@ -4782,6 +4791,7 @@ function renderWorldMap() {
   renderWorldTabs(); const w2 = curWorld() === 2;   // World 2 (the Sunken Kingdom) has its own map
   $("worldmap-art").hidden = w2; $("worldmap-art2").hidden = !w2; $("wm-moon").hidden = w2; $("wm-witch").hidden = !w2; if (w2) drawWitchCave(); box.classList.toggle("w2", w2);
   if (w2) drawWorldMap2(); else { drawWorldMap(); startWmMoon(); }
+  pixelateMap($(w2 ? "worldmap-art2" : "worldmap-art"));
   box.querySelectorAll(".wm-node").forEach((n) => n.remove());
   const s = slot(); let here = null;
   const ORDER = w2 ? W2_ORDER : LEVEL_ORDER, POS = w2 ? { ...W2_MAP, ...Object.fromEntries(W2_SOON.map((c) => [c.look, c.pos])) } : WORLD_MAP;
