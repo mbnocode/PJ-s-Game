@@ -4664,6 +4664,7 @@ function drawGlacierCave(x, R) {
 // Both world maps get a gently pixel-art look: shrink the finished picture into chunky blocks, then blow it back up without smoothing
 function pixelateMap(c, block = SETTINGS.mapPixelSize || 5) {
   if (!c || c.dataset.pix || !c.dataset.drawn) return; c.dataset.pix = "1";
+  if (block <= 1) { if (c._labels) c._labels(c.getContext("2d")); return; }   // (1 = the normal smooth map)
   const w = Math.round(c.width / block), h = Math.round(c.height / block), t = document.createElement("canvas"); t.width = w; t.height = h;
   const k = t.getContext("2d"); k.imageSmoothingEnabled = true; k.imageSmoothingQuality = "high"; k.drawImage(c, 0, 0, w, h);
   const x = c.getContext("2d"); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = false; x.clearRect(0, 0, c.width, c.height); x.drawImage(t, 0, 0, c.width, c.height); x.restore();

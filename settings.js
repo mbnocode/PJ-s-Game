@@ -457,7 +457,7 @@ const SETTINGS = {
   },
 
   // Team skin upgrades: when this skin is EQUIPPED on teamSkinCount (7) different towers, you get this for the whole level. (minTowers is no longer used.)
-  mapPixelSize: 5,   // how chunky the world maps' pixels are (bigger = more pixelated, 1 = smooth)
+  mapPixelSize: 1,   // how chunky the world maps' pixels are (bigger = more pixelated, 1 = smooth)
   owlPushMax: 10,   // the most squares Owl wind can push one robot back in its whole life (so robots can't get stuck forever)
   world2BossHealth: 4,   // every boss and mini-boss in World 2 (underwater) has this many times its normal health
   teamSkinCount: 7,   // a team power is on (for the whole level) when this many DIFFERENT towers have that skin equipped
