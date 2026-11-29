@@ -7901,8 +7901,9 @@ function spawn(q) {
   const A = SETTINGS.auras[aura];
   const lt = SETTINGS.levels[G.level].lateToughness, late = lt ? 1 + Math.max(0, Math.min(G.wave, lt.untilWave || 999) - lt.fromWave) * lt.perWave : 1;   // some levels' robots get tougher in the late waves
   const w2Boss = (base.isBoss || q.type === "boss") && SETTINGS.levels[G.level].world === 2 ? (SETTINGS.world2BossHealth ?? 2) : 1;   // the underwater world's bosses and mini-bosses are extra tough
-  const hp = base.fixedHealth ? (q.hp || base.health) * d.robotHealth * w2Boss   // a set amount of health (only the difficulty changes it)
+  let hp = base.fixedHealth ? (q.hp || base.health) * d.robotHealth * w2Boss   // a set amount of health (only the difficulty changes it)
     : (q.hp || base.health) * w2Boss * (SETTINGS.robotHealthBoost || 1) * d.robotHealth * (SETTINGS.levels[G.level].robotHealth || 1) * late * (A ? A.health : 1);
+  if (base.maxHealth && hp > base.maxHealth) hp = base.maxHealth;   // some robots (like the normal Boss) never get more health than this, however tough the level is
   G.robots.push({
     type: q.type, aura, hp, maxHp: hp, speed: base.speed * d.robotSpeed * (q.fast || 1), d: q.d || 0, fast: q.fast || undefined,
     flying: !!base.flying,

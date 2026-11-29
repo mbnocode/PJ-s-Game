@@ -262,7 +262,7 @@ const SETTINGS = {
     // Sky Drone flies straight to the treehouse instead of following the road. Only Owls, Dragons, the Pegasus and the
     // Wizard's Elemental Sphere can hit it. baseHit = how hard it hits your Base.
     drone:    { name: "Sky Drone", health: 45, speed: 2.8, leaves: 10, points: 30, flying: true, baseHit: 8 },
-    boss:    { name: "Boss",    health: 900, speed: 0.9, leaves: 120, points: 400 },
+    boss:    { name: "Boss",    health: 900, speed: 0.9, leaves: 120, points: 400, maxHealth: 100000 },   // maxHealth: the most health a Boss can ever have, on any level or difficulty
     // Lava-level robots (The Basalt Delta, The Magma Fields and Inside the Volcano).
     // Magma Crawler: towers next to its burning trail can't attack for trailStopsTowers seconds.
     crawler:  { name: "Magma Crawler", health: 110, speed: 2.0, leaves: 12, points: 35, trailStopsTowers: 1 },
