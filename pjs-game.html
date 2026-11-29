@@ -2947,6 +2947,18 @@ for (const [k, draw] of [
     line(P, [[10, 20], [6, 22], [5, 19]], "#a8e8cc"); rect(3, 13, 7, 18, "#c8f4ff"); rect(4, 15, 6, 18, "#ff6ad8"); P(4, 15, "#ffd0f0"); rect(4, 12, 6, 12, "#8a5a2a");   // holding a glowing potion
     for (const [i, j] of [[27, 13], [28, 18], [26, 8]]) P(i, j, "#c8f4ff");   // bubbles
   });
+  SPR.bonemouse = pixSprite(32, 32, ({ P, rect, disc }) => {   // the Bone Vault's keeper: a tiny skeleton mouse with round ears, holding a candle, sitting on a treasure chest
+    rect(4, 20, 27, 30, "#6a4020"); rect(4, 20, 27, 21, "#a8743e"); rect(4, 24, 27, 24, "#ffd34d"); rect(14, 23, 17, 26, "#ffd34d"); P(15, 24, "#3a2a08");   // treasure chest
+    for (let i = 5; i <= 26; i += 3) P(i, 19, "#ffd34d");   // gold coins spilling over the top
+    disc(10, 6, 3.2, "#ece6d2"); disc(10, 6, 1.6, "#c8a8a0"); disc(20, 5, 3.2, "#ece6d2"); disc(20, 5, 1.6, "#c8a8a0");   // round bony ears
+    ell(P, 15, 11, 6, 5, (nx, ny) => ny < -0.4 ? "#fffbe8" : nx > 0.4 ? Bd : B);   // little skull head
+    disc(12.5, 10.5, 1.4, "#16191d"); disc(17.5, 10.5, 1.4, "#16191d"); P(12, 10, "#ffd34d"); P(17, 10, "#ffd34d");   // eye sockets with tiny gold glints
+    rect(19, 12, 22, 13, "#ece6d2"); P(22, 12, "#16191d"); for (const j of [11, 13]) { P(23, j, "#c8c0b0"); P(24, j - 1 + (j - 11), "#c8c0b0"); }   // pointy snout with whiskers
+    rect(12, 16, 18, 19, "#ece6d2"); for (const j of [16, 18]) rect(12, j, 18, j, "#b8ae94");   // tiny rib cage
+    line(P, [[11, 18], [5, 17], [2, 14], [3, 10]], "#ece6d2");   // a long bony tail
+    rect(21, 9, 22, 17, "#f4f0e4"); P(21, 7, "#ffd34d"); P(21, 8, "#ff8a2a"); P(22, 8, "#ffd34d"); line(P, [[18, 17], [21, 16]], "#ece6d2");   // holding a lit candle
+  });
+  SPR.compass = pixSprite(16, 16, ({ P, rect, disc }) => { disc(7.5, 8, 6.5, "#8a5a1a"); disc(7.5, 8, 5.5, "#ffd34d"); disc(7.5, 8, 4.5, "#f4f0e4"); line(P, [[7.5, 8], [10, 4]], "#c8322a"); line(P, [[7.5, 8], [5, 12]], "#3a3e44"); P(7, 8, "#16191d"); rect(6, 0, 9, 1, "#ffd34d"); P(11, 11, "#7affb0"); P(12, 12, "#7affb0"); });   // a cursed golden compass
   SPR.doubloon = pixSprite(16, 16, ({ P, disc }) => { disc(7.5, 7.5, 6.5, "#c9a23a"); disc(7.5, 7.5, 5.5, "#ffd34d"); disc(7.5, 7.5, 3, "#e0b030"); P(6, 6, "#3a2a08"); P(9, 6, "#3a2a08"); P(7, 9, "#3a2a08"); P(8, 9, "#3a2a08"); P(4, 3, "#fff1a8"); P(5, 2, "#fff1a8"); P(12, 11, "#7affb0"); P(13, 12, "#7affb0"); });   // a cursed coin with a little skull and a green glow
   SPR.grog = pixSprite(16, 16, ({ P, rect }) => { rect(4, 5, 11, 15, "#3a6a2a"); rect(4, 5, 5, 15, "#5a9a3a"); rect(6, 1, 9, 4, "#3a6a2a"); rect(6, 0, 9, 1, "#8a5a2a"); rect(5, 9, 10, 12, "#f0e0b0"); P(7, 10, "#16191d"); P(8, 11, "#16191d"); P(10, 7, "#a8e88a"); });   // a green bottle with a label
   SPR.spyglass = pixSprite(16, 16, ({ P }) => { for (let k = 0; k < 13; k++) { const x0 = 1 + k, y0 = 12 - k * 0.7, w = k < 4 ? 1 : k < 9 ? 1.5 : 2; for (let q = -w; q <= w; q++) P(x0, y0 + q, k % 4 === 0 ? "#ffd34d" : "#8a5a2a"); } P(14, 3, "#8fd3ff"); P(14, 4, "#c8ecff"); });   // a brass-and-wood spyglass
@@ -6382,7 +6394,7 @@ function startGame(L, d, tutorial, online, resuming) {
     wave: 0, waveActive: false, waveClock: 0, queue: [],
     health: SETTINGS.baseHealth + perkValue("baseHealth") + crabItem("shellarmor", SETTINGS.shellArmorHealth) + crabItem("bonearmor", SETTINGS.boneArmorHealth || 10), maxHealth: SETTINGS.baseHealth + perkValue("baseHealth") + crabItem("shellarmor", SETTINGS.shellArmorHealth) + crabItem("bonearmor", SETTINGS.boneArmorHealth || 10),
     leaves: resuming ? 0 : diff.startLeaves + perkValue("startLeaves") + takeLeafBoost() + takeShopBoosts() + crabItem("plenty", SETTINGS.plentyLeaves || 100),   /* (the Sea Witch's Potion of Plenty) */ killPoints: 0,
-    damageBonus: perkValue("damage"), cheaper: perkValue("cheaper"),
+    damageBonus: perkValue("damage") + crabItem("compass", SETTINGS.compassDamage || 0.1), cheaper: perkValue("cheaper"),   /* (the Bone Vault's Cursed Compass) */
     towers: [], robots: [], shots: [], fx: [], particles: [], tongues: [],
     paused: false, speed: 1, pick: null, sel: null, hover: null, over: false,
     shake: 0, time: 0, seenHider: false, seenBoss: false, factoryCount: 0, flashTiles: [],
@@ -7105,6 +7117,7 @@ const ACHIEVEMENTS = [
   { id: "fixitfail", name: "Fix-It Fail", about: "Destroy a Repair Bot before it heals anything.", pic: "repair" },
   { id: "secretshopper", name: "Secret Shopper", about: "Find the shopkeeper under the sand.", pic: "hermitcrab" },
   { id: "bonemerchant", name: "Bone Deal", about: "Find the shopkeeper hiding inside the giant skull.", pic: "skelmerchant" },
+  { id: "bonevault", name: "Shop-ception", about: "Find the secret shop hidden inside a secret shop.", pic: "bonemouse" },
   { id: "ghostlocker", name: "Davy Jones' Visitor", about: "Find the ghost who guards the ship's treasure.", pic: "ghostpirate" },
   { id: "seawitch", name: "Witch Way?", about: "Find the cave of the Sea Witch.", pic: "seawitch" },
   { id: "sunkenkingdom", name: "Under the Sea", about: "Travel to the Sunken Kingdom (beat the Eye of the Storm on Normal or harder).", pic: "kraken" },
@@ -8293,7 +8306,7 @@ function endWave() {
     floatText(px, py, "+" + got, "#ffd34d");
     for (let i = 0; i < 2; i++) G.particles.push({ kind: "leaf", x: px + (Math.random() - 0.5) * 10, y: py + 8, t: 0, life: 0.6 + Math.random() * 0.2, sx: px, sy: py });
   });
-  let heal = G.diff.baseHealsPerWave;
+  let heal = G.diff.baseHealsPerWave + crabItem("bonewall", SETTINGS.boneWallHeal || 2);   // (the Bone Vault's Bone Wall)
   G.towers.forEach((t) => { if (t.kind === "healer") heal += towerStats(t).healPerWave; });
   if (heal > 0 && G.health < G.maxHealth) {
     G.health = Math.min(G.maxHealth, G.health + heal); redrawGround();
@@ -8365,7 +8378,9 @@ function hurt(r, amt, vision, isBurn, kind) {
   if (r.type === "hider" && r.hideT <= 0 && !isBurn) r.hideT = SETTINGS.robots.hider.hideSeconds;
 }
 // Serpent's Shop items like the Golden Acorn Doubler make each acorn drop count more
-function acornTimes(s) { let n = 1; for (const [key, it] of Object.entries(SETTINGS.serpentShop || {})) if (it.acornTimes && s && s.materials && s.materials[key]) n = Math.max(n, it.acornTimes); return n; }
+function acornTimes(s) { let n = 1; for (const [key, it] of Object.entries(SETTINGS.serpentShop || {})) if (it.acornTimes && s && s.materials && s.materials[key]) n = Math.max(n, it.acornTimes);
+  if (s && s.materials && s.materials.hoard) n *= SETTINGS.hoardAcornTimes || 1.5;   // (the Bone Vault's Pirate King's Hoard)
+  return n; }
 function noteSpent(n) { G.spentLeaves = (G.spentLeaves || 0) + n; if (G.spentLeaves >= 10000) earnAch("bigspender"); }   // (Big Spender)
 // Owl wind pushes a robot back, but only so far in its whole life (SETTINGS.owlPushMax squares), so a robot can't get stuck forever in front of lots of Owls
 function owlPush(o, amt) { const room = Math.max(0, (SETTINGS.owlPushMax ?? 10) * T - (o.pushed || 0)), a = Math.min(amt, room); if (a <= 0) return; o.pushed = (o.pushed || 0) + a; o.knock = (o.knock || 0) + a; }
@@ -9180,6 +9195,8 @@ const W2_SHOPS = {
     say: "“Heh heh heh… Rattle rattle! You found my hideout inside the skull! I trade old pirate loot for Golden Acorns. No refunds… I've got no pockets.”", soon: "Coming soon. The skeleton is still digging up loot…", bg: ["#3a3530", "#1e1a16"], border: "#ece6d2" },
   ghost: { title: "The Ghost Pirate's Locker", items: () => SETTINGS.ghostLockerShop, cfg: () => SETTINGS.ghostLocker, back: "Back to the deck", ach: "ghostlocker", sprite: "ghostpirate",
     say: "“Woooo! Arr! Ye spun me wheel and found me locker! I've been guardin' this treasure for three hundred years. It's yours… for some Golden Acorns.”", soon: "Coming soon. The ghost is still searching the deep…", bg: ["#1e3a34", "#0e1e1a"], border: "#7ae8c0" },
+  vault: { title: "The Bone Vault", items: () => SETTINGS.boneVaultShop, cfg: () => SETTINGS.boneVault, back: "Back to the Skeleton Merchant", ach: "bonevault", sprite: "bonemouse",
+    say: "“Squeak! Nobody's found the vault in a hundred years! The old bones out there sell junk. THIS is the real treasure. It's not cheap, though…”", soon: "Coming soon. The mouse is still counting the treasure…", bg: ["#2a1e10", "#0e0a06"], border: "#ffd34d" },
   witch: { title: "The Sea Witch", items: () => SETTINGS.seaWitchShop, cfg: () => SETTINGS.seaWitch, back: "Back to the map", ach: "seawitch", sprite: "seawitch",
     say: "“Ooh, a visitor! Hardly anyone finds my little cave. I brew potions from kelp, pearls and moonlight. Care to trade some Golden Acorns?”", soon: "Coming soon. The witch's next potion is still bubbling…", bg: ["#3a2456", "#160e2a"], border: "#b48cf0" },
 };
@@ -9189,8 +9206,21 @@ for (const [id, sh] of Object.entries(W2_SHOPS)) {   // build each shop's popup 
   d.innerHTML = `<div class="cs-box" style="background:linear-gradient(180deg, ${sh.bg[0]}, ${sh.bg[1]});border-color:${sh.border}"><h2>${sh.title}</h2><canvas class="w2-portrait" id="w2p-${id}" width="128" height="128" style="width:128px;height:128px;image-rendering:pixelated"></canvas>
     <p class="muted" id="w2say-${id}"></p><div class="acorns"><span id="w2ac-${id}">0</span> Golden Acorns</div><div class="perks" id="w2items-${id}"></div><button class="go" id="w2back-${id}">${sh.back}</button></div>`;
   document.body.appendChild(d);
-  d.querySelector(`#w2back-${id}`).onclick = () => { d.hidden = true; w2ShopState.open = null; if (G && !G.over && id !== "witch") G.paused = w2ShopState.wasPaused; if (id === "witch") renderWorldMap && renderWorldMap(); };
+  d.querySelector(`#w2back-${id}`).onclick = () => { d.hidden = true;
+    if (id === "vault") { w2ShopState.open = "skeleton"; renderW2Shop("skeleton"); $("w2shop-skeleton").hidden = false; return; }   // (back out of the vault into the Skeleton Merchant's shop)
+    w2ShopState.open = null; if (G && !G.over && id !== "witch") G.paused = w2ShopState.wasPaused; if (id === "witch") renderWorldMap && renderWorldMap(); };
 }
+// The Bone Vault: a secret shop INSIDE the Skeleton Merchant's shop. Poke the gold button on his coat 3 times and his ribcage swings open.
+let vaultPokes = 0;
+$("w2p-skeleton").onclick = (e) => {
+  const c = e.currentTarget, rc = c.getBoundingClientRect(), px = (e.clientX - rc.left) / rc.width * 128, py = (e.clientY - rc.top) / rc.height * 128;
+  if (Math.abs(px - 66) > 10 || py < 84 || py > 112) return;   // (only his gold coat buttons)
+  Sound.play("place"); vaultPokes++; const say = $("w2say-skeleton");
+  if (vaultPokes === 1) { say.textContent = "“Hey! That button tickles!”"; return; }
+  if (vaultPokes === 2) { say.textContent = "“Stop poking my button! It's… just a button! Nothing behind it!”"; return; }
+  vaultPokes = 0; say.textContent = "“Oh, fine… you found my secret. Mind the mouse.”";
+  setTimeout(() => { $("w2shop-skeleton").hidden = true; earnAch("bonevault"); foundShop("bonevault"); w2ShopState.open = "vault"; renderW2Shop("vault"); $("w2shop-vault").hidden = false; }, 700);
+};
 function renderW2Shop(id) {
   const sh = W2_SHOPS[id], s = slot(); $("w2ac-" + id).textContent = (s && s.acorns) || 0; $("w2say-" + id).textContent = sh.say;
   renderShopShelves($("w2items-" + id), sh.items(), (sh.cfg() || {}).shelves || 3, s, "w2" + id, sh.soon, () => renderW2Shop(id));

@@ -528,6 +528,16 @@ const SETTINGS = {
   },
   boneArmorHealth: 10,       // extra max health from Bone Armor
   grogLeaves: 200,           // Maple Leaves from a Bottle of Grog
+  // The Bone Vault: a secret shop INSIDE the Skeleton Merchant's shop. Poke the gold buttons on his coat 3 times.
+  boneVault: { shelves: 3 },
+  boneVaultShop: {
+    compass: { name: "Cursed Compass", cost: 4000, unlock: true, shelf: 1, picture: "compass", about: "It always points to the robots' weak spots: all your towers do 10% more damage on EVERY level, forever." },
+    bonewall: { name: "Bone Wall", cost: 3500, unlock: true, shelf: 2, picture: "bones", about: "A wall of old bones around your treehouse: it heals 2 health after every wave, on every level, forever." },
+    hoard: { name: "Pirate King's Hoard", cost: 5000, unlock: true, shelf: 3, picture: "goldpile", about: "The greatest treasure in the sea: you get 50% more Golden Acorns from everything, forever." },
+  },
+  compassDamage: 0.1,        // extra tower damage from the Cursed Compass
+  boneWallHeal: 2,           // treehouse health healed after every wave by the Bone Wall
+  hoardAcornTimes: 1.5,      // Golden Acorns multiplier from the Pirate King's Hoard
   // The Ghost Pirate's Locker: on The Ghost Ship, between waves, the ship's wheel sometimes spins by itself. Tap it!
   ghostLocker: { level: "ghostship", chance: 0.5, shelves: 3 },
   ghostLockerShop: {
