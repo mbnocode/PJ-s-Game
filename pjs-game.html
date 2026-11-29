@@ -6266,7 +6266,7 @@ function startGame(L, d, tutorial, online, resuming) {
     level: L, diffKey: d, diff, map: buildMap(L), tutorial, tutStep: 0,
     wave: 0, waveActive: false, waveClock: 0, queue: [],
     health: SETTINGS.baseHealth + perkValue("baseHealth") + crabItem("shellarmor", SETTINGS.shellArmorHealth) + crabItem("bonearmor", SETTINGS.boneArmorHealth || 10), maxHealth: SETTINGS.baseHealth + perkValue("baseHealth") + crabItem("shellarmor", SETTINGS.shellArmorHealth) + crabItem("bonearmor", SETTINGS.boneArmorHealth || 10),
-    leaves: resuming ? 0 : diff.startLeaves + perkValue("startLeaves") + takeLeafBoost() + takeShopBoosts(), killPoints: 0,
+    leaves: resuming ? 0 : diff.startLeaves + perkValue("startLeaves") + takeLeafBoost() + takeShopBoosts() + crabItem("plenty", SETTINGS.plentyLeaves || 100),   /* (the Sea Witch's Potion of Plenty) */ killPoints: 0,
     damageBonus: perkValue("damage"), cheaper: perkValue("cheaper"),
     towers: [], robots: [], shots: [], fx: [], particles: [], tongues: [],
     paused: false, speed: 1, pick: null, sel: null, hover: null, over: false,
@@ -8993,10 +8993,9 @@ function moonPortrait(now) {
 document.body.appendChild($("moonshop"));   // (on top of everything)
 $("b-moon-back").onclick = () => { $("moonshop").hidden = true; if (G && !G.over) { G.paused = moonWasPaused; G.moonAwake = false; } };
 // ---- World 2 secret shops: the Skeleton Merchant (in the skull rock), the Ghost Pirate's Locker (behind the ship's wheel) and the Sea Witch (in a cave on the world map) ----
-function takeShopBoosts() {   // Bottles of Grog and Potions of Plenty get used up by themselves at the start of a game
+function takeShopBoosts() {   // Bottles of Grog get used up by themselves at the start of a game
   const s = slot(); if (!s || !s.materials) return 0; let n = 0; const said = [];
   if (s.materials.grog > 0) { s.materials.grog -= 1; if (!s.materials.grog) delete s.materials.grog; n += SETTINGS.grogLeaves || 200; said.push("Grog"); }
-  if (s.materials.plenty > 0) { s.materials.plenty -= 1; if (!s.materials.plenty) delete s.materials.plenty; n += SETTINGS.plentyLeaves || 300; said.push("Potion of Plenty"); }
   if (n) { saveSlots(slots); setTimeout(() => popToast("leaf", said.join(" + ") + "!", `+${n} Maple Leaves this game`), 900); }
   return n;
 }

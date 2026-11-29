@@ -528,11 +528,11 @@ const SETTINGS = {
   seaWitchShop: {
     deeppotion: { name: "Potion of the Deep", cost: 1800, unlock: true, shelf: 1, picture: "potion_deep", about: "All your towers do 15% more damage on underwater levels, forever." },
     siren: { name: "Siren's Song", cost: 2200, unlock: true, shelf: 2, picture: "sirenshell", about: "A sleepy magic song: robots move 10% slower on underwater levels, forever." },
-    plenty: { name: "Potion of Plenty", cost: 80, shelf: 3, picture: "potion_plenty", maxHeld: 5, about: "Your next game starts with 300 extra Maple Leaves (used up by itself when a game starts). Carry up to 5." },
+    plenty: { name: "Potion of Plenty", cost: 1600, unlock: true, shelf: 3, picture: "potion_plenty", about: "A potion that never runs out: start every level with 100 extra Maple Leaves, forever." },
   },
   deepPotionTimes: 1.15,     // tower damage on underwater levels with the Potion of the Deep
   sirenSlow: 0.9,            // robot speed on underwater levels with the Siren's Song
-  plentyLeaves: 300,         // Maple Leaves from a Potion of Plenty
+  plentyLeaves: 100,         // extra Maple Leaves at the start of every level with the Potion of Plenty
   // The Defector Robot: a robot who switched to nature's side. On the Enemies page, one robot card (this one) has a loose screw: tap it!
   defector: { card: "clanker", shelves: 3 },
   defectorShop: {
