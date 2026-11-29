@@ -662,6 +662,8 @@ button.link { background: none; border: none; box-shadow: none; color: var(--mut
 .foe .screw { position: absolute; top: 7px; right: 7px; width: 13px; height: 13px; padding: 0; border-radius: 50%; border: 1px solid #16191d; box-shadow: none;
   background: radial-gradient(circle at 35% 35%, #d8dde4, #8b929c 60%, #5a6068); animation: screwwiggle 5s infinite; cursor: pointer; transform: rotate(20deg); }
 .foe .screw::after { content: ""; position: absolute; left: 2px; right: 2px; top: 5px; height: 2px; background: #3a3f46; }
+.foe #b-screw { width: 20px; height: 20px; top: 4px; right: 4px; }   /* the loose screw on the Clanker's card is a bit bigger (50%) */
+.foe #b-screw::after { left: 3px; right: 3px; top: 8px; height: 3px; }
 .foe .screw:hover { filter: brightness(1.15); }
 .foe .screw.fixed { animation: none; cursor: default; pointer-events: none; }   /* the screws that are tight: they don't wiggle */
 .foe .screw.left { right: auto; left: 7px; }
