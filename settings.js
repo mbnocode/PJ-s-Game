@@ -333,7 +333,7 @@ const SETTINGS = {
     torpedo:   { name: "Torpedo Bot", health: 80, speed: 2.6, leaves: 9, points: 30, dashEvery: 3, dashSeconds: 0.6, dashSpeed: 3 },
     // Puffer Bot (Coral Reef miniboss): every time it loses puffEveryPart of its health, it puffs up for puffSeconds: it takes puffDamageTimes
     // damage and shoots spikes that stop towers within spikeRadius squares from attacking for spikeStun seconds.
-    pufferbot: { name: "Puffer Bot", health: 2800, speed: 1.0, leaves: 160, points: 650, baseHit: 50, isBoss: true,
+    pufferbot: { name: "Puffer Bot", health: 2100, speed: 1.0, leaves: 160, points: 650, baseHit: 50, isBoss: true,
                  puffEveryPart: 0.15, puffSeconds: 3, puffDamageTimes: 0.5, spikeRadius: 2, spikeStun: 1.2 },
     // Sea Turtle Fortress (Kelp Forest miniboss): slow and huge. Every troopEvery seconds troopCount Clankers pop out of the factory on its shell.
     // Every time it loses shellEveryPart of its health, it hides in its shell for shellSeconds (it stops, and nothing can hurt it).
