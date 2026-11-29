@@ -6979,8 +6979,8 @@ function renderEnemies() {
       : k === "jellybot" ? `Special: floats over everything (only towers that hit flying robots can reach it), and every ${r.zapEvery} seconds it zaps a tower near it, stunning it for ${r.zapSeconds} seconds. Shows up in the Sunken Kingdom.`
       : k === "megalodon" ? `Special: the final boss of The Midnight Trench (wave 37) and a mini-boss in The Abyss, with ${r.health.toLocaleString()} health. Every ${r.dashEvery} seconds it charges forward, and every ${r.troopEvery} seconds it fires ${r.troopCount} Torpedo Bots out of its mouth!`
       : k === "scout" ? "Special: the fastest robot." : k === "tank" ? "Special: the toughest regular robot." : "";
-    if (ABYSS_SECRETS.has(k) && !abyssBeaten(s)) {   // the creatures of The Abyss stay a mystery until you beat The Abyss
-      d.className = "foe locked"; d.innerHTML = `<div class="top"><span class="pic"></span><div><div class="k">???</div><div class="s">Something lurks in the dark… Beat <b>The Abyss</b> (the last level of World 2) to find out what it is!</div></div></div>`;
+    if (ABYSS_SECRETS.has(k) && !abyssBeaten(s) && !(s.defeated[k] > 0)) {   // each creature of The Abyss stays a mystery until you defeat one (or beat The Abyss)
+      d.className = "foe locked"; d.innerHTML = `<div class="top"><span class="pic"></span><div><div class="k">???</div><div class="s">Something lurks in the dark… Defeat one in <b>The Abyss</b> levels to find out what it is!</div></div></div>`;
       const c = document.createElement("canvas"); c.width = 64; c.height = 64; c.className = "spr"; c.style.cssText = "width:64px;height:64px"; const x = c.getContext("2d");
       x.fillStyle = "#0c0a16"; x.fillRect(0, 0, 64, 64); x.strokeStyle = "#3a2a5a"; x.lineWidth = 3; x.strokeRect(1.5, 1.5, 61, 61);
       x.fillStyle = "#6a5a98"; x.font = "bold 34px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("?", 32, 34);
