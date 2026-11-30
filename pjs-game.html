@@ -9291,9 +9291,24 @@ $("w2p-skeleton").onclick = (e) => {
   Sound.play("place"); vaultPokes++; const say = $("w2say-skeleton");
   if (vaultPokes === 1) { say.textContent = "“Hey! That button tickles!”"; return; }
   if (vaultPokes === 2) { say.textContent = "“Stop poking my button! It's… just a button! Nothing behind it!”"; return; }
-  vaultPokes = 0; say.textContent = "“Oh, fine… you found my secret. Mind the mouse.”";
-  setTimeout(() => { $("w2shop-skeleton").hidden = true; earnAch("bonevault"); foundShop("bonevault"); w2ShopState.open = "vault"; renderW2Shop("vault"); $("w2shop-vault").hidden = false; }, 700);
+  vaultPokes = 0; say.textContent = "“Oh, fine… you found my secret. Mind the mouse.”"; w2ShopState.reveal = performance.now() / 1000;   // he swings his coat open…
+  setTimeout(() => { w2ShopState.reveal = null; $("w2shop-skeleton").hidden = true; earnAch("bonevault"); foundShop("bonevault"); w2ShopState.open = "vault"; renderW2Shop("vault"); $("w2shop-vault").hidden = false; }, 2300);
 };
+// The Skeleton Merchant swings his coat open like two doors, and the Bone Vault's mouse pops out and waves
+function drawCoatReveal(c, e, bob) {
+  const S = 128 / 48, top = 31 * S + bob, bot = 46 * S + bob, hl = 13 * S, hr = 32 * S, mid = 22 * S, open = Math.min(1, Math.max(0, e / 0.55)), ease = 1 - (1 - open) ** 3;
+  c.fillStyle = "#140c06"; c.fillRect(hl, top, hr - hl, bot - top);   // the dark space inside his coat
+  c.fillStyle = "#3a2a14"; for (let j = 0; j < 4; j++) c.fillRect(hl + 3, top + 6 + j * 9, hr - hl - 6, 2);   // the back of his ribs
+  const rise = Math.min(1, Math.max(0, (e - 0.45) / 0.5)), my = bot + 14 - (1 - (1 - rise) ** 2) * 26, wave = e > 1 ? Math.sin(e * 10) * 0.25 : 0;   // the mouse pops up…
+  if (rise > 0) { c.save(); c.beginPath(); c.rect(hl, top - 4, hr - hl, bot - top + 4); c.clip(); c.translate(mid, my); c.rotate(wave); c.drawImage(SPR.bonemouse, -20, -30, 40, 40); c.restore(); }
+  for (const side of [-1, 1]) {   // the two halves of his purple coat swing outward on their hinges
+    const hinge = side < 0 ? hl : hr, w = (mid - hl) * (1 - ease * 0.85), x0 = side < 0 ? hinge : hinge - w, skew = ease * 6;
+    c.fillStyle = side < 0 ? "#7a4498" : "#3e1e52"; c.beginPath(); c.moveTo(hinge, top); c.lineTo(hinge + side * -1 * 0 + (side < 0 ? w : -w), top - skew); c.lineTo(hinge + (side < 0 ? w : -w), bot + skew); c.lineTo(hinge, bot); c.closePath(); c.fill();
+    c.fillStyle = "#ffd34d"; c.fillRect(side < 0 ? hinge : hinge - 3, top, 3, bot - top);   // gold trim at the hinge
+    if (side < 0 && w > 6) { c.fillStyle = "#ffd34d"; for (const j of [35, 40]) { const yy = j * S + bob; c.beginPath(); c.arc(hinge + w - 6, yy - skew * 0.3, 3 * (w / (mid - hl)) + 1, 0, Math.PI * 2); c.fill(); } }   // its gold buttons, swinging away
+  }
+  if (e > 0.9 && e < 2.2) { c.fillStyle = "#fff1a8"; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + e * 3, rr = 26 + (e - 0.9) * 22; c.fillRect(mid + Math.cos(a) * rr, my - 10 + Math.sin(a) * rr * 0.6, 3, 3); } }   // sparkles
+}
 function renderW2Shop(id) {
   const sh = W2_SHOPS[id], s = slot(); $("w2ac-" + id).textContent = (s && s.acorns) || 0; $("w2say-" + id).textContent = sh.say;
   renderShopShelves($("w2items-" + id), sh.items(), (sh.cfg() || {}).shelves || 3, s, "w2" + id, sh.soon, () => renderW2Shop(id));
@@ -9310,7 +9325,8 @@ function w2Portrait(now) {
   const glow = c.createRadialGradient(64, 70, 10, 64, 70, 64); glow.addColorStop(0, W2_SHOPS[id].border + "55"); glow.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = glow; c.fillRect(0, 0, 128, 128);
   const bob = id === "ghost" || id === "witch" ? Math.sin(t * 2) * 3 : Math.round(Math.abs(Math.sin(t * 3)) * -2);
   c.drawImage(SPR[W2_SHOPS[id].sprite], 0, bob, 128, 128);
-  if (id === "skeleton") { const k = (t % 3.2) / 0.6; if (k < 1) { const a = Math.sin(k * Math.PI), bx = 46.7, by = 93.3 + bob; c.fillStyle = `rgba(255,248,200,${a})`;   // every few seconds his top coat button twinkles…
+  if (id === "skeleton" && w2ShopState.reveal) drawCoatReveal(c, t - w2ShopState.reveal, bob);
+  else if (id === "skeleton") { const k = (t % 3.2) / 0.6; if (k < 1) { const a = Math.sin(k * Math.PI), bx = 46.7, by = 93.3 + bob; c.fillStyle = `rgba(255,248,200,${a})`;   // every few seconds his top coat button twinkles…
     c.fillRect(bx - 0.5 - 5 * a, by - 1, 10 * a + 1, 2); c.fillRect(bx - 1, by - 0.5 - 5 * a, 2, 10 * a + 1); c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(bx - 1.5, by - 1.5, 3, 3); } }
   if (id === "witch") for (let k = 0; k < 5; k++) { const yy = 120 - ((t * 30 + k * 26) % 120); c.fillStyle = "rgba(200,240,255,0.7)"; c.fillRect(20 + k * 21 + Math.sin(t * 3 + k) * 3, yy, 3, 3); }   // bubbles
   w2ShopState.anim = requestAnimationFrame(w2Portrait);
