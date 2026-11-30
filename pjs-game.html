@@ -6551,7 +6551,7 @@ function tutorialEvent(ev, kind) {
 function perkLevel(key) { const s = slot(); return (s && s.perks && s.perks[key]) || 0; }
 function perkValue(key) { return perkLevel(key) * ((SETTINGS.permanentUpgrades || {})[key] || {}).per || 0; }
 function wizardDiscount() { let d = 0; if (G) for (const t of G.towers) if (t.kind === "wizard") d += towerStatsBase(t).discount || 0; return d; }
-function towerCost(k) { return Math.round(SETTINGS.towers[k].cost * (1 - Math.min(0.5, (G && G.cheaper || 0) + wizardDiscount()))); }
+function towerCost(k) { return Math.round(SETTINGS.towers[k].cost * (1 - Math.min(0.5, (G && G.cheaper || 0) + wizardDiscount())) * (1 - crabItem("doubloon", SETTINGS.doubloonCheaper || 0.25))); }   // (the Cursed Doubloon: towers cost 25% less)
 function crabItem(key, value) { const s = slot(); return s && s.materials && s.materials[key] ? value : 0; }   // a Hermit Crab item you own: its value (or 0)
 function hasBlueprint() { const s = slot(); return !!(s && s.materials && s.materials.blueprint); }   // the Defector's Factory Blueprint
 function towerUnlocked(k) {
@@ -9310,6 +9310,8 @@ function w2Portrait(now) {
   const glow = c.createRadialGradient(64, 70, 10, 64, 70, 64); glow.addColorStop(0, W2_SHOPS[id].border + "55"); glow.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = glow; c.fillRect(0, 0, 128, 128);
   const bob = id === "ghost" || id === "witch" ? Math.sin(t * 2) * 3 : Math.round(Math.abs(Math.sin(t * 3)) * -2);
   c.drawImage(SPR[W2_SHOPS[id].sprite], 0, bob, 128, 128);
+  if (id === "skeleton") { const k = (t % 3.2) / 0.6; if (k < 1) { const a = Math.sin(k * Math.PI), bx = 46.7, by = 93.3 + bob; c.fillStyle = `rgba(255,248,200,${a})`;   // every few seconds his top coat button twinkles…
+    c.fillRect(bx - 0.5 - 5 * a, by - 1, 10 * a + 1, 2); c.fillRect(bx - 1, by - 0.5 - 5 * a, 2, 10 * a + 1); c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(bx - 1.5, by - 1.5, 3, 3); } }
   if (id === "witch") for (let k = 0; k < 5; k++) { const yy = 120 - ((t * 30 + k * 26) % 120); c.fillStyle = "rgba(200,240,255,0.7)"; c.fillRect(20 + k * 21 + Math.sin(t * 3 + k) * 3, yy, 3, 3); }   // bubbles
   w2ShopState.anim = requestAnimationFrame(w2Portrait);
 }
