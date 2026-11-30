@@ -349,6 +349,18 @@ button.link { background: none; border: none; box-shadow: none; color: var(--mut
 .perk .needs { display: block; font-size: 13px; color: #ffd36b; margin: 4px 0; }
 /* the world map on the levels page */
 #levels-buttons { margin-top: -8px; }
+#s-levels #b-droprates { --btn: #e0b04a; --btn-dark: #8a6420; --btn-ink: #2a1a04; color: var(--btn-ink); background: var(--btn); border-color: var(--btn-dark); box-shadow: 0 3px 0 var(--btn-dark); }
+#droprates-pop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 60; display: flex; align-items: center; justify-content: center; }
+#droprates-pop[hidden] { display: none; }
+#droprates-pop .box { background: #1d2a1f; border: 3px solid #e0b04a; border-radius: 14px; padding: 16px 20px; max-width: 640px; width: 92vw; max-height: 86vh; overflow: auto; color: #f1ead2; }
+#droprates-pop h2 { margin: 0 0 4px; color: #ffd36a; }
+#droprates-pop h3 { margin: 12px 0 4px; color: #9fe0b0; font-size: 16px; }
+#droprates-pop .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+#droprates-pop .row2 { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed rgba(255,255,255,0.12); font-size: 14px; }
+#droprates-pop .row2 b { color: #ffd36a; }
+#droprates-pop .row2.lock span { opacity: 0.6; }
+#droprates-pop .note { font-size: 13px; color: #c9c2a8; margin: 6px 0 0; }
+#droprates-pop .close { margin-top: 12px; }
 .worldmap { position: relative; flex-shrink: 0; width: min(100%, calc((100vh - 210px) * 1000 / 450), 2000px); width: min(100%, calc((100dvh - 210px) * 1000 / 450), 2000px);   /* as big as the screen allows, while still fitting top to bottom */ aspect-ratio: 1000 / 450; border: 3px solid #16191d; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 0 #16191d; }
 .mappv { position: fixed; inset: 0; z-index: 50; background: rgba(8,12,10,0.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .mappv-box { position: relative; width: min(680px, 100%); max-height: 100%; overflow-y: auto; background: var(--panel); border: 3px solid #16191d; border-radius: 14px; box-shadow: 0 6px 0 #16191d, 0 10px 40px rgba(0,0,0,0.5); padding: 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; animation: mappv-pop 0.18s ease-out; }
@@ -810,7 +822,7 @@ button.link { background: none; border: none; box-shadow: none; color: var(--mut
     <div class="world-tabs" id="world-tabs" hidden><button id="wt-1" type="button">🌳 Home World</button><button id="wt-2" type="button">🌊 Sunken Kingdom</button><button class="link" id="wt-replay" type="button" title="Watch the journey to the Sunken Kingdom again">▶ Replay the journey</button></div>
     <div class="worldmap" id="worldmap"><canvas id="worldmap-art" width="2000" height="900" aria-hidden="true"></canvas><canvas id="worldmap-art2" width="2000" height="900" aria-hidden="true" hidden></canvas>
       <button class="wm-moon" id="wm-moon" type="button" aria-label="The Moon"><canvas id="wm-moon-art" width="96" height="96"></canvas><span class="wm-moon-say" id="wm-moon-say"></span></button><button class="wm-witch" id="wm-witch" type="button" aria-label="A little glowing cave" hidden><canvas id="wm-witch-art" width="64" height="48"></canvas><span class="wm-moon-say" id="wm-witch-say"></span></button></div>
-    <div class="row" id="levels-buttons"><button class="go" id="b-perks">Upgrades</button><button class="go" id="b-towers">Towers</button><button class="go" id="b-enemies">Enemies</button><button class="go" id="b-achievements">Achievements</button><button class="go" id="b-skins">Skins</button><button id="b-join">Join a friend's challenge</button><button id="b-boards">Leaderboards</button><button id="b-settings-levels">Settings</button></div>
+    <div class="row" id="levels-buttons"><button class="go" id="b-perks">Upgrades</button><button class="go" id="b-towers">Towers</button><button class="go" id="b-enemies">Enemies</button><button class="go" id="b-achievements">Achievements</button><button class="go" id="b-skins">Skins</button><button class="go" id="b-droprates">🌰 Drop Rates</button><button id="b-join">Join a friend's challenge</button><button id="b-boards">Leaderboards</button><button id="b-settings-levels">Settings</button></div>
     <div class="mappv" id="mappv" role="dialog" aria-modal="true" aria-labelledby="mappv-name" hidden>
       <div class="mappv-box">
         <button class="x" id="mappv-x" aria-label="Close">×</button>
@@ -7253,6 +7265,20 @@ const ACHIEVEMENTS = [
   { id: "skychampion", name: "Sky Champion", about: "Beat all 3 sky levels: the Floating Islands, Thunder Peaks and the Eye of the Storm.", pic: "pegasus", check: (s) => SKY_LEVELS.every((L) => beat(s, L)) },
   { id: "stormnightmare", name: "Storm Nightmare", about: "Beat all 3 sky levels on Nightmare.", pic: "snowrockgray", check: (s) => SKY_LEVELS.every((L) => beat(s, L, "nightmare")) },
   { id: "skyperfect", name: "Sky Perfect", about: "Beat all 3 sky levels without losing any health.", pic: "air", check: (s) => SKY_LEVELS.every((L) => s.perfect && s.perfect[L]) },
+  // Sunken Kingdom achievements (the first 6 sea levels)
+  { id: "reefrookie", name: "Reef Rookie", about: "Beat the Coral Reef.", pic: "starfish", check: (s) => beat(s, "coralreef") },
+  { id: "puffedout", name: "Puffed Out", about: "Destroy 25 Puffer Bots.", pic: "pufferbot", goal: ["pufferKills", 25] },
+  { id: "kelpexplorer", name: "Kelp Explorer", about: "Beat the Kelp Forest.", pic: "eelbot", check: (s) => beat(s, "kelpforest") },
+  { id: "jellyjam", name: "Jelly Jam", about: "Destroy 300 Jelly Bots.", pic: "jellybot", goal: ["jellyKills", 300] },
+  { id: "clamcracker", name: "Clam Cracker", about: "Defeat the Clam Titan, the giant boss of Giant Clam Bay.", pic: "clamtitan" },
+  { id: "pearldiver", name: "Pearl Diver", about: "Beat Giant Clam Bay on Hard (or Nightmare).", pic: "clambot", check: (s) => beat(s, "clambay", "hard") || beat(s, "clambay", "nightmare") },
+  { id: "ahoy", name: "Ahoy, Matey!", about: "Beat Pirate Cove.", pic: "piratebot", check: (s) => beat(s, "piratecove") },
+  { id: "notreasure", name: "Not My Treasure!", about: "Beat Pirate Cove without a Pirate Bot stealing any of your leaves.", pic: "kegbot" },
+  { id: "barnaclebuster", name: "Barnacle Buster", about: "Defeat Captain Barnacle on Skull Island Lagoon.", pic: "captainbarnacle" },
+  { id: "bonecollector", name: "Bone Collector", about: "Destroy 50 Skeleton Bots for good (after their bones put themselves back together).", pic: "skelebot", goal: ["boneKills", 50] },
+  { id: "ghostbuster", name: "Ghostbuster", about: "Defeat the Ghost Captain on the Ghost Ship.", pic: "ghostcaptain" },
+  { id: "shipshape", name: "Ship Shape", about: "Beat the Ghost Ship on Hard (or Nightmare).", pic: "ghostbot", check: (s) => beat(s, "ghostship", "hard") || beat(s, "ghostship", "nightmare") },
+  { id: "seachampion", name: "Sea Champion", about: "Beat the first 6 Sunken Kingdom levels: the Coral Reef, Kelp Forest, Giant Clam Bay, Pirate Cove, Skull Island Lagoon and the Ghost Ship.", pic: "seaturtle", check: (s) => ["coralreef", "kelpforest", "clambay", "piratecove", "skullisland", "ghostship"].every((L) => beat(s, L)) },
   // general achievements (any level)
   { id: "starcollector", name: "Star Collector", about: "Earn 100 stars in one save slot (stars on every difficulty count).", pic: "pegasus", check: (s) => slotSummary(s).stars >= 100 },
   { id: "perfectionist", name: "Perfectionist", about: "Get 3 stars on every level (on any difficulty).", pic: "tree", check: (s) => LEVEL_ORDER.every((L) => Object.values(s.best[L] || {}).some((b) => b.stars >= 3)) },
@@ -7287,7 +7313,7 @@ function addStat(key, n, levels = GRASS_LEVELS) {   // levels = which levels cou
 }
 const ACH_BOXES = ACHIEVEMENTS.length;   // one box per achievement (no empty spare boxes)
 // Golden Acorns each achievement is worth: harder ones pay more (5 for the easiest, up to 50 for the hardest)
-const ACH_ACORNS = { firststeps: 5, grassland: 10, grassnightmare: 35, maxed: 5, untouchable: 15, deer: 5, bareminimum: 15, leafsaver: 10, oneofeach: 10, dragontamer: 15, bossbuster: 15, frogpond: 15, swampsurvivor: 15, cleansweep: 30, herd: 10, recycler: 10, acornhunter: 5, leaftapper: 15, grassperfect: 25, shellshocked: 20, fixitfail: 10, secretshopper: 15, twofront: 20, golemcrusher: 20, droneswatter: 10, oasiskeeper: 20, mummyunwrapper: 10, sinkingfeeling: 15, tombraider: 10, pharaoh: 25, sandchampion: 15, desertnightmare: 40, sandyperfect: 30, sunbaked: 5, heartbreaker: 20, coldheart: 35, shellcracker: 15, batsmasher: 15, hotwater: 20, firewalker: 20, unbreakable: 25, cubecrusher: 15, diverdown: 15, magmamaster: 25, moltengold: 10, hotstuff: 5, lavachampion: 20, volcanicnightmare: 45, lavaperfect: 35, snowballstopper: 20, penguinparade: 15, slipnslide: 15, icebreaker: 15, snowday: 15, yetihunter: 25, defrosted: 25, meltdown: 25, kingofthemountain: 30, snowgold: 10, frostbite: 5, icechampion: 25, frozennightmare: 45, iceperfect: 40, birdwatcher: 20, grounded: 15, gustbuster: 20, staticshock: 25, eyeofthetornado: 25, stormchaser: 15, calmeye: 35, titantoppler: 30, silverlining: 10, headintheclouds: 5, skychampion: 30, stormnightmare: 50, skyperfect: 45, starcollector: 30, perfectionist: 40, nightmarefuel: 45, dedicated: 30, toinfinity: 25, fullhouse: 15, bigspender: 20, yardsale: 10, towercollector: 50, robotwrecker: 35, bosshunter: 25, closecall: 20, glowgetter: 15, secretseeker: 30, fashionista: 30, petparent: 35, mimicmaster: 25, fireballfrenzy: 20, iceage: 25, luckyleaf: 15, leviathanslayer: 25, pharaohsfall: 30, perfectstorm: 50, backtobasics: 40, boxopener: 20, jackpot: 40 };
+const ACH_ACORNS = { reefrookie: 10, puffedout: 15, kelpexplorer: 10, jellyjam: 15, clamcracker: 25, pearldiver: 25, ahoy: 10, notreasure: 20, barnaclebuster: 30, bonecollector: 20, ghostbuster: 35, shipshape: 30, seachampion: 40, firststeps: 5, grassland: 10, grassnightmare: 35, maxed: 5, untouchable: 15, deer: 5, bareminimum: 15, leafsaver: 10, oneofeach: 10, dragontamer: 15, bossbuster: 15, frogpond: 15, swampsurvivor: 15, cleansweep: 30, herd: 10, recycler: 10, acornhunter: 5, leaftapper: 15, grassperfect: 25, shellshocked: 20, fixitfail: 10, secretshopper: 15, twofront: 20, golemcrusher: 20, droneswatter: 10, oasiskeeper: 20, mummyunwrapper: 10, sinkingfeeling: 15, tombraider: 10, pharaoh: 25, sandchampion: 15, desertnightmare: 40, sandyperfect: 30, sunbaked: 5, heartbreaker: 20, coldheart: 35, shellcracker: 15, batsmasher: 15, hotwater: 20, firewalker: 20, unbreakable: 25, cubecrusher: 15, diverdown: 15, magmamaster: 25, moltengold: 10, hotstuff: 5, lavachampion: 20, volcanicnightmare: 45, lavaperfect: 35, snowballstopper: 20, penguinparade: 15, slipnslide: 15, icebreaker: 15, snowday: 15, yetihunter: 25, defrosted: 25, meltdown: 25, kingofthemountain: 30, snowgold: 10, frostbite: 5, icechampion: 25, frozennightmare: 45, iceperfect: 40, birdwatcher: 20, grounded: 15, gustbuster: 20, staticshock: 25, eyeofthetornado: 25, stormchaser: 15, calmeye: 35, titantoppler: 30, silverlining: 10, headintheclouds: 5, skychampion: 30, stormnightmare: 50, skyperfect: 45, starcollector: 30, perfectionist: 40, nightmarefuel: 45, dedicated: 30, toinfinity: 25, fullhouse: 15, bigspender: 20, yardsale: 10, towercollector: 50, robotwrecker: 35, bosshunter: 25, closecall: 20, glowgetter: 15, secretseeker: 30, fashionista: 30, petparent: 35, mimicmaster: 25, fireballfrenzy: 20, iceage: 25, luckyleaf: 15, leviathanslayer: 25, pharaohsfall: 30, perfectstorm: 50, backtobasics: 40, boxopener: 20, jackpot: 40 };
 function achReward(id) { return ACH_ACORNS[id] || 10; }
 function hasAch(id) { const s = slot(); return !!(s && s.achievements && s.achievements[id]); }
 function earnAch(id) {
@@ -7328,6 +7354,22 @@ function renderAchievements() {
   }
 }
 $("b-achievements").onclick = () => { renderAchievements(); show("s-achievements"); };
+/* ---------- Drop Rates: the Golden Acorn chance on every level, in both worlds ---------- */
+function showDropRates() {
+  let pop = $("droprates-pop"); if (!pop) { pop = document.createElement("div"); pop.id = "droprates-pop"; document.body.appendChild(pop); pop.onclick = (e) => { if (e.target === pop) pop.hidden = true; }; }
+  const s = slot() || {}, charm = s.materials && s.materials.luckycharm ? (SETTINGS.moonCat.luckyCharmTimes || 1.25) : 1;
+  const pct = (L) => { const c = (SETTINGS.levels[L].acornDropChance || 0) * charm * 100; return (Math.round(c * 10) / 10) + "%"; };
+  const list = (arr) => `<div class="cols">${arr.filter((L) => SETTINGS.levels[L]).map((L) => `<div class="row2${unlocked(L) ? "" : " lock"}"><span>${unlocked(L) ? "" : "🔒 "}${SETTINGS.levels[L].name}</span><b>${pct(L)}</b></div>`).join("")}</div>`;
+  pop.innerHTML = `<div class="box"><h2>🌰 Golden Acorn Drop Rates</h2>
+    <p class="note">The chance that each robot you destroy drops a Golden Acorn (starting on wave ${SETTINGS.acornsFromWave || 1}).${charm > 1 ? ` Your Lucky Cat Charm is already counted (×${charm}).` : ""}</p>
+    <h3>🌳 World 1</h3>${list(LEVEL_ORDER)}
+    <h3>🌊 World 2: the Sunken Kingdom</h3>${list(W2_ORDER)}
+    <p class="note">Tip: towers wearing the Golden skin can make lucky hits that drop even more acorns!</p>
+    <button class="go close" id="droprates-close">Close</button></div>`;
+  $("droprates-close").onclick = () => { pop.hidden = true; };
+  pop.hidden = false;
+}
+$("b-droprates").onclick = showDropRates;
 /* ---------- the Skins page: pick the look each tower wears ---------- */
 const RARITY_COLORS = { Common: "#a8b8a8", Uncommon: "#4ad8b0", Rare: "#5aa8ff", Epic: "#c77dff", Legendary: "#ffa63a", Mythic: "#ff7ae0" };
 const lookRarity = (st) => st === "gold" ? "Rare" : st === "normal" ? "" : ((TOWER_SKINS[st] || {}).rarity || "");
@@ -8524,6 +8566,12 @@ function kill(r) {
   if (r.type === "thundertitan") earnAch("titantoppler");
   if (r.type === "sludgeleviathan") earnAch("leviathanslayer");
   if (r.type === "pharaohmachine") earnAch("pharaohsfall");
+  if (r.type === "clamtitan") earnAch("clamcracker");
+  if (r.type === "captainbarnacle") earnAch("barnaclebuster");
+  if (r.type === "ghostcaptain") earnAch("ghostbuster");
+  if (r.type === "pufferbot") addStat("pufferKills", 1, null);
+  if (r.type === "jellybot") addStat("jellyKills", 1, null);
+  if (r.type === "skelebot" && (r.rebuilt || crabItem("doubloon", 1))) addStat("boneKills", 1, null);
   const p = rpos(r);
   // Some levels give a small chance of a Golden Acorn for each robot destroyed.
   const charm = slot() && slot().materials && slot().materials.luckycharm ? (SETTINGS.moonCat.luckyCharmTimes || 1.25) : 1;   // the Moon Cat's Lucky Cat Charm
@@ -8559,7 +8607,7 @@ function reachBase(r) {
   (G.hurtFrom = G.hurtFrom || new Set()).add(G.map.paths.indexOf(r.path) >= 0 ? G.map.paths.indexOf(r.path) : (G.map.flights || []).indexOf(r.path));   // which factory's robots got through (Two-Front War)
   const dmg = (SETTINGS.robots[r.type] || {}).baseHit || Math.min(SETTINGS.maxHitPerRobot, Math.max(1, Math.ceil(r.hp * SETTINGS.robotHitRatio)));
   G.health = Math.max(0, G.health - dmg);
-  { const st = (SETTINGS.robots[r.type] || {}).stealLeaves; if (st && G.leaves > 0 && !crabItem("doubloon", 1)) { const n = Math.min(G.leaves, st); G.leaves -= n; floatText(G.map.base.x * T + 32, G.map.base.y * T - 24, `Stole ${n} leaves!`, "#ffd34d", 1.2); } }   // Pirate Bot: plunder!
+  { const st = (SETTINGS.robots[r.type] || {}).stealLeaves; if (st && G.leaves > 0 && !crabItem("doubloon", 1)) { const n = Math.min(G.leaves, st); G.leaves -= n; G.stolenFrom = true; floatText(G.map.base.x * T + 32, G.map.base.y * T - 24, `Stole ${n} leaves!`, "#ffd34d", 1.2); } }   // Pirate Bot: plunder!
   G.shake = 0.3; Sound.play("hit");
   floatText(G.map.base.x * T + 32, G.map.base.y * T - 8, "-" + dmg, "#ff6a5a");
   redrawGround(); updateHud();
@@ -10912,6 +10960,7 @@ function finish(won) {
       if (ICE_LEVELS.includes(L) && !G.frozeAny) earnAch("defrosted");
       if (L === "storm" && !G.struckAny) earnAch("calmeye");
       if (L === "storm" && G.diffKey === "nightmare" && !G.hurtBase) earnAch("perfectstorm");
+      if (L === "piratecove" && !G.stolenFrom) earnAch("notreasure");
       if (L === "beach" && kinds.length && kinds.every((k) => k === "crab")) earnAch("shellshocked");
       if (L === "desert" && (!G.hurtFrom || G.hurtFrom.size < 2)) earnAch("twofront");
       if (L === "pyramid" && !G.nearPyramid) earnAch("pharaoh");
