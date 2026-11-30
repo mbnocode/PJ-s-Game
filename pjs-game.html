@@ -235,6 +235,7 @@ button.link { background: none; border: none; box-shadow: none; color: var(--mut
 .loot-tile.r-mythic, .loot-tile.r-legendary { box-shadow: 0 0 14px rgba(255,200,120,0.45); }
 #loot-next { font-size: 20px; padding: 12px 34px; }
 .perk.mystery .coll { margin-top: 4px; border-top: 1px dashed var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.perk.mystery .secret-hint { margin: 2px 0 0; font-size: 13px; color: #b8f0c8; font-style: italic; }
 .perk.mystery .coll .ct { font-family: var(--display); font-size: 12px; color: var(--gold); text-transform: uppercase; letter-spacing: .05em; }
 .perk.mystery .coll .ci { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
 .perk.mystery .coll .ci b { font-weight: 400; opacity: .7; text-align: right; }
@@ -6600,6 +6601,7 @@ function renderPerks() {
   d.innerHTML = `<span class="pic"></span><span class="k">${mb.name}</span>
     <span class="s">${opened ? mb.openedAbout : hasKey ? "Your Mystery Key fits the lock… Open it!" : mb.about}</span>
     ${opened ? "" : `<button class="go" id="perk-mysterybox" ${hasKey ? "" : "disabled"}>${hasKey ? `Open with Mystery Key${s.materials.mysterykey > 1 ? ` (${s.materials.mysterykey} keys)` : ""}` : "🔒 Needs a Mystery Key"}</button>${hasKey && s.materials.mysterykey > 1 ? `<button class="go open-all" id="perk-openall">Open all ${s.materials.mysterykey} 🔑</button>` : ""}`}
+    ${PREFS.serpentFound ? "" : `<p class="secret-hint">🐍 Psst… Mystery Keys come from a secret shop. Look very closely at the <b>save slot screen</b>!</p>`}
     <div class="coll"><div class="ct">Collection${s.boxOpened ? ` · opened ${s.boxOpened}×` : ""}</div>${coll.map(([k, n, v]) => `<div class="ci${v ? " got" : ""}"><span>${v ? (k === "phoenix" || k === "kraken" ? "Jackpot" : n) : "???"}</span><b>${v || "not found yet"}</b></div>`).join("")}</div>
     <details class="droprates"><summary>Drop rates</summary>${boxDropRates(s)}</details>
     ${pets.length ? `<label class="petpick">Your pet: <select id="pet-pick"><option value="">No pet</option>${pets.map((k) => `<option value="${k}" ${s.box.pet === k ? "selected" : ""}>${PETS[k]}</option>`).join("")}</select></label><p class="muted pet-power" id="pet-power">${PET_POWERS[s.box.pet] || "Pick a pet to see its special power."}</p>` : ""}`;
