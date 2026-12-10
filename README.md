@@ -3,6 +3,7 @@
 Nature vs. Robots: a tower defense game PJ designed. Robots roll out of the factory and march toward the grand tree; animal towers stop them.
 
 ## Play
+- Sign in with your PJ's Game account, then pick a game: **PJ's Game** or **Dragon Isle** (`dragon-isle.html`, the 3D island adventure). Switch any time with 🎮 Switch game.
 - Online: the Vercel link for this project.
 - On a computer: double-click `pjs-game.html`.
 

@@ -58,3 +58,6 @@ Glowing robots are tougher: blue 1.7×, purple 2.6×, orange 4× health. Harder 
 
 ## How it's built
 - `pjs-game.html` (the game) + `settings.js` (all the numbers) in the GitHub repo `mbnocode/PJ-s-Game`. Every push to `main` goes live on Vercel within a minute.
+
+## Two games, one sign-in
+After you sign in, a **Which game?** screen lets you pick PJ's Game or **Dragon Isle** (`/dragon-isle`, a separate 3D adventure built in its own project and copied here as one file). Dragon Isle gets only your name for that browser tab (never your password) and keeps its saves in that browser. Going to `/dragon-isle` without signing in sends you to the sign-in. The title screen has a 🎮 Switch game button.

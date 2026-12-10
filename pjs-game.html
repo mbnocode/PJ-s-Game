@@ -77,6 +77,15 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 button.go { background: var(--leaf); border-color: var(--leaf-dark); color: #1b1006; box-shadow: 0 3px 0 var(--leaf-dark); }
 button.go:hover { background: #f58b42; }
+#gamepick { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(6,16,8,.78); padding: 16px; }
+#gamepick .gp-box { background: #1e2a1f; border: 3px solid #4f8a4a; border-radius: 16px; padding: 20px; max-width: 760px; width: 100%; text-align: center; color: #fff; }
+#gamepick h2 { margin-bottom: 14px; font-size: clamp(22px, 4vw, 30px); color: #ffd84a; }
+#gamepick .gp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+#gamepick .gp-card { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 14px; background: #2a3a2b; border: 3px solid #4f8a4a; color: #fff; cursor: pointer; text-align: center; box-shadow: 0 4px 0 #13200f; transition: transform .12s, border-color .12s; }
+#gamepick .gp-card:hover, #gamepick .gp-card:focus-visible { transform: translateY(-3px); border-color: #ffd84a; outline: none; }
+#gamepick .gp-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 9px; display: block; }
+#gamepick .gp-card b { font-family: var(--display); font-size: 22px; margin-top: 6px; }
+#gamepick .gp-card span { font-size: 14px; opacity: .8; }
 /* the level picker's buttons each get their own color */
 #s-levels #b-perks, #s-levels #b-towers, #s-levels #b-enemies, #s-levels #b-achievements, #s-levels #b-join, #s-levels #b-boards { color: var(--btn-ink, #1b1006); background: var(--btn); border-color: var(--btn-dark); box-shadow: 0 3px 0 var(--btn-dark); }
 #s-levels #b-perks:hover, #s-levels #b-towers:hover, #s-levels #b-enemies:hover, #s-levels #b-achievements:hover, #s-levels #b-join:hover, #s-levels #b-boards:hover { filter: brightness(1.12); }
@@ -774,6 +783,7 @@ button.link { background: none; border: none; box-shadow: none; color: var(--mut
     </div>
     <p class="muted">The robots want to turn your meadow into a factory. Build animal towers along the path and stop them before they reach your treehouse.</p>
     <button class="go big" id="b-play">Play</button>
+    <button id="b-games">🎮 Switch game</button>
     <button id="b-settings-title">Settings</button>
   </section>
 
@@ -4011,7 +4021,7 @@ function renderAccount() {
   $("acct-logout").onclick = async () => { acctMsg("Saving…"); try { await acctUpload(); } catch (e) { if (!confirm("Couldn't save online (no internet?). Log out anyway? Your newest progress on this computer could be lost.")) { acctMsg(acctErr(e), "bad"); return; } }
     ACCT.pass = null; clearTimeout(ACCT.timer); acctUseSlots([null, null, null]); show("s-title"); acctAccountButton(); renderAccount(); acctMsg("Bye! 👋", ""); };
 }
-function acctSignedIn(text) { acctAccountButton(); $("acct").hidden = true; $("acct").classList.remove("gate"); renderSlots(); floatHello(text); }
+function acctSignedIn(text) { acctAccountButton(); $("acct").hidden = true; $("acct").classList.remove("gate"); renderSlots(); floatHello(text); showGamePicker(); }
 function floatHello(text) { const t = document.createElement("div"); t.className = "acct-toast"; t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
 function acctAccountButton() { const b = $("b-account"); if (b) b.textContent = ACCT.pass ? `👤 ${ACCT.user}` : "☁️ Account"; }
 async function acctUpload() {
@@ -4031,6 +4041,28 @@ $("b-account").onclick = openAccount;
 $("acct-x").onclick = () => { if (ACCT.pass) $("acct").hidden = true; };
 $("acct").onclick = (e) => { if (e.target.id === "acct" && ACCT.pass) $("acct").hidden = true; };
 document.body.appendChild($("acct"));   // (on top of everything)
+/* ---------- GAME PICKER: after you sign in, choose which of PJ's games to play.
+   Dragon Isle (dragon-isle.html) gets your name for this browser tab only, never your password. ---------- */
+function showGamePicker() {
+  let o = $("gamepick"); if (o) o.remove();
+  o = document.createElement("div"); o.id = "gamepick"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
+  o.innerHTML = `<div class="gp-box"><h2>Which game, ${esc(ACCT.user)}?</h2>
+    <div class="gp-cards">
+      <button class="gp-card" id="gp-pj"><img src="/games/pjs-game-card.jpg" alt=""><b>PJ's Game</b><span>Nature vs. Robots · tower defense</span></button>
+      <button class="gp-card" id="gp-di"><img src="/games/dragon-isle-card.jpg" alt=""><b>Dragon Isle</b><span>3D island adventure · dragons, caves & quests</span></button>
+    </div><p class="tip">You can switch games any time from the title screen.</p></div>`;
+  document.body.appendChild(o);
+  $("gp-pj").onclick = () => o.remove();
+  $("gp-di").onclick = goDragonIsle;
+  setTimeout(() => $("gp-pj").focus(), 50);
+}
+async function goDragonIsle() {
+  if (!ACCT.pass) { openAccount(); return; }
+  try { sessionStorage.setItem("arcade_user", JSON.stringify({ user: ACCT.user, t: Date.now() })); } catch (e) {}
+  if (ACCT.timer) { clearTimeout(ACCT.timer); ACCT.timer = null; try { await acctUpload(); } catch (e) {} }   // send any unsaved progress first
+  location.href = "/dragon-isle";
+}
+$("b-games").onclick = () => { if (ACCT.pass) showGamePicker(); else openAccount(); };
 openAccount();   // you have to sign in before you can play
 $("b-levels-back").onclick = () => { renderSlots(); show("s-slots"); startSlotScene(); };
 
