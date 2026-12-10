@@ -4042,7 +4042,7 @@ $("acct-x").onclick = () => { if (ACCT.pass) $("acct").hidden = true; };
 $("acct").onclick = (e) => { if (e.target.id === "acct" && ACCT.pass) $("acct").hidden = true; };
 document.body.appendChild($("acct"));   // (on top of everything)
 /* ---------- GAME PICKER: after you sign in, choose which of PJ's games to play.
-   Dragon Isle (dragon-isle.html) gets your name for this browser tab only, never your password. ---------- */
+   Dragon Isle (dragon-isle.html) gets your name and a 12-hour save pass for this browser tab only, never your password. ---------- */
 function showGamePicker() {
   let o = $("gamepick"); if (o) o.remove();
   o = document.createElement("div"); o.id = "gamepick"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
@@ -4058,7 +4058,9 @@ function showGamePicker() {
 }
 async function goDragonIsle() {
   if (!ACCT.pass) { openAccount(); return; }
-  try { sessionStorage.setItem("arcade_user", JSON.stringify({ user: ACCT.user, t: Date.now() })); } catch (e) {}
+  let token = null;   // a 12-hour pass so Dragon Isle can save to your account (it never sees your password)
+  try { const r = await rpc("account_token", { p_username: ACCT.user, p_password: ACCT.pass }); if (r && r.token) token = r.token; } catch (e) {}   // (works once supabase/011_dragon_isle_saves.sql has been run)
+  try { sessionStorage.setItem("arcade_user", JSON.stringify({ user: ACCT.user, token, t: Date.now() })); } catch (e) {}
   if (ACCT.timer) { clearTimeout(ACCT.timer); ACCT.timer = null; try { await acctUpload(); } catch (e) {} }   // send any unsaved progress first
   location.href = "/dragon-isle";
 }

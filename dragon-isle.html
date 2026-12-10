@@ -4024,7 +4024,7 @@ function renderSlots() {
       + (sv ? `<button onclick="playSlot(${i})">Play</button><button class="ghost small" onclick="askDelete(${i})">Delete</button>` : `<button onclick="newInSlot(${i},false)">New</button><button class="red" onclick="newInSlot(${i},true)" title="10 lives, tougher monsters">Hard</button><button class="hcbtn" onclick="newInSlot(${i},'hc')" title="ONE life. Monsters hit 1.5× harder and have 2× health.">☠ Hardcore</button>`) + `</div>`;
   }
   $('slots').innerHTML = h;
-  $('home-info').textContent = ARCADE_HOST ? 'Your Dragon Isle saves are kept in this browser on this computer.' : CLOUD ? 'Your saves sync to the cloud, so you can sign in on another computer with the game link and keep playing.' : 'Saves are kept in this browser on this computer. (Open the game link to sync saves between computers.)';
+  $('home-info').textContent = ARCADE_HOST ? ({ on: '☁️ Your saves are stored in your account, so they follow you to any computer.', notsetup: 'Saves are kept in this browser for now. (Online saves need a one-time setup by a grown-up.)', expired: 'Couldn\'t open your online saves. Press 🎮 Switch game and sign in again.', offline: 'No internet right now: saves are kept in this browser and go online next time.' }[ARC_STATUS] || 'Saves are kept in this browser on this computer.') : CLOUD ? 'Your saves sync to the cloud, so you can sign in on another computer with the game link and keep playing.' : 'Saves are kept in this browser on this computer. (Open the game link to sync saves between computers.)';
 }
 function playSlot(i) { const sv = Store.get(saveKey(i)); if (sv) { sv.slot = i; startPlay(sv); } }
 function newInSlot(i, hard) { const s = newSave(hard, i); Store.set(saveKey(i), s); cloudPushSave(i); startPlay(s); }
@@ -4071,6 +4071,8 @@ function setLoginNote() { $('login-note').textContent = CLOUD ? 'Your account wo
 cloudReady.then(setLoginNote);
 $('btn-login').onclick = doLogin;
 // ---------- PJ's game menu (pjs-game.vercel.app): one sign-in for every game ----------
+const ARC_DB = { url: 'https://ywdoujoatyifwlxacnjx.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3ZG91am9hdHlpZndseGFjbmp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4ODE5MDUsImV4cCI6MjEwODQ1NzkwNX0.q3MouplTtwsrMC8wGcvwZuw20Pie-UJYMiqOR0JMF8U' };
+let ARC_STATUS = 'off';
 const ARCADE_HOST = /vercel\.app$|^localhost$|^127\./.test(location.hostname);
 if (ARCADE_HOST) $('btn-arcade').classList.remove('hide');
 // On pjs-game.vercel.app you log in ONCE with your PJ's Game account, pick Dragon Isle, and it signs you in here as the same player.
@@ -4079,8 +4081,30 @@ if (ARCADE_HOST) $('btn-arcade').classList.remove('hide');
   let ses = null; try { ses = JSON.parse(sessionStorage.getItem('arcade_user') || 'null'); } catch (e) {}
   if (!ses || !/^[a-z0-9_]{3,20}$/.test(ses.user || '')) { location.replace('/'); return; }
   const accts = Store.get('dragonisle_accounts') || {}; if (!accts[ses.user]) { accts[ses.user] = { name: ses.user, arcade: true }; Store.set('dragonisle_accounts', accts); }
-  USER = accts[ses.user].name; migrateOldSaves(); await syncSlots(); $('scr-login').classList.add('hide'); goHome();
+  USER = accts[ses.user].name; migrateOldSaves();
+  if (ses.token) await arcadeCloudInit(ses.token); else ARC_STATUS = 'notsetup';
+  await syncSlots(); $('scr-login').classList.add('hide'); goHome();
 })();
+// Dragon Isle saves live in your PJ's Game account (Supabase), so they follow you to any computer.
+// PJ's Game hands over a 12-hour save pass (never the password). Uses supabase/011_dragon_isle_saves.sql in the PJ's Game repo.
+async function arcRpc(fn, args, keep) {
+  const r = await fetch(ARC_DB.url + '/rest/v1/rpc/' + fn, { method: 'POST', keepalive: !!keep, headers: { apikey: ARC_DB.key, Authorization: 'Bearer ' + ARC_DB.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch (e) {}
+  if (!r.ok) throw new Error((d && d.message) || 'offline'); return d;
+}
+async function arcadeCloudInit(token) {
+  let res; try { res = await arcRpc('di_load', { p_token: token }); } catch (e) { ARC_STATUS = /function|schema cache|does not exist/i.test(e.message) ? 'notsetup' : 'offline'; return false; }
+  if (!res || res.error) { ARC_STATUS = 'expired'; return false; }
+  const map = (res.save && typeof res.save === 'object') ? res.save : {}; let timer = null;
+  const flush = async keep => { timer = null; try { const r = await arcRpc('di_save', { p_token: token, p_save: map }, keep); if (r && r.error) { ARC_STATUS = 'expired'; toastOnce('arcexp', 'Online saving stopped. Press 🎮 Switch game and sign in again.'); } } catch (e) {} };
+  const sched = () => { clearTimeout(timer); timer = setTimeout(flush, 2500); };
+  addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); flush(true); } });
+  CLOUD = { doc: path => ({
+    get: async () => ({ exists: path in map, data: () => map[path] }),
+    set: async d => { if (!path.startsWith('saves/')) return; map[path] = d; sched(); },
+    delete: async () => { if (path in map) { delete map[path]; sched(); } } }) };
+  ARC_STATUS = 'on'; return true;
+}
 ['in-user', 'in-pass', 'in-pass2'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); }));
 
 // ---------- Input ----------
