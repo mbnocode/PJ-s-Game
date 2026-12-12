@@ -2372,6 +2372,7 @@ function hitEnemy(e, dmg, color) {
   if (!color) sfx('hit');
   if (!e.alive) return;
   if (e.dive && e.dive.under) { floatNum(e.pos, 'Underwater!', '#9fdcff', 1.5); return; }
+  if (e.element === 'shadow' && !hasPower('dark')) { floatNum(e.pos, 'MISS', '#b9a6ff', 2); toastOnce('shadowmiss', 'You can\'t hit what you can\'t see! Learn NIGHT SIGHT first (The Darkened Lanterns quests).'); return; }   // PJ: no Night Sight = can't hurt the Shadow Dragon
   const n = Math.max(1, Math.round(dmg)); e.hp -= n; if (!e.boss) showTarget(e); e.pop = 1; floatNum(e.pos, n, color || '#ffffff', e.r * 2 + 1.5);
   if (e.type === 'toddler' && Math.random() < 0.35) floatNum(e.pos, ['WAAAH!', 'NO NAP!', 'MOMMYYY!', 'I WANT CANDY!', 'NOT FAIR!'][Math.floor(Math.random() * 5)], '#ff8ad0', e.r * 2 + 4);
   if (!e.boss) { e.bar.visible = true; setHpBar(e.bar, Math.max(0, e.hp / e.maxHp)); if (e.state !== 'chase') e.state = 'chase'; }
