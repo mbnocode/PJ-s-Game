@@ -3012,6 +3012,7 @@ const ABIL_NAME = { slam: 'GROUND SLAM!', volley: 'FIREBALLS!', summon: 'CALLS F
 function makeQuestBoss(e, q) {
   e.abilities = BOSS_ABIL[e.type] || ['slam', 'volley']; if (q.final) e.abilities = ['slam', 'volley', 'summon'];
   e.abilCd = 3; e.spdMult = 1.3; if (!e.fast) e.fast = { cd: 0.8, windup: 0.55 }; e.questBoss = q;
+  decorateQuestBoss(e, q);   // every quest boss gets its own look
 }
 function bossAbilityTick(e, dt, d) {
   if (e.state !== 'chase' || d > 20 || P.dead) return;
@@ -3614,7 +3615,7 @@ function gainXp(n) {
   if (S.level >= SETTINGS.player.maxLevel) S.xp = 0;
 }
 // quests pay gold too (PJ): more for harder quests
-function questGold(q) { return Math.round((40 + q.level * 22 + q.level * q.level * 1.3) * (q.final ? 2 : 1)); }
+function questGold(q) { return Math.round((40 + q.level * 22 + q.level * q.level * 1.3) * (q.final ? 2 : 1) * 0.7); }   // Dec 12: 30% less gold (PJ)
 // a smooth, shiny gold coin icon (inline SVG)
 const COIN = `<svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="cg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#c88a12"/></radialGradient><linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#a86a0a"/></linearGradient></defs><circle cx="16" cy="16" r="15" fill="url(#cr)"/><circle cx="16" cy="16" r="12.2" fill="url(#cg)" stroke="#b67b10" stroke-width="1"/><path d="M16 8.2l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#e8a91a" stroke="#fff3b0" stroke-width=".8" stroke-linejoin="round"/><ellipse cx="11.5" cy="9.5" rx="4.2" ry="2" fill="#fff" opacity=".55" transform="rotate(-30 11.5 9.5)"/></svg>`;
 function giveGold(n) { n = Math.round(n * (1 + NG.gold * ((S && S.ng) || 0))); S.gold += n; floatNum(P.pos, '+' + n + ' gold', '#ffd54a', 3); }
@@ -5031,7 +5032,7 @@ ACH.push(
   ['cavesall', '🗺️', 'Spelunker', 'Complete every cave on the island.', () => cavesDone() >= CAVE_LIST().length],
   ['ngplus', '♾️', 'Here We Go Again', 'Start New Game+.', () => (S.ng || 0) >= 1],
 );
-function updateNewStuff(dt) { updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
+function updateNewStuff(dt) { updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
 
 // =====================================================================
 //  COOLER CAVES + SUNKEN TREASURE GROTTOS (Dec 12)
@@ -5273,6 +5274,58 @@ ACH.push(
   ['goldkey', '🔑', 'The Golden Key', 'Beat the "Level 1" cave and get the Golden Key.', () => !!S.goldKey],
   ['goldall', '👑', 'Golden Hoard', 'Open every giant Golden Chest.', () => GOLD_CHESTS.length > 0 && GOLD_CHESTS.every(g => S.opened.includes(g.id))],
 );
+
+// =====================================================================
+//  QUEST BOSS LOOKS (Dec 12, PJ: "each quest boss should look different,
+//  not just the color"). Every quest boss gets its own mix of 3 extras,
+//  picked from its quest id: crown, horns, back spikes, spiky shoulder
+//  armor, a cape, a knight helmet with a plume, bat wings, a halo, a
+//  dark mask, orbiting skulls or gems, a big third eye, or a fire aura.
+// =====================================================================
+const QB_SPIN = [];
+const QB_PARTS = ['crown', 'horns', 'spikes', 'pauldrons', 'cape', 'helmet', 'wings', 'halo', 'mask', 'orbs', 'eye', 'flames'];
+function qbHash(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function decorateQuestBoss(e, q) {
+  const root = e.mesh, g = root.userData.g; if (!g) return;
+  // measure the monster without its scale/position so extras sit on its head and shoulders
+  const p0 = root.position.clone(), s0 = root.scale.x; root.position.set(0, 0, 0); root.scale.setScalar(1); root.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(g); root.position.copy(p0); root.scale.setScalar(s0); root.updateMatrixWorld(true);
+  const top = bb.max.y, w = Math.max(0.5, (bb.max.x - bb.min.x) / 2), back = bb.min.z, front = bb.max.z, midY = top * 0.62;
+  const col = new THREE.Color(q.leader.color || ENEMY_TYPES[e.type].color), dark = col.clone().multiplyScalar(0.45).getHex(), bright = col.clone().offsetHSL(0, 0, 0.2).getHex();
+  // pick 3 different extras from the quest id (always the same 3 for the same boss)
+  let h = qbHash(q.id + q.name); const picks = [];
+  while (picks.length < 3) { const k = QB_PARTS[h % QB_PARTS.length]; if (!picks.includes(k) && !(k === 'helmet' && (picks.includes('crown') || picks.includes('horns'))) && !((k === 'crown' || k === 'horns') && picks.includes('helmet'))) picks.push(k); h = Math.imul(h ^ (h >>> 13), 2654435761) >>> 0; h += 7; }
+  if (q.final && !picks.includes('crown')) picks[0] = 'crown';
+  const X = new THREE.Group(); X.name = 'qbExtras'; g.add(X);
+  const metal = m => new THREE.MeshLambertMaterial({ color: m }), M = (geo, c) => new THREE.Mesh(geo, typeof c === 'number' ? metal(c) : c);
+  const spike = (r, hgt, c) => M(new THREE.ConeGeometry(r, hgt, 6), c);
+  for (const k of picks) {
+    if (k === 'crown') { const cr = new THREE.Group(); cr.add(M(new THREE.CylinderGeometry(0.42, 0.42, 0.22, 14, 1, true), new THREE.MeshLambertMaterial({ color: 0xffd23a, side: THREE.DoubleSide })));
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, s = spike(0.08, 0.3, 0xffd23a); s.position.set(Math.cos(a) * 0.4, 0.24, Math.sin(a) * 0.4); cr.add(s); const gm = glow(new THREE.SphereGeometry(0.06, 6, 5), [0xff3a5a, 0x3ad0ff, 0x5aff8a][i % 3]); gm.position.set(Math.cos(a) * 0.43, 0.02, Math.sin(a) * 0.43); cr.add(gm); }
+      cr.position.set(0, top + 0.08, 0); X.add(cr); }
+    if (k === 'horns') for (const sd of [-1, 1]) { const hg = new THREE.Group(); const a = spike(0.13, 0.5, 0xf2ead2); a.position.y = 0.22; hg.add(a); const b = spike(0.08, 0.35, 0xf2ead2); b.position.set(sd * 0.12, 0.55, 0); b.rotation.z = -sd * 0.7; hg.add(b); hg.position.set(sd * w * 0.45, top - 0.12, front * 0.1); hg.rotation.z = -sd * 0.45; X.add(hg); }
+    if (k === 'spikes') for (let i = 0; i < 4; i++) { const s = spike(0.14, 0.55 - i * 0.07, dark); s.position.set(0, top - 0.15 - i * top * 0.15, back + 0.05 + i * 0.05); s.rotation.x = -0.6; X.add(s); }
+    if (k === 'pauldrons') for (const sd of [-1, 1]) { const pd = M(new THREE.SphereGeometry(0.28, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0x8a93a6); pd.position.set(sd * w * 0.95, midY, 0); X.add(pd); for (let i = 0; i < 3; i++) { const s = spike(0.06, 0.3, 0xdfe6ee); s.position.set(sd * w * 0.95 + sd * (i - 1) * 0.08, midY + 0.33, (i - 1) * 0.12); X.add(s); } }
+    if (k === 'cape') { const cp = M(new THREE.PlaneGeometry(w * 1.6, top * 0.8), new THREE.MeshLambertMaterial({ color: dark, side: THREE.DoubleSide })); cp.position.set(0, top * 0.5, back - 0.05); cp.rotation.x = 0.18; X.add(cp); QB_SPIN.push({ o: cp, kind: 'cape', base: 0.18 }); }
+    if (k === 'helmet') { const hm = M(new THREE.SphereGeometry(0.46, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0xb8c2cf); hm.position.set(0, top - 0.32, 0); X.add(hm);
+      const pl = M(new THREE.SphereGeometry(0.18, 10, 8), 0xe8352b); pl.scale.set(0.5, 1.6, 1.3); pl.position.set(0, top + 0.28, -0.05); X.add(pl); const vs = M(new THREE.BoxGeometry(0.5, 0.06, 0.06), 0x2a2a33); vs.position.set(0, top - 0.25, 0.44); X.add(vs); }
+    if (k === 'wings') for (const sd of [-1, 1]) { const wg = new THREE.Group(); const m = M(new THREE.CircleGeometry(0.7, 3), new THREE.MeshLambertMaterial({ color: dark, side: THREE.DoubleSide })); m.position.x = sd * 0.6; m.rotation.z = sd > 0 ? 0 : Math.PI; wg.add(m); wg.position.set(sd * w * 0.5, midY + 0.2, back + 0.05); X.add(wg); QB_SPIN.push({ o: wg, kind: 'wing', sd }); }
+    if (k === 'halo') { const hl = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0x1a1020 })); hl.rotation.x = Math.PI / 2; hl.position.y = top + 0.45; X.add(hl); const gl = glowSprite(0x9a5aff, 1.8, 0.6); gl.position.y = top + 0.45; X.add(gl); QB_SPIN.push({ o: hl, kind: 'bob', y: top + 0.45 }); }
+    if (k === 'mask') { const mk = M(new THREE.SphereGeometry(0.34, 12, 8, -Math.PI / 2, Math.PI, 0, Math.PI * 0.6), 0x1a1420); mk.position.set(0, top - 0.42, front * 0.55); mk.scale.set(1, 0.9, 0.6); X.add(mk); for (const sd of [-1, 1]) { const ey = glow(new THREE.SphereGeometry(0.06, 6, 5), 0xff2a2a); ey.position.set(sd * 0.12, top - 0.38, front * 0.55 + 0.2); X.add(ey); } }
+    if (k === 'orbs') { const og = new THREE.Group(); og.position.y = midY; for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, o = q.level > 40 ? M(new THREE.SphereGeometry(0.16, 10, 8), 0xf2ead2) : glow(new THREE.OctahedronGeometry(0.16), bright); o.position.set(Math.cos(a) * (w + 0.7), 0, Math.sin(a) * (w + 0.7)); og.add(o); } X.add(og); QB_SPIN.push({ o: og, kind: 'spin' }); }
+    if (k === 'eye') { const ey = M(new THREE.SphereGeometry(0.16, 12, 10), 0xffffff); ey.position.set(0, top - 0.12, front * 0.6); X.add(ey); const pu = glow(new THREE.SphereGeometry(0.08, 8, 6), 0xff3a1a); pu.position.set(0, top - 0.12, front * 0.6 + 0.12); X.add(pu); }
+    if (k === 'flames') { for (let i = 0; i < 4; i++) { const f = glowSprite(i % 2 ? 0xff7a1a : 0xffc040, 1.2, 0.7); f.position.set(Math.cos(i * 1.57) * w, 0.3, Math.sin(i * 1.57) * w); X.add(f); QB_SPIN.push({ o: f, kind: 'flame', ph: i }); } }
+  }
+  e.qbParts = picks;
+}
+function updateQuestBossLooks(dt) {
+  for (let i = QB_SPIN.length - 1; i >= 0; i--) { const s = QB_SPIN[i]; if (!s.o.parent || !s.o.parent.parent) { QB_SPIN.splice(i, 1); continue; }
+    if (s.kind === 'spin') s.o.rotation.y += dt * 1.8;
+    else if (s.kind === 'wing') s.o.rotation.y = s.sd * (0.3 + Math.sin(TIME * 8) * 0.35);
+    else if (s.kind === 'cape') s.o.rotation.x = s.base + Math.sin(TIME * 3) * 0.08;
+    else if (s.kind === 'bob') s.o.position.y = s.y + Math.sin(TIME * 2.5) * 0.08;
+    else if (s.kind === 'flame') { s.o.position.y = 0.3 + ((TIME * 1.2 + s.ph * 0.25) % 1) * 1.4; s.o.material.opacity = 0.7 * (1 - ((TIME * 1.2 + s.ph * 0.25) % 1)); } }
+}
 
 // ---------- per-frame ----------
 function updateExtras(dt) { if (!playing || !S) return; updateNewStuff(dt); updateGuide(); updateTimer(dt); checkAch(dt); checkVisits(dt); }
