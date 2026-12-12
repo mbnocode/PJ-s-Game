@@ -2168,7 +2168,8 @@ function moveEntity(pos, dx, dz, r) {
 const CAVE_OBST = [];
 
 // ---------- Monsters ----------
-const hardMult = () => S && S.hc ? SETTINGS.hardcore : S && S.hard ? SETTINGS.hard : { enemyHealth: 1, enemyDamage: 1 };
+const hardMult = () => { const b = S && S.hc ? SETTINGS.hardcore : S && S.hard ? SETTINGS.hard : { enemyHealth: 1, enemyDamage: 1 }; const ng = (S && S.ng) || 0; if (!ng) return b;   // New Game+: tougher every round
+  return Object.assign({}, b, { enemyHealth: b.enemyHealth * (1 + NG.health * ng), enemyDamage: b.enemyDamage * (1 + NG.damage * ng) }); };
 const modeName = sv => sv && sv.hc ? 'Hardcore' : sv && sv.hard ? 'Hard Mode' : 'Normal';
 function createEnemy(type, level, x, z, o) {
   o = o || {};
@@ -2375,6 +2376,7 @@ function nearestEnemy(maxD, from) {
 // Clicking starts the swing animation: the knight pulls the sword back, then swings.
 // The hit lands when the swing starts; the next attack can start as soon as the swing ends.
 function attack() {
+  if (FISHING && fishAction()) return;   // Space / click / tap also reels in
   const st = SETTINGS.player;
   if (P.flying) { toastOnce('flyatk', 'You can\'t attack while flying! Press F to land.'); return; }
   if (P.swingT > 0) { P.queued = true; return; }   // clicked mid-swing: swing again right after
@@ -2586,7 +2588,7 @@ function addCaveChest(id, x, z, reward, grade) {
   grade = grade || 0; if (S.opened.includes(id)) return;   // opened chests are gone for good
   const m = makeChestMesh(grade); m.position.set(x, 0, z); m.rotation.y = Math.PI; caveGroup.add(m); const ob = { x, z, r: 0.9 }; CAVE_OBST.push(ob); m.userData.onGone = () => { const i = CAVE_OBST.indexOf(ob); if (i >= 0) CAVE_OBST.splice(i, 1); };
   const nm = grade ? CHEST_GRADES[grade].name + ' chest' : 'chest';
-  interact.push({ x, z, r: 2.4, where: 'cave', show: () => !S.opened.includes(id), label: chestLabel(() => 'Open the ' + nm, m), act: chestGuard(() => { S.opened.push(id); openChestMesh(m); if (grade) celebrate(CHEST_GRADES[grade].glow, false); reward(); saveGame(); }) });
+  interact.push({ x, z, r: 2.4, where: 'cave', show: () => !S.opened.includes(id), label: chestLabel(() => 'Open the ' + nm, m), act: chestGuard(() => { S.opened.push(id); openChestMesh(m); if (grade) celebrate(CHEST_GRADES[grade].glow, false); reward(); caveChestOpened(id); saveGame(); }) });
 }
 function addLairChest(cv, x, z) { addCaveChest(cv.id + '_hoard', x, z, () => lairLoot(cv), 3); }
 function tryEnterCave(cv) {
@@ -3592,7 +3594,7 @@ function gainXp(n) {
 function questGold(q) { return Math.round((40 + q.level * 22 + q.level * q.level * 1.3) * (q.final ? 2 : 1)); }
 // a smooth, shiny gold coin icon (inline SVG)
 const COIN = `<svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="cg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#c88a12"/></radialGradient><linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#a86a0a"/></linearGradient></defs><circle cx="16" cy="16" r="15" fill="url(#cr)"/><circle cx="16" cy="16" r="12.2" fill="url(#cg)" stroke="#b67b10" stroke-width="1"/><path d="M16 8.2l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#e8a91a" stroke="#fff3b0" stroke-width=".8" stroke-linejoin="round"/><ellipse cx="11.5" cy="9.5" rx="4.2" ry="2" fill="#fff" opacity=".55" transform="rotate(-30 11.5 9.5)"/></svg>`;
-function giveGold(n) { n = Math.round(n); S.gold += n; floatNum(P.pos, '+' + n + ' gold', '#ffd54a', 3); }
+function giveGold(n) { n = Math.round(n * (1 + NG.gold * ((S && S.ng) || 0))); S.gold += n; floatNum(P.pos, '+' + n + ' gold', '#ffd54a', 3); }
 // Getting a copy of something you already own LEVELS IT UP: same item, same name, one level higher (max Lv 5).
 function giveWeapon(tier, lv) {
   lv = lv || 1; const key = 'w' + tier;
@@ -3901,13 +3903,13 @@ function openBoard(b) {
 function openPause() {
   const w = SETTINGS.weapons[S.weapon];
   openModal('Paused', `
-    <div class="card"><div class="grow"><h3>${escH(USER)} — Level ${S.level}${S.hard ? ' — ' + modeName(S) + ' (' + S.lives + (S.lives === 1 ? ' life' : ' lives') + ')' : ''}</h3>
+    <div class="card"><div class="grow"><h3>${escH(USER)} — Level ${S.level}${S.ng ? ' — ' + ngTag(S) : ''}${S.hard ? ' — ' + modeName(S) + ' (' + S.lives + (S.lives === 1 ? ' life' : ' lives') + ')' : ''}</h3>
     <p>Weapon: <b>${w.name}</b> (${Math.round(swordDamage())} damage) &nbsp; Gear: <b>${statIcons(gearTotals())}</b></p>
     <p>Dragons defeated: <b>${S.bosses.filter(isDragonId).length}/5</b> &nbsp; Quests done: <b>${S.questsDone.length}/${QUESTS.length}</b></p></div></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="big" onclick="closeModal()">Resume</button><button class="big purple" onclick="openShop(false)">Spellbook</button><button class="big" onclick="openBag()">Backpack</button><button class="big" onclick="openBestiary()">Monster Book</button><button class="big" onclick="openAchievements()">🏆 Achievements</button><button class="big" onclick="saveGame();toast('Game saved!')">Save</button><button class="big red" onclick="saveGame();closeModal();goHome()">Save & Quit</button><button class="big purple" onclick="unstuck()">Stuck? Teleport to a village</button><button class="big" onclick="openSettings()">⚙ Settings</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="big" onclick="closeModal()">Resume</button><button class="big purple" onclick="openShop(false)">Spellbook</button><button class="big" onclick="openBag()">Backpack</button><button class="big" onclick="openBestiary()">Monster Book</button><button class="big" onclick="openAchievements()">🏆 Achievements</button><button class="big" onclick="openFishBook()">🎣 Fish Book</button><button class="big" onclick="saveGame();toast('Game saved!')">Save</button><button class="big red" onclick="saveGame();closeModal();goHome()">Save & Quit</button><button class="big purple" onclick="unstuck()">Stuck? Teleport to a village</button><button class="big" onclick="openSettings()">⚙ Settings</button></div>
     <h3>Controls</h3><table class="ctl">
     <tr><td>Move</td><td>W A S D or arrow keys</td></tr><tr><td>Attack</td><td>Left click or Space</td></tr>
-    <tr><td>Roll (dodge)</td><td>Shift</td></tr><tr><td>Talk / open / enter</td><td>E</td></tr>
+    <tr><td>Roll (dodge)</td><td>Shift</td></tr><tr><td>Talk / open / enter</td><td>E</td></tr><tr><td>Fish</td><td>Stand next to water and press E</td></tr>
     <tr><td>Cast spells</td><td>1, 2, 3, 4</td></tr><tr><td>Health / mana potion</td><td>Q / R</td></tr><tr><td>Backpack</td><td>I or Tab</td></tr><tr><td>Spellbook</td><td>B</td></tr><tr><td>Zoom camera</td><td>+ / − buttons, the − and = keys, or the mouse wheel</td></tr><tr><td>Menu</td><td>Esc or P</td></tr></table>`);
 }
 
@@ -3926,11 +3928,12 @@ function drawMini() {
   const x = $('mini').getContext('2d'); x.clearRect(0, 0, 170, 170);
   if (WHERE === 'world') {
     x.drawImage(miniBg, 0, 0); const m = (wx) => (wx / 300 + 0.5) * 170;
-    x.fillStyle = '#222'; CAVES.forEach(c => { if (c.boss && !dragonUnlocked(c.id)) return; x.beginPath(); x.arc(m(c.x), m(c.z), c.boss ? 4 : 3, 0, 7); x.fill(); if (c.boss) { x.strokeStyle = S.bosses.includes(c.id) ? '#3d9a5b' : '#ff5533'; x.lineWidth = 2; x.stroke(); } });
+    x.fillStyle = '#222'; CAVES.forEach(c => { if (c.boss && !dragonUnlocked(c.id)) return; x.beginPath(); x.arc(m(c.x), m(c.z), c.boss ? 4 : 3, 0, 7); x.fill(); if (c.boss) { x.strokeStyle = S.bosses.includes(c.id) ? '#3d9a5b' : '#ff5533'; x.lineWidth = 2; x.stroke(); } else if (caveDone(c)) { x.strokeStyle = '#7dff9a'; x.lineWidth = 2; x.stroke(); } });
     x.fillStyle = '#fff'; x.fillRect(m(VILLAGE.x) - 3, m(VILLAGE.z) - 3, 6, 6);
     x.fillStyle = '#b388ff'; x.fillRect(m(TOWER.x) - 2, m(TOWER.z) - 2, 4, 4);
     VILLAGES.forEach(v => { if (v.id === 'willow') return; x.fillStyle = v.ruined ? '#ff8a3d' : '#fff'; x.fillRect(m(v.x) - 3, m(v.z) - 3, 6, 6); });
     x.fillStyle = '#8b5a2b'; BOARDS.forEach(b => x.fillRect(m(b.x) - 2, m(b.z) - 2, 4, 4));
+    x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#3a2614'; x.fillStyle = '#ffd54a'; BOARDS.forEach(b => { if (boardOpen(b)) { x.strokeText('!', m(b.x), m(b.z) - 4); x.fillText('!', m(b.x), m(b.z) - 4); } });
     if (S.quest) { const q = QUESTS.find(q => q.id === S.quest.id); x.fillStyle = '#ffe066'; x.beginPath(); x.arc(m(q.x), m(q.z), 5, 0, 7); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 1; x.stroke(); }
     x.fillStyle = '#e74c3c'; worldEnemies.forEach(e => { if (e.alive && Math.abs(e.pos.x - P.pos.x) < 40 && Math.abs(e.pos.z - P.pos.z) < 40) x.fillRect(m(e.pos.x) - 1, m(e.pos.z) - 1, 2, 2); });
     x.save(); x.translate(m(P.pos.x), m(P.pos.z)); x.rotate(-P.face + Math.PI); x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.beginPath(); x.moveTo(0, -6); x.lineTo(4, 4); x.lineTo(-4, 4); x.closePath(); x.fill(); x.stroke(); x.restore();
@@ -3994,6 +3997,7 @@ function startPlay(save) {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // keys go to the game, not a hidden text box
   S = save; if (!S.bag) S.bag = { weapons: [...Array(S.weapon + 1).keys()], armors: [...Array((S.armor || 0) + 1).keys()], hp: 3, mp: 1, scales: S.bosses.slice() }; migrateGear(S); migrateLv(S); for (const q of QUESTS) if (q.story && q.ability && S.questsDone.includes(q.id)) QUESTS.filter(c => c.story === q.story && c.ch < q.ch && !S.questsDone.includes(c.id)).forEach(c => S.questsDone.push(c.id)); recalcStats(); P.arcana = P.maxArcana; P.armor = P.maxArmor; P.hp = Math.min(S.hp, P.maxHp); P.mana = Math.min(S.mana, P.maxMana); P.dead = false; P.spellCd = {}; P.atkT = P.dodgeCd = P.dodgeT = 0;
   if (WHERE === 'cave') exitCave(true);
+  endFishing(); updateDayNight.night = null; skyDrawn = null; fireflies = null;
   P.pos.set(S.pos.x, 0, S.pos.z); P.pos.y = groundAt(P.pos.x, P.pos.z); P.face = Math.PI;
   setHeroGear(P.mesh, S.weapon, S.gear); refreshChests(); restorePooChest(); if (!S.abil) S.abil = {}; P.flying = false; P.flyH = 0; setupArenas(); if (stuckSpot()) { const sp = homeSpot(); P.pos.set(sp.x, 0, sp.z); P.pos.y = groundAt(sp.x, sp.z); setTimeout(() => toast('You were stuck, so you were moved to a village.', true), 1500); }
   worldEnemies.forEach(e => { e.alive = true; e.hp = e.maxHp; e.state = 'idle'; e.mesh.visible = true; e.bar.visible = false; e.pos.set(e.home.x, groundAt(e.home.x, e.home.z), e.home.z);
@@ -4005,7 +4009,7 @@ function startPlay(save) {
   P.mesh.visible = true; playing = true; paused = false; camFocus.set(P.pos.x, P.pos.y + CAM.height, P.pos.z); camLead.set(0, 0, 0); prevPos.copy(P.pos); camera.position.copy(camFocus).add(CAM_OFF);
   if (S.tut >= 5) toast('Welcome back, ' + USER + '!');
 }
-function endPlay() { playing = false; P.mesh.visible = false; $('hud').classList.add('hide'); }
+function endPlay() { playing = false; P.mesh.visible = false; $('hud').classList.add('hide'); endFishing(); resetDayLight(); }
 function goHome() {
   if (WHERE === 'astral') exitAstral(true);
   if (playing) { saveGame(); endPlay(); }
@@ -4014,14 +4018,14 @@ function goHome() {
   $('scr-home').classList.remove('hide'); $('home-hello').textContent = 'Welcome, ' + USER + '!';
   renderSlots();
 }
-function slotLine(sv) { const when = sv.saved ? new Date(sv.saved).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'new'; return 'Level ' + sv.level + ' · ' + (sv.hard ? modeName(sv) + ', ' + sv.lives + (sv.lives === 1 ? ' life' : ' lives') : 'Normal') + ' · ' + S_dragons(sv) + ' · ' + when; }
+function slotLine(sv) { const when = sv.saved ? new Date(sv.saved).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'new'; return (sv.ng ? ngTag(sv) + ' · ' : '') + 'Level ' + sv.level + ' · ' + (sv.hard ? modeName(sv) + ', ' + sv.lives + (sv.lives === 1 ? ' life' : ' lives') : 'Normal') + ' · ' + S_dragons(sv) + ' · ' + when; }
 function S_dragons(sv) { const n = (sv.bosses || []).length; return n + (n === 1 ? ' dragon' : ' dragons'); }
 function renderSlots() {
   let h = '';
   for (let i = 1; i <= 3; i++) {
     const sv = Store.get(saveKey(i));
     h += `<div class="slotcard ${sv ? '' : 'empty'}"><div class="sn">${i}</div><div class="grow"><b>${sv ? 'Save ' + i : 'Empty slot'}</b><span>${sv ? escH(slotLine(sv)) : 'Start a new adventure here'}</span></div>`
-      + (sv ? `<button onclick="playSlot(${i})">Play</button><button class="ghost small" onclick="askDelete(${i})">Delete</button>` : `<button onclick="newInSlot(${i},false)">New</button><button class="red" onclick="newInSlot(${i},true)" title="10 lives, tougher monsters">Hard</button><button class="hcbtn" onclick="newInSlot(${i},'hc')" title="ONE life. Monsters hit 1.5× harder and have 2× health.">☠ Hardcore</button>`) + `</div>`;
+      + (sv ? `<button onclick="playSlot(${i})">Play</button>${(sv.bosses || []).includes('fin') ? `<button class="ngbtn" onclick="askNewGamePlus(${i})" title="Start over with your level and gear. Tougher monsters, more gold.">♾ New Game+</button>` : ''}<button class="ghost small" onclick="askDelete(${i})">Delete</button>` : `<button onclick="newInSlot(${i},false)">New</button><button class="red" onclick="newInSlot(${i},true)" title="10 lives, tougher monsters">Hard</button><button class="hcbtn" onclick="newInSlot(${i},'hc')" title="ONE life. Monsters hit 1.5× harder and have 2× health.">☠ Hardcore</button>`) + `</div>`;
   }
   $('slots').innerHTML = h;
   $('home-info').textContent = ARCADE_HOST ? ({ on: '☁️ Your saves are stored in your account, so they follow you to any computer.', notsetup: 'Saves are kept in this browser for now. (Online saves need a one-time setup by a grown-up.)', expired: 'Couldn\'t open your online saves. Press 🎮 Switch game and sign in again.', offline: 'No internet right now: saves are kept in this browser and go online next time.' }[ARC_STATUS] || 'Saves are kept in this browser on this computer.') : CLOUD ? 'Your saves sync to the cloud, so you can sign in on another computer with the game link and keep playing.' : 'Saves are kept in this browser on this computer. (Open the game link to sync saves between computers.)';
@@ -4136,11 +4140,12 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 $('cv').addEventListener('mousedown', e => { if (playing && !modalOpen && e.button === 0) attack(); });
 let currentInteract = null;
-function doInteract() { if (P.flying) { toastOnce('flyE', 'Land first (F) to do that.'); return; } if (currentInteract && !P.dead) currentInteract.act(); }
+function doInteract() { if (FISHING && fishAction()) return; if (P.flying) { toastOnce('flyE', 'Land first (F) to do that.'); return; } if (currentInteract && !P.dead) currentInteract.act(); }
 function findInteract() {
   let best = null, bd = 1e9;
   for (const it of interact) { if (it.where !== WHERE || (it.show && !it.show())) continue; const d = Math.hypot(P.pos.x - it.x, P.pos.z - it.z); if (d < it.r && d < bd) { bd = d; best = it; } }
   if (S.tut < 5 && best && best.where === 'world' && Math.hypot(best.x - CAMP.x, best.z - CAMP.z) > CAMP.r + 2) best = null;
+  if (FISHING) best = REEL_IT; else if (!best && WHERE === 'world') best = fishInteract();   // 🎣 fishing at the water's edge
   currentInteract = best;
   const lbl = best && best.label();
   if (best && lbl) { $('prompt').innerHTML = '<kbd>E</kbd> ' + lbl; $('prompt').classList.remove('hide'); } else $('prompt').classList.add('hide');
@@ -4275,15 +4280,19 @@ function updateMapLabels() {
     mapLabels = [];
     const add = (cls, text, get) => { const d = document.createElement('div'); d.className = 'ml ' + cls; box.appendChild(d); mapLabels.push({ d, text, get }); };
     VILLAGES.forEach(v => add('vil', () => '🏠 ' + v.name, () => ({ x: v.x, z: v.z })));
-    ISLETS.forEach(il => add('vil', () => (il.mage ? '🧜 ' : '🏝 ') + il.name + (il.mage ? ' · Sea Witch' : il.cave ? ' · cave Lv ' + il.cave[1] + '–' + il.cave[2] : ''), () => ({ x: il.x, z: il.z })));
+    ISLETS.forEach((il, n) => add('vil', () => (il.mage ? '🧜 ' : '🏝 ') + il.name + (il.mage ? ' · Sea Witch' : il.cave ? ' · cave Lv ' + il.cave[1] + '–' + il.cave[2] + (caveDone(CAVES.find(c => c.id === 'i' + n)) ? ' ✔' : '') : ''), () => ({ x: il.x, z: il.z })));
     for (const id in DRAGON_ARENAS) { const a = DRAGON_ARENAS[id]; add('drg', () => !dragonUnlocked(id) ? '' : (S.bosses.includes(id) ? '✔ ' : a.rogue ? '🧙 ' : '🐉 ') + a.cv.boss.name + ' · Lv ' + a.cv.boss.level, () => ({ x: a.x, z: a.z })); }
-    CAVES.filter(c => c.high && !c.island).forEach(c => add('drg', () => '☠ ' + c.name + ' · Lv ' + c.min + '–' + c.max, () => ({ x: c.x, z: c.z })));
+    CAVES.filter(c => c.high && !c.island).forEach(c => add('drg', () => (caveDone(c) ? '✔ ' : '☠ ') + c.name + ' · Lv ' + c.min + '–' + c.max, () => ({ x: c.x, z: c.z })));
+    CAVES.filter(c => !c.boss && !c.high && !c.island).forEach(c => add('cave', () => caveDone(c) ? '✔' : '🕳 Lv ' + c.min, () => ({ x: c.x, z: c.z })));   // every cave: green ✔ when done
+    BOARDS.forEach(b => add('qbd', () => { const n = boardOpen(b); return n ? '❗ ' + n + ' new quest' + (n > 1 ? 's' : '') : ''; }, () => ({ x: b.x, z: b.z })));
+    const mc = document.createElement('div'); mc.className = 'mapcount'; box.appendChild(mc); mapLabels.count = mc;
     add('you', () => '▼ YOU', () => ({ x: P.pos.x, z: P.pos.z }));
     add('qst', () => S.quest ? '★ ' + QUESTS.find(q => q.id === S.quest.id).name : '', () => S.quest ? QUESTS.find(q => q.id === S.quest.id) : null);
   }
   const w = innerWidth, h = innerHeight;
   for (const L of mapLabels) { const p = L.get(); const txt = typeof L.text === 'function' ? L.text() : L.text; if (!p || !txt) { L.d.style.display = 'none'; continue; }
-    const v = new V3(p.x, 2, p.z).project(camera); L.d.style.display = ''; L.d.textContent = txt; L.d.style.left = ((v.x + 1) / 2 * w) + 'px'; L.d.style.top = ((1 - v.y) / 2 * h) + 'px'; L.d.classList.toggle('done', L.d.classList.contains('drg') && txt.startsWith('✔')); }
+    const v = new V3(p.x, 2, p.z).project(camera); L.d.style.display = ''; L.d.textContent = txt; L.d.style.left = ((v.x + 1) / 2 * w) + 'px'; L.d.style.top = ((1 - v.y) / 2 * h) + 'px'; L.d.classList.toggle('done', (L.d.classList.contains('drg') || L.d.classList.contains('cave')) && txt.startsWith('✔')); }
+  if (mapLabels.count) mapLabels.count.textContent = '✔ Caves done: ' + cavesDone() + '/' + CAVE_LIST().length + '   ·   🐉 Dragons: ' + S.bosses.filter(isDragonId).length + '/5' + (USERSET.daynight ? '   ·   ' + clockText() : '');
   box.style.opacity = Math.min(1, (mapK - 0.6) / 0.3);
 }
 
@@ -4339,6 +4348,7 @@ function openSettings() {
   let h = '';
   h += row('🧭 Guide arrow', 'An arrow that points to your quest, or to the next dragon when you have no quest.', opt('arrow', true, 'On') + opt('arrow', false, 'Off'));
   h += row('⏱ Speedrun timer', 'Shows your play time and split times when you beat each dragon. Your best time is saved.', opt('timer', true, 'On') + opt('timer', false, 'Off'));
+  h += row('🌗 Day and night', 'The sun sets and rises (one day = 20 minutes). Nights are darker, and some fish only bite at night. Off = always sunny.', opt('daynight', true, 'On') + opt('daynight', false, 'Always day'));
   h += row('🖥 Graphics', 'Low makes the game run faster on slow computers and phones: lower resolution, shorter view distance, no small flowers, grass or floating pollen.', opt('gfx', 'high', 'High') + opt('gfx', 'low', 'Low'));
   h += row('🎵 Battle music', 'Epic music during dragon fights and quest bosses.', `<button class="${SND.on.music ? 'on' : 'ghost'}" onclick="if(!SND.on.music)toggleSound('music');openSettings()">On</button><button class="${!SND.on.music ? 'on' : 'ghost'}" onclick="if(SND.on.music)toggleSound('music');openSettings()">Off</button>`);
   h += row('🔊 Sound effects', 'Sword hits, fanfares, roars, chests.', `<button class="${SND.on.sfx ? 'on' : 'ghost'}" onclick="if(!SND.on.sfx)toggleSound('sfx');openSettings()">On</button><button class="${!SND.on.sfx ? 'on' : 'ghost'}" onclick="if(SND.on.sfx)toggleSound('sfx');openSettings()">Off</button>`);
@@ -4658,7 +4668,7 @@ function rollCredits() {
     ['Villains', 'h'], ['Elder Dragon Ignarok · The Hollow King', 'small'], ['Malvoran the Rogue Mage · The Gloom Bat Queen', 'small'], ['Carmelo (age 4)', 'small'],
     ['Friends', 'h'], ['Mage Elowen · Brother Thorne · Archmage Lyra', 'small'], ['Pyra the Ember Witch · Marina the Sea Witch', 'small'], ['Goldie the Merchant · Master Corwin', 'small'], ['and every villager on the island', 'small'],
     ['Special thanks', 'h'], ['Mom & Dad', 'small'], ['Everyone who plays', 'small'], ['', 'gap'], ['Thanks for playing!', 'title']];
-  $('end-stage').innerHTML = `<div class="credits"><div class="roll">${lines.map(([t, k]) => `<div class="c-${k}">${escH(t)}</div>`).join('')}</div></div><button id="end-done" class="big" onclick="endEnding()">Keep exploring</button>`;
+  $('end-stage').innerHTML = `<div class="credits"><div class="roll">${lines.map(([t, k]) => `<div class="c-${k}">${escH(t)}</div>`).join('')}</div></div><button id="end-done" class="big" onclick="endEnding()">Keep exploring</button><button class="big ngbtn" onclick="ngFromEnding()">♾ New Game+</button>`;
 }
 function endEnding() {
   ENDING = false; fwOn = false; $('ending').classList.add('hide'); $('hud').classList.remove('hide'); $('end-stage').innerHTML = '';
@@ -4678,7 +4688,8 @@ function openTravel(from, msg) {
   S.visited = S.visited || {}; S.visited[from] = true;
   const rows = VILLAGES.map(v => { const here = v.id === from, seen = S.visited[v.id] && CRYSTAL_SPOT[v.id], d = Math.round(Math.hypot(v.x - P.pos.x, v.z - P.pos.z));
     return `<div class="card ${seen || here ? '' : 'locked'}"><div class="tvicon">${here ? '📍' : seen ? '✨' : '❔'}</div><div class="grow"><h3>${seen || here ? v.name : '???'}</h3><p>${here ? 'You are here.' : seen ? d + ' m away' : 'Visit this village first to unlock it.'}</p></div>${here ? '<span class="done">Here</span>' : seen ? `<button onclick="fastTravel('${v.id}')">Travel</button>` : '<span class="tiny">🔒</span>'}</div>`; }).join('');
-  openModal('Healing Crystal', `<p>💎 ${msg}</p><h3>Fast travel</h3>${rows}`);
+  const rest = USERSET.daynight ? `<h3>Rest</h3><div class="card"><div class="tvicon">🛏</div><div class="grow"><h3>${clockText()}</h3><p>Rest by the crystal to skip ahead. You wake up fully healed.</p></div><button onclick="restUntil(7)">☀️ Until morning</button><button class="purple" onclick="restUntil(21)">🌙 Until night</button></div>` : '';
+  openModal('Healing Crystal', `<p>💎 ${msg}</p>${rest}<h3>Fast travel</h3>${rows}`);
 }
 function fastTravel(id) {
   const t = chestThreat(); if (t) { toast('You can\'t travel while ' + (t.name ? 'the ' + t.name : 'a monster') + ' is after you!'); return; }
@@ -4691,8 +4702,313 @@ function fastTravel(id) {
   toast('Traveled to ' + villageOf(id).name + '!'); saveGame();
 }
 
+// =====================================================================
+//  DAY & NIGHT, FISHING, NEW GAME+, MAP MARKERS (Dec 12)
+//  - A full day takes 20 real minutes. Nights are darker (Night Sight helps),
+//    the pollen turns into fireflies, and your knight carries a lantern.
+//  - Fishing: stand on land next to water and press E. Some fish only bite at night.
+//  - New Game+: after you beat the Elder Dragon, start over with your level and
+//    gear. Monsters get tougher every time, and you earn more gold.
+//  - World map: every cave gets a marker; finished caves glow green with a ✔.
+//    Quest boards with new quests get a ❗ (on the map, minimap and in the world).
+// =====================================================================
+if (USERSET.daynight == null) USERSET.daynight = true;
+const DAY = { minutes: 20, startHour: 8 };   // 24 game hours = 20 real minutes
+const NG = { health: 0.6, damage: 0.35, gold: 0.5 };   // per New Game+ round: +60% monster health, +35% damage, +50% gold
+
+// ---------- 1) DAY & NIGHT ----------
+const DN = {
+  daySky: ['#3f9cff', '#8fd3ff', '#d8f3ff'], nightSky: ['#060a22', '#121d48', '#22305c'], duskSky: ['#3a4a9a', '#e88a5a', '#ffc98a'],
+  hemiDay: new THREE.Color(0xe8f6ff), hemiNight: new THREE.Color(0x5a6ab0), gndDay: new THREE.Color(0x5f8a4a), gndNight: new THREE.Color(0x232c48),
+  sunDay: new THREE.Color(0xfff0d0), sunNight: new THREE.Color(0x9ab4ff), sunDusk: new THREE.Color(0xffa060),
+  fogDay: new THREE.Color(0xcdeeff), fogNight: new THREE.Color(0x0f1838), fogDusk: new THREE.Color(0xf0b890),
+};
+let skyDrawn = null, fireflies = null;
+function gameHour() { return S && S.clock != null ? S.clock : DAY.startHour; }
+function lightK() { if (!USERSET.daynight || !S) return 1; const h = gameHour(); return smooth(5, 7, h) * (1 - smooth(19, 21, h)); }
+function duskK() { if (!USERSET.daynight || !S) return 0; const h = gameHour(); return Math.max(0, 1 - Math.abs(h - 6) / 1.3) + Math.max(0, 1 - Math.abs(h - 20) / 1.3); }
+function isNight() { return lightK() < 0.35; }
+function clockText() { const h = gameHour(), hh = Math.floor(h), mm = Math.floor((h - hh) * 4) * 15, h12 = hh % 12 || 12;
+  return (isNight() ? '🌙 ' : duskK() > 0.3 ? '🌅 ' : '☀️ ') + h12 + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' AM' : ' PM') + ' · Day ' + (S.day || 1); }
+function drawSky(k, dk) {
+  const key = Math.round(k * 40) + '_' + Math.round(dk * 20); if (key === skyDrawn) return; skyDrawn = key;
+  const c = skyTex.image, x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256), a = new THREE.Color(), b = new THREE.Color();
+  [0, 0.55, 1].forEach((stop, i) => { a.set(DN.nightSky[i]).lerp(b.set(DN.daySky[i]), k); a.lerp(b.set(DN.duskSky[i]), dk * 0.6); gr.addColorStop(stop, '#' + a.getHexString()); });
+  x.fillStyle = gr; x.fillRect(0, 0, c.width, c.height); skyTex.needsUpdate = true;
+}
+function applyDayNight() {
+  if (WHERE !== 'world') return;
+  let k = lightK(); const dk = Math.min(1, duskK());
+  if (hasPower('dark')) k = Math.max(k, 0.45);   // Night Sight: nights are much easier to see in
+  k = Math.max(k, mapK * 0.85);                     // the world map stays bright enough to read
+  hemi.intensity = lerp(0.42, 0.82, k); sun.intensity = lerp(0.28, 0.95, k);
+  hemi.color.copy(DN.hemiNight).lerp(DN.hemiDay, k); hemi.groundColor.copy(DN.gndNight).lerp(DN.gndDay, k);
+  sun.color.copy(DN.sunNight).lerp(DN.sunDay, k).lerp(DN.sunDusk, dk * 0.55);
+  scene.fog.color.copy(DN.fogNight).lerp(DN.fogDay, k).lerp(DN.fogDusk, dk * 0.35);
+  torch.intensity = (1 - k) * 1.7;   // your knight's lantern
+  drawSky(k, dk);
+  const ff = k < 0.5;   // pollen turns into glowing fireflies at night
+  if (pollen && ff !== fireflies) { fireflies = ff; pollen.forEach(p => { p.sp.material.color.setHex(ff ? 0xc8ff5a : 0xfff2b0); p.sp.scale.setScalar(ff ? 0.32 : 0.18 + Math.random() * 0.15); }); }
+}
+function resetDayLight() { hemi.intensity = 0.82; sun.intensity = 0.95; hemi.color.copy(DN.hemiDay); hemi.groundColor.copy(DN.gndDay); sun.color.copy(DN.sunDay); scene.fog.color.copy(DN.fogDay); torch.intensity = 0; drawSky(1, 0); }
+function updateDayNight(dt) {
+  if (S.clock == null) S.clock = DAY.startHour; if (!S.day) S.day = 1;
+  if (USERSET.daynight && !modalOpen && !mapMode && !ENDING && S.tut >= 5) {
+    S.clock += dt * 24 / (DAY.minutes * 60);
+    if (S.clock >= 24) { S.clock -= 24; S.day++; }
+    const was = updateDayNight.night, now = isNight();
+    if (was != null && was !== now && WHERE === 'world') toast(now ? '🌙 Night falls. Some fish only bite at night!' : '☀️ The sun is rising. Good morning!');
+    updateDayNight.night = now;
+  }
+  applyDayNight();
+  const el = $('clock'); if (el) { el.classList.toggle('hide', !USERSET.daynight); if (USERSET.daynight) el.textContent = clockText(); }
+}
+function restUntil(h) {
+  if (h <= S.clock) S.day = (S.day || 1) + 1; S.clock = h; updateDayNight.night = isNight();
+  closeModal(); flashScreen(); P.hp = P.maxHp; P.mana = P.maxMana; applyDayNight();
+  toast(h < 12 ? '☀️ You rested until morning. Good morning!' : '🌙 You rested until night. Watch out in the dark!', true); saveGame();
+}
+
+// ---------- 2) FISHING ----------
+// r: 0 junk, 1 common, 2 uncommon, 3 rare, 4 legendary · water: any / fresh (lakes + rivers) / lake / river / sea · time: any / day / night
+const FISH = [
+  { id: 'boot', name: 'Old Boot', r: 0, water: 'any', time: 'any', gold: 1, color: '#6b4a2e', shape: 'boot', cm: [25, 32], desc: 'Somebody lost a shoe. Yuck!' },
+  { id: 'minnow', name: 'Minnow', r: 1, water: 'fresh', time: 'any', gold: 12, color: '#b8c8cc', shape: 'fish', cm: [4, 9], desc: 'A tiny silver fish. Everybody catches one first.' },
+  { id: 'bluegill', name: 'Bluegill', r: 1, water: 'lake', time: 'any', gold: 18, color: '#4a8ad0', shape: 'round', cm: [12, 22], desc: 'A round blue fish that loves quiet lakes.' },
+  { id: 'perch', name: 'River Perch', r: 1, water: 'river', time: 'any', gold: 18, color: '#c8b040', shape: 'fish', cm: [15, 28], desc: 'Striped and speedy. Lives in the rivers.' },
+  { id: 'bass', name: 'Sea Bass', r: 1, water: 'sea', time: 'any', gold: 22, color: '#5a7a8a', shape: 'fish', cm: [30, 55], desc: 'The most common fish in the sea around the island.' },
+  { id: 'trout', name: 'Rainbow Trout', r: 2, water: 'river', time: 'day', gold: 45, color: '#e07a9a', shape: 'fish', cm: [30, 60], desc: 'Shines every color in the sunlight. Only bites during the day.' },
+  { id: 'salmon', name: 'Silver Salmon', r: 2, water: 'fresh', time: 'any', gold: 55, color: '#f08a5a', shape: 'fish', cm: [50, 90], desc: 'A strong fish that swims up the rivers.' },
+  { id: 'puffer', name: 'Pufferfish', r: 2, water: 'sea', time: 'any', gold: 60, color: '#e8c84a', shape: 'puffer', cm: [15, 35], desc: 'Puffs up into a spiky ball when it gets scared.' },
+  { id: 'catfish', name: 'Whisker Catfish', r: 2, water: 'lake', time: 'night', gold: 70, color: '#7a6a5a', shape: 'cat', cm: [40, 120], desc: 'Hides on the bottom of lakes and comes out at night.' },
+  { id: 'carp', name: 'Golden Carp', r: 3, water: 'lake', time: 'day', gold: 220, color: '#ffc83a', shape: 'round', cm: [40, 80], desc: 'A lucky golden fish. Only bites in the daytime.' },
+  { id: 'glowfin', name: 'Glowfin', r: 3, water: 'fresh', time: 'night', gold: 260, color: '#6affd0', shape: 'fish', glow: true, cm: [20, 40], desc: 'Its fins glow in the dark. Only bites at night.' },
+  { id: 'sword', name: 'Swordfish', r: 3, water: 'sea', time: 'day', gold: 300, color: '#4a6ab0', shape: 'sword', cm: [150, 300], desc: 'Its nose is a sword! Lives in the open sea.' },
+  { id: 'eel', name: 'Moon Eel', r: 3, water: 'sea', time: 'night', gold: 320, color: '#c8d0ff', shape: 'eel', glow: true, cm: [80, 200], desc: 'A long, glowing eel that only comes up under the moon.' },
+  { id: 'koi', name: 'Ember Koi', r: 4, water: 'fresh', time: 'any', gold: 900, color: '#ff5a2a', shape: 'fish', glow: true, cm: [60, 100], desc: 'A legendary fish as hot as a dragon\'s breath.' },
+  { id: 'dragonfin', name: 'Dragonfin', r: 4, water: 'sea', time: 'night', gold: 1500, color: '#8a3ad6', shape: 'dragon', glow: true, cm: [200, 400], desc: 'A fish with dragon wings! Only seen in the sea at night.' },
+];
+const FISH_RARITY = [
+  { name: 'Junk', color: '#9a8a7a', w: 6, zone: 0.40, speed: 0.8, hits: 1, xp: 0 },
+  { name: 'Common', color: '#cfd8dc', w: 50, zone: 0.34, speed: 1.0, hits: 1, xp: 0.12 },
+  { name: 'Uncommon', color: '#7dff9a', w: 26, zone: 0.26, speed: 1.3, hits: 1, xp: 0.25 },
+  { name: 'Rare', color: '#6ab8ff', w: 9, zone: 0.19, speed: 1.55, hits: 2, xp: 0.6 },
+  { name: 'Legendary', color: '#ffb02e', w: 1.6, zone: 0.14, speed: 1.85, hits: 3, xp: 1.5 },
+];
+const WATER_NAME = { any: 'any water', fresh: 'lakes and rivers', lake: 'lakes', river: 'rivers', sea: 'the sea' };
+const TIME_NAME = { any: 'day or night', day: 'daytime only', night: 'night only' };
+function fishArt(f, px) {
+  px = px || 72; const c = f.color, eye = '<circle cx="62" cy="27" r="3.2" fill="#fff"/><circle cx="63" cy="27" r="1.7" fill="#111"/>';
+  const glow = f.glow ? `<defs><radialGradient id="fg_${f.id}"><stop offset="0" stop-color="${c}" stop-opacity=".7"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><ellipse cx="45" cy="30" rx="44" ry="28" fill="url(#fg_${f.id})"/>` : '';
+  const out = 'stroke="#1a1420" stroke-width="2.4" stroke-linejoin="round"';
+  let body;
+  if (f.shape === 'boot') body = `<path d="M28 8 L48 8 L48 36 L74 40 Q82 44 78 52 L22 52 Q18 52 20 44 Z" fill="${c}" ${out}/><path d="M24 46 L78 46" stroke="#3a2614" stroke-width="3"/><path d="M30 14 L46 14 M30 20 L46 20" stroke="#d9c49a" stroke-width="2"/>`;
+  else if (f.shape === 'eel') body = `<path d="M8 34 Q20 18 36 30 T62 28 Q74 24 78 30 Q74 38 62 36 Q48 40 36 38 T10 40 Z" fill="${c}" ${out}/><circle cx="70" cy="29" r="2.4" fill="#fff"/><circle cx="70.6" cy="29" r="1.3" fill="#111"/>`;
+  else {
+    const ry = f.shape === 'round' || f.shape === 'puffer' ? 18 : 12, rx = f.shape === 'round' || f.shape === 'puffer' ? 24 : 28;
+    body = `<path d="M18 30 L4 16 L8 30 L4 44 Z" fill="${c}" ${out}/>`
+      + `<path d="M36 ${30 - ry + 2} Q46 ${30 - ry - 10} 56 ${30 - ry + 2} Z" fill="${c}" ${out}/>`
+      + (f.shape === 'dragon' ? `<path d="M40 22 L30 2 L46 12 L52 0 L56 20 Z" fill="#c890ff" ${out}/>` : '')
+      + `<ellipse cx="44" cy="30" rx="${rx}" ry="${ry}" fill="${c}" ${out}/>`
+      + `<path d="M${44 - rx + 8} ${30 + ry * 0.35} Q44 ${30 + ry * 0.9} ${44 + rx - 6} ${30 + ry * 0.3}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3"/>`
+      + (f.shape === 'sword' ? `<path d="M70 28 L90 29 L70 32 Z" fill="#dfe6ee" ${out}/>` : '')
+      + (f.shape === 'cat' ? `<path d="M68 32 Q78 38 84 36 M68 34 Q76 44 80 46" fill="none" stroke="#1a1420" stroke-width="1.8"/>` : '')
+      + (f.shape === 'puffer' ? [0, 1, 2, 3, 4, 5, 6].map(i => { const a = -2.6 + i * 0.75, x = 44 + Math.cos(a) * rx, y = 30 + Math.sin(a) * ry; return `<path d="M${x} ${y} L${44 + Math.cos(a) * (rx + 7)} ${30 + Math.sin(a) * (ry + 7)}" stroke="#1a1420" stroke-width="2"/>`; }).join('') : '')
+      + eye;
+  }
+  return `<svg viewBox="0 0 92 60" width="${px}" height="${px * 60 / 92}">${glow}${body}</svg>`;
+}
+function waterType(x, z) { if (LAKES.some(l => Math.hypot(l.x - x, l.z - z) < l.r + 6)) return 'lake'; if (RIVERS.some(rv => distLine(x, z, rv) < 9)) return 'river'; return 'sea'; }
+function fishFits(f, water, night) { const wOk = f.water === 'any' || f.water === water || (f.water === 'fresh' && water !== 'sea'); const tOk = f.time === 'any' || (f.time === 'night') === night; return wOk && tOk; }
+function pickFish(water) {
+  const night = isNight(), list = FISH.filter(f => fishFits(f, water, night));
+  const w = f => FISH_RARITY[f.r].w * (night && f.r >= 3 ? 1.5 : 1) * (f.r === 4 && S.level < 25 ? 0.4 : 1);
+  let tot = list.reduce((a, f) => a + w(f), 0), r = Math.random() * tot;
+  for (const f of list) { r -= w(f); if (r <= 0) return f; } return list[0];
+}
+function fishKinds() { return S && S.fish ? FISH.filter(f => S.fish[f.id]).length : 0; }
+let FISHING = null, fishSpotCache = null, fishCheckAt = 0;
+const FISH_IT = { where: 'world', x: 0, z: 0, r: 99, label: () => '🎣 Fish here', act: () => startFishing() };
+const REEL_IT = { where: 'world', x: 0, z: 0, r: 99, label: () => FISHING && FISHING.phase === 'bite' ? '❗ <b>Pull!</b> A fish is biting!' : FISHING && FISHING.phase === 'reel' ? 'Reel it in!' : '🎣 Wait for the bobber to dip... (walk away to stop)', act: () => fishAction() };
+function fishSpot() {
+  if (WHERE !== 'world' || P.flying || P.dead || !S || S.tut < 5) return null;
+  if (heightAt(P.pos.x, P.pos.z) < -0.12 && bridgeAt(P.pos.x, P.pos.z) == null) return null;   // stand on land (or a bridge)
+  for (const o of [0, 0.45, -0.45, 0.9, -0.9, 1.5, -1.5, 2.2, -2.2, Math.PI]) for (const d of [5, 4, 3]) {
+    const a = P.face + o, x = P.pos.x + Math.sin(a) * d, z = P.pos.z + Math.cos(a) * d;
+    if (heightAt(x, z) < -0.3 && Math.abs(x) < WORLD_EDGE && Math.abs(z) < WORLD_EDGE && !onFloe(x, z) && !arenaAt(x, z, 2) && bridgeAt(x, z) == null) return { x, z, a };
+  }
+  return null;
+}
+// called by findInteract when nothing else is close by
+function fishInteract() {
+  if (FISHING) return REEL_IT;
+  const now = performance.now(); if (now > fishCheckAt) { fishCheckAt = now + 150; fishSpotCache = fishSpot(); }
+  return fishSpotCache ? FISH_IT : null;
+}
+function plop(big) { if (!sndOK() || !SND.on.sfx) return; const t = SND.ctx.currentTime + 0.01; tone(big ? 320 : 520, t, 0.18, { type: 'sine', vol: 0.18, slide: big ? 120 : 220 }); hiss(t, 0.25, { f: 900, fTo: 300, vol: big ? 0.25 : 0.12 }); }
+function startFishing() {
+  const t = chestThreat(); if (t) { toast('You can\'t fish while ' + (t.name ? 'the ' + t.name : 'a monster') + ' is after you!'); return; }
+  const sp = fishSpot(); if (!sp) return;
+  P.face = sp.a; const g = new THREE.Group();
+  const bob = new THREE.Group(); const top = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), new THREE.MeshLambertMaterial({ color: 0xe8352b, emissive: 0x5a0a06 })); top.position.y = 0.16;
+  const bot = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x333333 })); bot.position.y = -0.1; bob.add(top, bot); bob.position.set(sp.x, -0.05, sp.z);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, 3, 6), new THREE.MeshLambertMaterial({ color: 0x8b5a2b }));
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]); const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }));
+  g.add(bob, rod, line); worldGroup.add(g);
+  FISHING = { phase: 'wait', t: 1.8 + Math.random() * 4.5, x: sp.x, z: sp.z, px: P.pos.x, pz: P.pos.z, water: waterType(sp.x, sp.z), g, bob, rod, line, nib: 0.6 + Math.random() };
+  plop(false);
+  if (!S.fishTip) { S.fishTip = 1; toast('🎣 Wait for the bobber to dip, then press E (or Space, or tap) fast!', true); }
+}
+function endFishing(msg) {
+  if (!FISHING) return; const f = FISHING; FISHING = null; worldGroup.remove(f.g); disposeTree(f.g); $('reel').classList.add('hide'); if (msg) toast(msg);
+}
+function fishAction() {
+  const F = FISHING; if (!F) return false;
+  if (F.phase === 'wait') { toastOnce('fishwait', 'Not yet! Wait for the bobber to dip.'); return true; }
+  if (F.phase === 'bite') {
+    F.fish = pickFish(F.water); const R = FISH_RARITY[F.fish.r];
+    F.phase = 'reel'; F.m = 0; F.dir = 1; F.speed = 0.8 * R.speed; F.hits = 0; F.need = R.hits; F.miss = 0; F.zone = R.zone; F.c = 0.25 + Math.random() * 0.5;
+    $('reel').classList.remove('hide'); drawReel(); plop(true); return true;
+  }
+  if (F.phase === 'reel') {
+    if (Math.abs(F.m - F.c) <= F.zone / 2) {
+      F.hits++; sfx('hit');
+      if (F.hits >= F.need) { catchFish(F.fish); return true; }
+      F.c = 0.2 + Math.random() * 0.6; F.speed *= 1.15; F.zone *= 0.9; toastOnce('fishmore', 'Got it! Again! (' + F.hits + '/' + F.need + ')');
+    } else {
+      F.miss++; const bar = $('reel-bar'); bar.classList.remove('shake'); void bar.offsetWidth; bar.classList.add('shake');
+      if (F.miss >= 2) { endFishing(F.fish.r >= 3 ? 'Oh no! The line snapped. That felt like a big one...' : 'The line snapped! The fish got away.'); return true; }
+      toastOnce('fishmiss', 'Missed! One more miss and the line snaps.');
+    }
+    drawReel(); return true;
+  }
+  return false;
+}
+function drawReel() {
+  const F = FISHING; if (!F || F.phase !== 'reel') return;
+  $('reel-zone').style.left = ((F.c - F.zone / 2) * 100) + '%'; $('reel-zone').style.width = (F.zone * 100) + '%';
+  $('reel-hook').style.left = (F.m * 100) + '%';
+  $('reel-dots').innerHTML = Array.from({ length: F.need }, (_, i) => `<i class="${i < F.hits ? 'on' : ''}"></i>`).join('') + ' <span>' + (F.miss ? '❌' : '') + '</span>';
+}
+function catchFish(f) {
+  const R = FISH_RARITY[f.r], size = Math.round(f.cm[0] + Math.random() * Math.random() * (f.cm[1] - f.cm[0]));
+  S.fish = S.fish || {}; const rec = S.fish[f.id] || (S.fish[f.id] = { n: 0, best: 0 }); const isNew = !rec.n, record = size > rec.best && rec.n > 0;
+  rec.n++; rec.best = Math.max(rec.best, size); if (isNight()) S.fishNight = true;
+  endFishing();
+  const gold = f.r === 0 ? 1 : Math.round(f.gold * (1 + S.level / 25));
+  giveGold(gold); if (R.xp) gainXp(Math.round(SETTINGS.xpBase(Math.max(1, S.level)) * R.xp));
+  sfx(f.r >= 3 ? 'questComplete' : 'chest'); if (f.r >= 3) celebrate(f.r === 4 ? 0xffb02e : 0x6ab8ff, f.r === 4);
+  banner(f.r === 0 ? 'You caught... an Old Boot!' : (isNew ? 'NEW FISH! ' : '') + f.name + '!', R.name + ' · ' + size + ' cm' + (record ? ' · NEW RECORD!' : '') + ' · sold to Goldie for ' + gold + ' gold');
+  const ba = $('ban-art'); if (ba) { ba.innerHTML = fishArt(f, 96); ba.style.display = ''; }
+  if (isNew) setTimeout(() => toast('🐟 ' + f.name + ' added to your Fish Book (' + fishKinds() + '/' + FISH.length + '). Open it from the Menu.', true), 1600);
+  saveGame();
+}
+function updateFishing(dt) {
+  const F = FISHING; if (!F || modalOpen || mapMode) return;
+  if (WHERE !== 'world' || P.dead || P.flying || Math.hypot(P.pos.x - F.px, P.pos.z - F.pz) > 0.6) { endFishing(); return; }
+  if (F.phase !== 'reel' && chestThreat()) { endFishing('A monster is coming! You stopped fishing.'); return; }
+  const fx = Math.sin(P.face), fz = Math.cos(P.face);
+  const base = new V3(P.pos.x + fx * 0.5 + fz * 0.4, P.pos.y + 1.1, P.pos.z + fz * 0.5 - fx * 0.4), tip = new V3(P.pos.x + fx * 2.1 + fz * 0.4, P.pos.y + 3.1, P.pos.z + fz * 2.1 - fx * 0.4);
+  F.rod.position.copy(base).lerp(tip, 0.5); F.rod.lookAt(tip); F.rod.rotateX(Math.PI / 2);
+  let y = 0.05 + Math.sin(TIME * 3) * 0.04;
+  if (F.phase === 'wait') { F.t -= dt; F.nib -= dt; if (F.nib < 0) { F.nib = 0.8 + Math.random() * 1.6; F.dip = 0.15; } if (F.dip > 0) { F.dip -= dt; y -= 0.12; }
+    if (F.t <= 0) { F.phase = 'bite'; F.t = 1.15; plop(true); sparkle(F.x, 0.2, F.z, 0xffffff, 12, 3, 0.4); floatNum(P.pos, '❗', '#ffd54a', 4); } }
+  else if (F.phase === 'bite') { y = -0.3 + Math.sin(TIME * 30) * 0.06; F.t -= dt; if (F.t <= 0) endFishing('Too slow! The fish got away.'); }
+  else if (F.phase === 'reel') { y = -0.2 + Math.sin(TIME * 18) * 0.08; F.m += F.dir * F.speed * dt; if (F.m > 1) { F.m = 1; F.dir = -1; } if (F.m < 0) { F.m = 0; F.dir = 1; } drawReel(); }
+  if (!FISHING) return;
+  F.bob.position.y = y; const p = F.line.geometry.attributes.position; p.setXYZ(0, tip.x, tip.y, tip.z); p.setXYZ(1, F.x, y + 0.2, F.z); p.needsUpdate = true;
+}
+function openFishBook() {
+  const n = fishKinds();
+  let h = `<p>Stand on land right next to a lake, river or the sea and press <kbd>E</kbd>. When the bobber dips, press <kbd>E</kbd> (or Space, or tap) fast, then stop the hook in the green part. Some fish only bite at night, some only in the day.</p><p><b>Kinds caught: ${n}/${FISH.length}</b></p><div class="fishgrid">`;
+  FISH.forEach(f => { const rec = S.fish && S.fish[f.id], R = FISH_RARITY[f.r];
+    h += `<div class="fishcard ${rec ? '' : 'unk'}"><div class="fart">${fishArt(f, 84)}</div><b>${rec ? f.name : '???'}</b><span class="fr" style="color:${R.color}">${R.name}</span>`
+      + `<em>${rec ? escH(f.desc) : 'Not caught yet.'}</em><span class="tiny">📍 ${WATER_NAME[f.water]} · ${f.time === 'night' ? '🌙' : f.time === 'day' ? '☀️' : '🕐'} ${TIME_NAME[f.time]}</span>`
+      + (rec ? `<span class="tiny">Caught ${rec.n}× · biggest ${rec.best} cm</span>` : '') + `</div>`; });
+  openModal('🎣 Fish Book', h + `</div><button class="big" onclick="openPause()">Back</button>`);
+}
+
+// ---------- 3) CAVES DONE + MAP MARKERS ----------
+const CAVE_LIST = () => CAVES.filter(c => !c.boss);
+function caveDone(cv) { if (!S || !cv) return false; if (cv.boss) return S.bosses.includes(cv.id); return S.opened.includes(cv.id + '_w') && S.opened.includes(cv.id + '_a'); }
+function cavesDone() { return S ? CAVE_LIST().filter(caveDone).length : 0; }
+function caveChestOpened(id) {
+  const cv = CAVE && CAVE.def; if (!cv || cv.boss || !/_[wa]$/.test(id) || !caveDone(cv)) return;
+  setTimeout(() => toast('✔ ' + cv.name + ' complete! It now has a green ✔ on your world map. (' + cavesDone() + '/' + CAVE_LIST().length + ' caves)', true), 1800);
+}
+function boardOpen(b) { return S ? QUESTS.filter(q => q.board === b.id && questState(q) === 'open').length : 0; }
+// a bouncing ❗ above every quest board that has new quests
+let BOARD_MARKS = null, boardMarkT = 0;
+function updateBoardMarks(dt) {
+  if (!BOARD_MARKS) {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+    x.fillStyle = '#ffd54a'; x.strokeStyle = '#3a2614'; x.lineWidth = 8; x.beginPath(); x.arc(64, 64, 52, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = '#3a2614'; x.font = 'bold 86px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', 64, 70);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    BOARD_MARKS = BOARDS.map(b => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); sp.scale.setScalar(1.7); sp.renderOrder = 5; sp.position.set(b.x, heightAt(b.x, b.z) + 5, b.z); worldGroup.add(sp); return { sp, b, y: sp.position.y }; });
+  }
+  if ((boardMarkT -= dt) <= 0) { boardMarkT = 0.5; BOARD_MARKS.forEach(m => { m.sp.visible = S.tut >= 5 && boardOpen(m.b) > 0; }); }
+  BOARD_MARKS.forEach((m, i) => { if (m.sp.visible) m.sp.position.y = m.y + Math.abs(Math.sin(TIME * 2.4 + i)) * 0.6; });
+}
+
+// ---------- 4) NEW GAME+ ----------
+function ngTag(sv) { return sv && sv.ng ? 'NG+' + (sv.ng > 1 ? sv.ng : '') : ''; }
+function makeNewGamePlus(sv) {
+  sv.ng = (sv.ng || 0) + 1; sv.bosses = []; sv.questsDone = []; sv.quest = null; sv.opened = (sv.opened || []).filter(id => id === 'tut');
+  sv.won = false; sv.run = { t: 0, splits: {} }; sv.pos = { x: CAMP.x, z: CAMP.z + 2 }; sv.inCave = null; sv.clock = DAY.startHour; sv.day = 1; sv.tut = Math.max(sv.tut || 0, 5);
+  return sv;
+}
+function ngInfo(sv) { const n = (sv.ng || 0) + 1;
+  return `<p>Start <b>New Game+${n > 1 ? n : ''}</b> on this save?</p><p>✅ You keep your <b>level, gear, gold, spells, powers, Fish Book and achievements</b>.</p><p>🔄 All 5 dragons, every quest and every treasure chest come back.</p><p>☠ Every monster gets <b>+${Math.round(NG.health * n * 100)}% health</b> and <b>+${Math.round(NG.damage * n * 100)}% damage</b>. 💰 You earn <b>+${Math.round(NG.gold * n * 100)}% gold</b>.</p>`; }
+function askNewGamePlus(i) {
+  const sv = Store.get(saveKey(i)); if (!sv) return;
+  window._yes = () => { closeModal(); makeNewGamePlus(sv); sv.slot = i; Store.set(saveKey(i), sv); cloudPushSave(i); startPlay(sv); setTimeout(() => banner('NEW GAME+' + (sv.ng > 1 ? sv.ng : '') + '!', 'The dragons are back, and the monsters are tougher. Good luck, hero!'), 600); };
+  openModal('♾ New Game+', ngInfo(sv) + `<div style="display:flex;gap:8px"><button class="big purple" onclick="_yes()">Start New Game+</button><button class="big" onclick="closeModal()">Cancel</button></div>`);
+}
+function ngFromEnding() { const i = S.slot || 1; endEnding(); saveGame(); askNewGamePlus(i); }
+
+// ---------- DOM + per-frame ----------
+(function buildNewDom() {
+  const d = document.createElement('div'); d.innerHTML = `<div id="clock" class="hide"></div>
+  <div id="reel" class="hide" onclick="fishAction()"><div class="reel-t">🎣 Reel it in! Press <kbd>E</kbd> / Space / tap when the hook is in the green!</div>
+    <div id="reel-bar"><div id="reel-zone"></div><div id="reel-hook"></div></div><div id="reel-dots"></div></div>`;
+  $('hud').appendChild(d.firstElementChild); $('hud').appendChild(d.firstElementChild);
+  const st = document.createElement('style'); st.textContent = `
+  #clock { position: absolute; right: 14px; top: 216px; width: 170px; text-align: center; font-weight: bold; font-size: 13px; text-shadow: 1px 1px 0 #000; }
+  #clock.hide, #reel.hide { display: none; }
+  #tracker { top: 240px; }
+  #reel { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); width: min(460px, 86vw); background: rgba(20,30,46,.88); border: 3px solid #7ab8e8; border-radius: 14px; padding: 10px 14px 12px; text-align: center; cursor: pointer; pointer-events: auto; z-index: 6; }
+  #reel .reel-t { font-weight: bold; font-size: 14px; margin-bottom: 8px; } #reel kbd { background: #ffd54a; color: #3a2614; border-radius: 5px; padding: 0 6px; }
+  #reel-bar { position: relative; height: 26px; border-radius: 13px; background: linear-gradient(#1b4a6e, #10324d); border: 2px solid #0a1a2a; overflow: hidden; }
+  #reel-bar.shake { animation: reelShake .35s; } @keyframes reelShake { 0%,100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  #reel-zone { position: absolute; top: 0; bottom: 0; background: linear-gradient(#5dff8a, #22b04c); box-shadow: 0 0 10px #5dff8a; }
+  #reel-hook { position: absolute; top: -2px; bottom: -2px; width: 6px; margin-left: -3px; background: #fff; border: 2px solid #1a1420; border-radius: 3px; }
+  #reel-dots { margin-top: 8px; display: flex; gap: 6px; justify-content: center; align-items: center; } #reel-dots i { width: 14px; height: 14px; border-radius: 50%; background: #34465a; border: 2px solid #9ab; } #reel-dots i.on { background: #ffd54a; }
+  #maplabels .ml.cave { transform: translate(-50%, -50%); font-size: 11px; padding: 1px 6px; background: rgba(45,34,26,.85); border: 2px solid #9a8a7a; border-radius: 10px; }
+  #maplabels .ml.cave.done { background: #1e8a42; border-color: #aaffc0; box-shadow: 0 0 0 2px rgba(125,255,154,.45), 0 0 12px rgba(125,255,154,.9); font-size: 13px; }
+  #maplabels .ml.drg.done { box-shadow: 0 0 0 2px rgba(125,255,154,.45), 0 0 12px rgba(125,255,154,.8); }
+  #maplabels .ml.qbd { background: #ffd54a; color: #3a2614; border: 2px solid #3a2614; }
+  #maplabels .mapcount { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(20,20,30,.8); padding: 5px 12px; border-radius: 10px; font-weight: bold; font-size: 14px; white-space: nowrap; }
+  .fishgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+  .fishcard { background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.15); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+  .fishcard em { font-size: 12px; opacity: .85; } .fishcard .fr { font-size: 12px; font-weight: bold; } .fishcard.unk .fart svg { filter: brightness(0) opacity(.45); }
+  .fishcard .fart { height: 56px; display: flex; align-items: center; }
+  .ngbtn { background: linear-gradient(#b388ff, #7b3fd6) !important; }`;
+  document.head.appendChild(st);
+})();
+ACH.push(
+  ['fish1', '🎣', 'Gone Fishing', 'Catch your first fish.', () => fishKinds() >= 1],
+  ['fishnight', '🌙', 'Night Fisher', 'Catch a fish at night.', () => !!S.fishNight],
+  ['fishleg', '🐉', 'Legend of the Deep', 'Catch a Legendary fish.', () => FISH.some(f => f.r === 4 && S.fish && S.fish[f.id])],
+  ['fishall', '🐟', 'Master Angler', 'Catch every kind of fish.', () => fishKinds() >= FISH.length],
+  ['caves10', '🕳️', 'Cave Explorer', 'Complete 10 caves (open both treasure chests at the end).', () => cavesDone() >= 10],
+  ['cavesall', '🗺️', 'Spelunker', 'Complete every cave on the island.', () => cavesDone() >= CAVE_LIST().length],
+  ['ngplus', '♾️', 'Here We Go Again', 'Start New Game+.', () => (S.ng || 0) >= 1],
+);
+function updateNewStuff(dt) { updateDayNight(dt); updateFishing(dt); if (WHERE === 'world') updateBoardMarks(dt); }
+
 // ---------- per-frame ----------
-function updateExtras(dt) { if (!playing || !S) return; updateGuide(); updateTimer(dt); checkAch(dt); checkVisits(dt); }
+function updateExtras(dt) { if (!playing || !S) return; updateNewStuff(dt); updateGuide(); updateTimer(dt); checkAch(dt); checkVisits(dt); }
 
 
 </script>
