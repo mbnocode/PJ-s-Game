@@ -670,6 +670,7 @@ const ISLETS = [
   { name: 'Wreck Isle', ang: 4.55, r: 15, crabLv: 52, cave: ['Sunken Shipwreck Grotto', 52, 60, 'water', ['crab', 'skeleton', 'jelly'], { sunken: true }] },
   { name: 'Moonshell Isle', ang: 5.78, r: 14, crabLv: 75, cave: ['Moonshell Grotto', 75, 85, 'water', ['crab', 'jelly', 'wraith'], { sunken: true }] },
 ].map(o => { let R = coastR(Math.cos(o.ang), Math.sin(o.ang)) + o.r + 36; let x = Math.cos(o.ang) * R, z = Math.sin(o.ang) * R; const lim = 226 - o.r; const k = Math.min(1, lim / Math.max(Math.abs(x), Math.abs(z))); x *= k; z *= k; return Object.assign(o, { x: Math.round(x), z: Math.round(z) }); });
+ISLETS.push({ name: 'Hidden Isle', secret: true, x: -206, z: -206, r: 20, cave: ['Tiny Treasure Cave', 1, 1, 'gold', ['mimic'], { mimic: true }] });   // PJ's secret island (far corner of the sea)
 const WORLD_EDGE = 230;   // the world is bigger now: the islands sit far out at sea
 const LAND = 0.6;   // the whole island is flat, like Cat Quest; only objects stand up
 function heightAt(x, z) {
@@ -1244,6 +1245,7 @@ const ENEMY_TYPES = {
   crab:     { name: 'Shell Crab', speed: 3.2, range: 2.2, color: 0xff6b2d, r: 0.9 },
   rogue:    { name: 'Rogue Mage', speed: 4.6, range: 3.0, color: 0x5a1a8a, r: 0.9 },
   toddler:  { name: 'Toddler', speed: 3.4, range: 2.2, color: 0xff5a5a, r: 0.75 },
+  mimic:    { name: 'Mimic', speed: 3.6, range: 2.2, color: 0x8b5a2b, r: 0.9 },
 };
 // red scaly piranha skin: one shared canvas texture of overlapping scales (cheap — every piranha shares it)
 let PIRANHA_MAT = null;
@@ -1374,6 +1376,16 @@ function makeMonster(type, color) {
     const wl = new THREE.Group(), wr = new THREE.Group(); wl.position.set(-0.3, 1.6, 0); wr.position.set(0.3, 1.6, 0);
     const wing = () => { const w = new THREE.Mesh(new THREE.CircleGeometry(0.6, 20), new THREE.MeshLambertMaterial({ color: 0x2e2236, side: THREE.DoubleSide })); w.rotation.x = -Math.PI / 2; w.scale.set(1, 0.6, 1); return w; };
     const a = wing(); a.position.x = -0.55; wl.add(a); const b = wing(); b.position.x = 0.55; wr.add(b); g.add(wl, wr); parts.wings = [wl, wr]; parts.float = true;
+  } else if (type === 'mimic') {   // a treasure chest with TEETH (the secret island)
+    const gold = c === 0xffc83a, trimC = gold ? 0xfff3b0 : 0xf1c40f, body = new THREE.Group(); g.add(body);
+    body.add(at(box(1.4, 0.75, 1.0, c), 0, 0.4, 0)); body.add(at(box(1.46, 0.12, 1.06, trimC), 0, 0.2, 0)); body.add(at(box(0.18, 0.24, 0.05, 0x1a1420), 0, 0.5, 0.52));
+    const tongue = ball(0.36, 0xe8352b); tongue.position.set(0, 0.8, 0.05); tongue.scale.set(1.3, 0.35, 1.1); body.add(tongue);
+    const lid = new THREE.Group(); lid.position.set(0, 0.78, -0.5); body.add(lid);
+    lid.add(at(box(1.46, 0.38, 1.04, gold ? 0xffd860 : new THREE.Color(c).multiplyScalar(1.2).getHex()), 0, 0.19, 0.5)); lid.add(at(box(1.5, 0.1, 0.12, trimC), 0, 0.2, 1.0));
+    for (let i = 0; i < 5; i++) { const lo = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 5), mat(0xffffff)); lo.position.set(-0.56 + i * 0.28, 0.9, 0.42); body.add(lo);
+      const up = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 5), mat(0xffffff)); up.position.set(-0.42 + i * 0.21, -0.06, 0.92); up.rotation.x = Math.PI; lid.add(up); }
+    for (const sx of [-0.32, 0.32]) { const ey = glow(new THREE.SphereGeometry(0.11, 10, 8), gold ? 0xff3a3a : 0xffe03a); ey.position.set(sx, 0.02, 0.75); lid.add(ey); }
+    parts.mimic = { body, lid };
   }
   root.add(shadowDisc(ENEMY_TYPES[type].r));
   root.userData = { g, parts };
@@ -1864,6 +1876,7 @@ const eyeW = (x, y, r, pupil, look) => `<circle cx="${x}" cy="${y}" r="${r}" fil
 const glowEye = (x, y, r, col) => `<circle cx="${x}" cy="${y}" r="${r * 1.9}" fill="${col}" opacity=".25"/><circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.35}" fill="#fff"/>`;
 const brow = (x1, y1, x2, y2) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#1a1220" stroke-width="2.6" stroke-linecap="round"/>`;
 const ENEMY_ART = {
+  mimic: c => `<rect x="8" y="30" width="48" height="24" rx="3" fill="${c}" ${EO}/><path d="M8 30 L8 16 Q32 4 56 16 L56 30 Z" transform="rotate(-14 8 30)" fill="${c}" ${EO}/><path d="M12 31 L16 24 L20 31 L24 24 L28 31 L32 24 L36 31 L40 24 L44 31 L48 24 L52 31" fill="#fff" stroke="#1a1220" stroke-width="1.4"/><ellipse cx="32" cy="34" rx="12" ry="3.5" fill="#e8352b"/><circle cx="24" cy="19" r="3" fill="#ffe03a"/><circle cx="38" cy="16" r="3" fill="#ffe03a"/><rect x="29" y="40" width="6" height="8" fill="#1a1220"/>`,
   slime: c => `<path d="M10 52 Q8 30 22 22 Q32 14 42 22 Q56 30 54 52 Z" fill="${c}" ${EO}/><ellipse cx="32" cy="52" rx="22" ry="4" fill="${drk(parseInt(c.slice(1), 16), 0.3)}"/>
     <path d="M18 30 Q22 24 28 23" stroke="#fff" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/><circle cx="44" cy="44" r="3" fill="#fff" opacity=".35"/><circle cx="20" cy="46" r="2" fill="#fff" opacity=".35"/>
     ${eyeW(25, 36, 5)}${eyeW(39, 36, 5)}<path d="M26 45 Q32 50 38 45" stroke="#1a1220" stroke-width="2" fill="none"/>`,
@@ -2227,7 +2240,7 @@ function updateEnemyInner(e, dt) {
     e.windup -= dt; u.g.scale.setScalar(1 + Math.sin(e.windup * 40) * 0.06 + 0.12);
     if (e.tele) { warnFade(e.tele, 1 - e.windup / (e.fast ? e.fast.windup : WINDUP)); e.tele.position.set(e.pos.x, warnY(e.pos.x, e.pos.z), e.pos.z); }
     if (e.windup <= 0) { u.g.scale.setScalar(1); removeWarn(e.tele); e.tele = null; setOutline(e, false); const hx = P.pos.x - e.pos.x, hz = P.pos.z - e.pos.z, hd = Math.hypot(hx, hz), fa = u.g.rotation.y; const inFront = hd < 0.8 || (hx * Math.sin(fa) + hz * Math.cos(fa)) / hd > Math.cos(1.0);
-      if (hd < e.def.range * e.scale + 0.9 && (inFront || e.type === 'golem') && !P.dead) hurtPlayer(e.dmg, e); e.atkCd = e.fast ? e.fast.cd : 1.3 + Math.random() * 0.4; if (u.parts.weapon) u.parts.weapon.rotation.x = 0.8; }
+      if (hd < e.def.range * e.scale + 0.9 && (inFront || e.type === 'golem' || e.type === 'mimic') && !P.dead) hurtPlayer(e.dmg, e); e.atkCd = e.fast ? e.fast.cd : 1.3 + Math.random() * 0.4; if (u.parts.weapon) u.parts.weapon.rotation.x = 0.8; }
     else if (u.parts.weapon) u.parts.weapon.rotation.x = -0.6;
   } else if (e.chargeT > 0) { // tutorial big slime charge
     e.chargeT -= dt; if (e.chargeT < 0.9) { moveEntity(e.pos, e.cdx * 15 * dt, e.cdz * 15 * dt, e.r * 0.6); if (Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) < e.r + 0.7 && !e.chargeHit) { e.chargeHit = true; hurtPlayer(e.dmg * 1.5, e); } }
@@ -2247,7 +2260,7 @@ function updateEnemyInner(e, dt) {
       if (e.charge && e.chargeCd <= 0 && d < 12 && d > 3) { e.chargeT = 1.5; e.cdx = dx / d; e.cdz = dz / d; e.chargeHit = false; setOutline(e, true); e.tele = warnLine(e.pos.x, e.pos.z, Math.atan2(dx, dz), 14, e.r * 2);  toastOnce('charge', 'It\'s charging! Press Shift to roll away!'); }
       else if (e.type === 'serpent' && (e.diveCd = (e.diveCd ?? 2) - dt) <= 0 && d < 18 && d > 2.5 && swimmable(P.pos.x, P.pos.z)) startSerpentDive(e);
       else if (e.ability && updateSpecial(e, dt, d, dx, dz)) { }
-      else if (d < e.def.range * e.scale + 0.2) { if (e.atkCd <= 0) { e.windup = e.fast ? e.fast.windup : WINDUP; setOutline(e, true); const rr = e.def.range * e.scale + 0.9; e.tele = e.type === 'golem' ? warnCircle(e.pos.x, e.pos.z, rr) : warnFan(e.pos.x, e.pos.z, Math.atan2(dx, dz), rr, 115); } }
+      else if (d < e.def.range * e.scale + 0.2) { if (e.atkCd <= 0) { e.windup = e.fast ? e.fast.windup : WINDUP; setOutline(e, true); const rr = e.def.range * e.scale + 0.9; e.tele = (e.type === 'golem' || e.type === 'mimic') ? warnCircle(e.pos.x, e.pos.z, rr) : warnFan(e.pos.x, e.pos.z, Math.atan2(dx, dz), rr, 115); } }
       else { moveEntity(e.pos, dx / d * spd * dt, dz / d * spd * dt, e.r * 0.6); moving = true; }
     }
   } else if (e.state === 'return') {
@@ -2261,6 +2274,7 @@ function updateEnemyInner(e, dt) {
   e.mesh.position.copy(e.pos);
   // animation
   const t = TIME * (moving ? 10 : 3) + e.home.x;
+  if (u.parts.mimic) { const mm = u.parts.mimic, hop = Math.abs(Math.sin(TIME * (moving ? 7 : 2.5) + e.home.x)); mm.body.position.y = hop * (moving ? 0.75 : 0.15); mm.lid.rotation.x = e.windup > 0 ? -1.25 : -(0.12 + hop * 0.5); }
   if (u.parts.bob) { const s = 1 + Math.sin(t) * 0.12; u.parts.bob.scale.set(1 / Math.sqrt(s), 0.8 * s, 1 / Math.sqrt(s)); }
   if (u.parts.tail) u.parts.tail.rotation.y = Math.sin(TIME * 14 + e.pos.x) * 0.5;
   if (u.parts.tents) u.parts.tents.forEach((t, i) => t.rotation.x = Math.sin(TIME * 3 + i) * 0.35);
@@ -2569,6 +2583,7 @@ function buildCave(cv) {
   const sp = cellPos(c, c.start[0] + 0.5, c.start[1] + 0.5); c.startX = sp.x; c.startZ = sp.z;
   const portal = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.25, 8, 20), new THREE.MeshBasicMaterial({ color: 0x7ff3d0 })); portal.position.set(sp.x, 1.8, sp.z + 1.5); caveGroup.add(portal);
   interact.push({ x: sp.x, z: sp.z + 1.5, r: 3, where: 'cave', label: () => 'Leave the cave', act: () => exitCave() });
+  if (cv.mimic) { spawnMimics(c, cv); decorateCave(c, cv, floors, walls, cellPos(c, c.room.x, c.room.z)); return; }   // the secret island's "Level 1" cave
   // enemies along the path
   const lvl = () => cv.min + Math.floor(rng() * (cv.max - cv.min + 1));
   const typ = () => cv.types[Math.floor(rng() * cv.types.length)];
@@ -3086,7 +3101,7 @@ function makePalm(h) {
 }
 function buildIslets() {
   ISLETS.forEach((il, n) => {
-    for (let i = 0; i < Math.round(il.r * 0.55); i++) { const a = i * 2.3 + n, r = il.r * (0.55 + (i % 3) * 0.13), x = il.x + Math.cos(a) * r, z = il.z + Math.sin(a) * r; if (CAVES.some(c => c.island && Math.hypot(c.x - x, c.z - z) < 9)) continue; const p = makePalm(4.5 + (i % 3)); p.position.set(x, LAND, z); p.rotation.y = a; worldGroup.add(p); addObstacle(x, z, 0.5); }
+    for (let i = 0; i < Math.round(il.r * 0.55); i++) { const a = i * 2.3 + n, r = il.r * (0.55 + (i % 3) * 0.13), x = il.x + Math.cos(a) * r, z = il.z + Math.sin(a) * r; if (CAVES.some(c => c.island && Math.hypot(c.x - x, c.z - z) < 9)) continue; if (il.secret && i % 3 !== 2) continue; const p = makePalm(4.5 + (i % 3)); p.position.set(x, LAND, z); p.rotation.y = a; worldGroup.add(p); addObstacle(x, z, 0.5); }
     for (let i = 0; i < 4; i++) { const a = i * 1.7 + n, x = il.x + Math.cos(a) * (il.r - 1.5), z = il.z + Math.sin(a) * (il.r - 1.5); const sh = ball(0.25, [0xffc0cb, 0xfff1d0, 0xffa07a][i % 3]); sh.position.set(x, LAND + 0.1, z); sh.scale.y = 0.4; worldGroup.add(sh); }
     const sign = makeSign(il.name); sign.position.set(il.x, 5, il.z + il.r * 0.5); sign.scale.multiplyScalar(0.8); worldGroup.add(sign);
     if (il.mage) {
@@ -3099,7 +3114,7 @@ function buildIslets() {
   });
 }
 function spawnIsletCrabs() {
-  ISLETS.forEach((il, n) => { if (il.mage) return; for (let i = 0; i < 4; i++) { const a = i * 1.6 + n + 0.8, x = il.x + Math.cos(a) * il.r * 0.55, z = il.z + Math.sin(a) * il.r * 0.55; const e = createEnemy('crab', il.crabLv || 55 + n * 8, x, z, { scale: 1.1, respawn: true }); e.isletCrab = true; worldEnemies.push(e); } });
+  ISLETS.forEach((il, n) => { if (il.mage || il.secret) return; for (let i = 0; i < 4; i++) { const a = i * 1.6 + n + 0.8, x = il.x + Math.cos(a) * il.r * 0.55, z = il.z + Math.sin(a) * il.r * 0.55; const e = createEnemy('crab', il.crabLv || 55 + n * 8, x, z, { scale: 1.1, respawn: true }); e.isletCrab = true; worldEnemies.push(e); } });
 }
 
 // ---------- a pillar for every spell in the Astral Realm ----------
@@ -4004,7 +4019,7 @@ function startPlay(save) {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // keys go to the game, not a hidden text box
   S = save; if (!S.bag) S.bag = { weapons: [...Array(S.weapon + 1).keys()], armors: [...Array((S.armor || 0) + 1).keys()], hp: 3, mp: 1, scales: S.bosses.slice() }; migrateGear(S); migrateLv(S); for (const q of QUESTS) if (q.story && q.ability && S.questsDone.includes(q.id)) QUESTS.filter(c => c.story === q.story && c.ch < q.ch && !S.questsDone.includes(c.id)).forEach(c => S.questsDone.push(c.id)); recalcStats(); P.arcana = P.maxArcana; P.armor = P.maxArmor; P.hp = Math.min(S.hp, P.maxHp); P.mana = Math.min(S.mana, P.maxMana); P.dead = false; P.spellCd = {}; P.atkT = P.dodgeCd = P.dodgeT = 0;
   if (WHERE === 'cave') exitCave(true);
-  endFishing(); updateDayNight.night = null; skyDrawn = null; fireflies = null;
+  endFishing(); refreshGoldChests(); updateDayNight.night = null; skyDrawn = null; fireflies = null;
   P.pos.set(S.pos.x, 0, S.pos.z); P.pos.y = groundAt(P.pos.x, P.pos.z); P.face = Math.PI;
   setHeroGear(P.mesh, S.weapon, S.gear); refreshChests(); restorePooChest(); if (!S.abil) S.abil = {}; P.flying = false; P.flyH = 0; setupArenas(); if (stuckSpot()) { const sp = homeSpot(); P.pos.set(sp.x, 0, sp.z); P.pos.y = groundAt(sp.x, sp.z); setTimeout(() => toast('You were stuck, so you were moved to a village.', true), 1500); }
   worldEnemies.forEach(e => { e.alive = true; e.hp = e.maxHp; e.state = 'idle'; e.mesh.visible = true; e.bar.visible = false; e.pos.set(e.home.x, groundAt(e.home.x, e.home.z), e.home.z);
@@ -4287,11 +4302,12 @@ function updateMapLabels() {
     mapLabels = [];
     const add = (cls, text, get) => { const d = document.createElement('div'); d.className = 'ml ' + cls; box.appendChild(d); mapLabels.push({ d, text, get }); };
     VILLAGES.forEach(v => add('vil', () => '🏠 ' + v.name, () => ({ x: v.x, z: v.z })));
-    ISLETS.forEach((il, n) => add('vil', () => (il.mage ? '🧜 ' : '🏝 ') + il.name + (il.mage ? ' · Sea Witch' : il.cave ? ' · ' + (il.cave[5] && il.cave[5].sunken ? '💎 sunken grotto' : 'cave') + ' Lv ' + il.cave[1] + '–' + il.cave[2] + (caveDone(CAVES.find(c => c.id === 'i' + n)) ? ' ✔' : '') : ''), () => ({ x: il.x, z: il.z })));
+    ISLETS.forEach((il, n) => add('vil', () => il.secret && !S.secretFound ? '' : (il.mage ? '🧜 ' : '🏝 ') + il.name + (il.mage ? ' · Sea Witch' : il.cave ? ' · ' + (il.cave[5] && il.cave[5].sunken ? '💎 sunken grotto' : 'cave') + ' Lv ' + il.cave[1] + '–' + il.cave[2] + (caveDone(CAVES.find(c => c.id === 'i' + n)) ? ' ✔' : '') : ''), () => ({ x: il.x, z: il.z })));
     for (const id in DRAGON_ARENAS) { const a = DRAGON_ARENAS[id]; add('drg', () => !dragonUnlocked(id) ? '' : (S.bosses.includes(id) ? '✔ ' : a.rogue ? '🧙 ' : '🐉 ') + a.cv.boss.name + ' · Lv ' + a.cv.boss.level, () => ({ x: a.x, z: a.z })); }
     CAVES.filter(c => c.high && !c.island).forEach(c => add('drg', () => (caveDone(c) ? '✔ ' : '☠ ') + c.name + ' · Lv ' + c.min + '–' + c.max, () => ({ x: c.x, z: c.z })));
     CAVES.filter(c => !c.boss && !c.high && !c.island).forEach(c => add('cave', () => caveDone(c) ? '✔' : '🕳 Lv ' + c.min, () => ({ x: c.x, z: c.z })));   // every cave: green ✔ when done
     BOARDS.forEach(b => add('qbd', () => { const n = boardOpen(b); return n ? '❗ ' + n + ' new quest' + (n > 1 ? 's' : '') : ''; }, () => ({ x: b.x, z: b.z })));
+    GOLD_CHESTS.forEach(g => add('gch', () => hasGoldKey() && !S.opened.includes(g.id) ? '🔑' : '', () => ({ x: g.x, z: g.z })));
     const mc = document.createElement('div'); mc.className = 'mapcount'; box.appendChild(mc); mapLabels.count = mc;
     add('you', () => '▼ YOU', () => ({ x: P.pos.x, z: P.pos.z }));
     add('qst', () => S.quest ? '★ ' + QUESTS.find(q => q.id === S.quest.id).name : '', () => S.quest ? QUESTS.find(q => q.id === S.quest.id) : null);
@@ -4406,6 +4422,7 @@ function sellItem(k) {
 
 // ---------- MONSTER BOOK: every monster you've beaten, with its portrait ----------
 const MONSTER_INFO = {
+  mimic: ['The secret island', 'Looks like a Lv 1 treasure chest. It is NOT. One bite and you\'re done. Roll away when it opens its mouth!'],
   slime: ['Meadows, Highlands, caves', 'Bouncy and squishy. The big ones charge at you!'],
   goblin: ['Meadows, Pine Woods, river', 'Loves pies, shiny boats and causing trouble.'],
   wolf: ['Pine Woods, Highlands', 'Fast hunters that attack in packs.'],
@@ -4937,7 +4954,7 @@ function openFishBook() {
 
 // ---------- 3) CAVES DONE + MAP MARKERS ----------
 const CAVE_LIST = () => CAVES.filter(c => !c.boss);
-function caveDone(cv) { if (!S || !cv) return false; if (cv.boss) return S.bosses.includes(cv.id); return S.opened.includes(cv.id + '_w') && S.opened.includes(cv.id + '_a') && (!cv.sunken || S.opened.includes(cv.id + '_t')); }
+function caveDone(cv) { if (!S || !cv) return false; if (cv.boss) return S.bosses.includes(cv.id); if (cv.mimic) return !!S.mimicsCleared; return S.opened.includes(cv.id + '_w') && S.opened.includes(cv.id + '_a') && (!cv.sunken || S.opened.includes(cv.id + '_t')); }
 function cavesDone() { return S ? CAVE_LIST().filter(caveDone).length : 0; }
 function caveChestOpened(id) {
   const cv = CAVE && CAVE.def; if (!cv || cv.boss || !/_[wat]$/.test(id) || !caveDone(cv)) return;
@@ -4994,6 +5011,7 @@ function ngFromEnding() { const i = S.slot || 1; endEnding(); saveGame(); askNew
   #maplabels .ml.cave { transform: translate(-50%, -50%); font-size: 11px; padding: 1px 6px; background: rgba(45,34,26,.85); border: 2px solid #9a8a7a; border-radius: 10px; }
   #maplabels .ml.cave.done { background: #1e8a42; border-color: #aaffc0; box-shadow: 0 0 0 2px rgba(125,255,154,.45), 0 0 12px rgba(125,255,154,.9); font-size: 13px; }
   #maplabels .ml.drg.done { box-shadow: 0 0 0 2px rgba(125,255,154,.45), 0 0 12px rgba(125,255,154,.8); }
+  #maplabels .ml.gch { transform: translate(-50%, -50%); background: #ffd54a; border: 2px solid #8a5a00; box-shadow: 0 0 10px #ffd54a; padding: 1px 5px; }
   #maplabels .ml.qbd { background: #ffd54a; color: #3a2614; border: 2px solid #3a2614; }
   #maplabels .mapcount { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(20,20,30,.8); padding: 5px 12px; border-radius: 10px; font-weight: bold; font-size: 14px; white-space: nowrap; }
   .fishgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0 12px; }
@@ -5012,7 +5030,7 @@ ACH.push(
   ['cavesall', '🗺️', 'Spelunker', 'Complete every cave on the island.', () => cavesDone() >= CAVE_LIST().length],
   ['ngplus', '♾️', 'Here We Go Again', 'Start New Game+.', () => (S.ng || 0) >= 1],
 );
-function updateNewStuff(dt) { updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
+function updateNewStuff(dt) { updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
 
 // =====================================================================
 //  COOLER CAVES + SUNKEN TREASURE GROTTOS (Dec 12)
@@ -5155,6 +5173,105 @@ function addSunkenTreasure(c, cv, rp) {
     setTimeout(() => { giveGold(gold); chestReward(cv.tier || 5, 'weapon', 3); chestReward(cv.tier || 5, 'armor', 3); caveChestOpened(id); saveGame(); }, 900);
   }) });
 }
+
+// =====================================================================
+//  THE SECRET ISLAND (Dec 12, PJ's idea)
+//  Far out in the corner of the sea is Hidden Isle with a tiny village.
+//  Old Pip gives a "Level 1" quest: clear the Tiny Treasure Cave. But the
+//  cave is full of MIMICS (bouncing treasure-chest monsters) that look
+//  like Lv 1, have a ton of health, and one-shot you after a 0.75 s bite
+//  wind-up. The Golden Mimic bites faster, has double health and a bigger
+//  bite. The reward is the GOLDEN KEY, which opens the giant Golden Chests
+//  hidden on the islands around Dragon Isle.
+// =====================================================================
+const SECRET = { mimics: 6, mimicHp: 5, mimicWindup: 0.75, mimicCd: 1.0, goldWindup: 0.5, goldCd: 0.55, goldHp: 2, oneShot: 99999 };
+const SECRET_ISLE = ISLETS.find(il => il.secret);
+const SECRET_CAVE = CAVES.find(c => c.mimic);
+const PIP_LOOK = [0xc8a040, 0xeeeeee, 'straw'];
+let GOLD_CHESTS = [];
+function hasGoldKey() { return !!(S && S.goldKey); }
+function buildSecretIsland() {
+  const il = SECRET_ISLE; if (!il) return;
+  [[-8, 4, 0xf0e0c0, 0xd6a020], [8, 3, 0xe8f0e0, 0x3fa8c8], [0, 11, 0xf4e4d4, 0xd65d5d]].forEach(([dx, dz, w, r]) => {
+    const h = makeHouse(w, r); h.position.set(il.x + dx, LAND, il.z + dz); h.scale.setScalar(0.75); h.rotation.y = Math.atan2(-dx, -dz); worldGroup.add(h); addObstacle(il.x + dx, il.z + dz, 2.4); occluders.push({ o: h, r: 3 }); });
+  const px = il.x + 3.5, pz = il.z + 3; const pip = makeVillager(PIP_LOOK); pip.position.set(px, LAND, pz); pip.rotation.y = -0.6; worldGroup.add(pip); addObstacle(px, pz, 0.7);
+  const mark = glowSprite(0xffd54a, 1.6, 0.9); mark.position.set(px, LAND + 3, pz); worldGroup.add(mark); SECRET_ISLE.mark = mark;
+  interact.push({ x: px, z: pz, r: 3, where: 'world', label: () => 'Talk to Old Pip', act: () => talkPip() });
+}
+function talkPip() {
+  const gk = S.gk;
+  if (hasGoldKey()) { openModal('Old Pip', `<p>"Ho ho! You still have my <b>Golden Key</b>! The giant golden chests are hidden on the little islands all around Dragon Isle. Look for the gold sparkles!"</p><p>Golden chests opened: <b>${GOLD_CHESTS.filter(g => S.opened.includes(g.id)).length}/${GOLD_CHESTS.length}</b></p><button class="big" onclick="closeModal()">Bye, Pip!</button>`); return; }
+  if (S.mimicsCleared) {
+    S.goldKey = true; closeModal(); sfx('victory'); celebrate(0xffd54a, true); shake(0.3);
+    banner('THE GOLDEN KEY!', 'It opens every giant Golden Chest. They\'re on the little islands all around Dragon Isle!'); const ba = $('ban-art'); if (ba) { ba.innerHTML = keyArt(); ba.style.display = ''; }
+    setTimeout(() => toast('🔑 Golden chests now show up on your world map!', true), 2800); saveGame(); return;
+  }
+  if (gk === 'active') { openModal('Old Pip', `<p>"Still some chests in the cave? Hee hee... I mean, oh no! They're only level 1, you'll be fine."</p><p class="note">The cave is just behind the village. Clear out <b>every</b> chest in it.</p><button class="big" onclick="closeModal()">OK</button>`); return; }
+  openModal('Old Pip', `<p>"A visitor! Nobody ever finds our little island. Say, could you help an old man? Some naughty treasure chests moved into the cave behind my house. They're only <b>level 1</b>. Super easy!" <i>(The village kids are giggling for some reason.)</i></p>
+    <div class="card"><div class="art-ic sm">${enemyArt('mimic')}</div><div class="grow"><h3>The Tiny Treasure Cave <span class="tiny">Lv 1</span> <span class="tiny" style="color:#3d9a5b">★ super easy!</span></h3><p>Defeat <b>everything</b> in the little cave behind the village.</p><p><b>Reward:</b> 🔑 <b class="goldtxt">The Golden Key</b></p></div><div><button onclick="acceptPip()">Accept</button></div></div>`);
+}
+function acceptPip() { S.gk = 'active'; closeModal(); sfx('questStart'); toast('Quest started: The Tiny Treasure Cave (Lv 1). Easy... right?', true); saveGame(); }
+function keyArt() { return `<svg viewBox="0 0 64 64" width="90" height="90"><circle cx="20" cy="32" r="13" fill="#ffd54a" stroke="#1a1420" stroke-width="2.6"/><circle cx="20" cy="32" r="5.5" fill="#7a4a10" stroke="#1a1420" stroke-width="2"/><path d="M32 29 L58 29 L58 35 L54 35 L54 41 L49 41 L49 35 L44 35 L44 40 L39 40 L39 35 L32 35 Z" fill="#ffd54a" stroke="#1a1420" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 26 Q15 22 20 22" stroke="#fff" stroke-width="2.5" fill="none" opacity=".8"/></svg>`; }
+// ---------- the mimics ----------
+function makeMimic(e, golden) {
+  const sc = golden ? 2.0 : 1.35; e.level = 1;
+  const base = Math.max(20, S.level), hm = hardMult();
+  e.maxHp = e.hp = Math.round(SETTINGS.enemy.health(base) * SECRET.mimicHp * (golden ? SECRET.goldHp : 1) * hm.enemyHealth);   // a TON of health
+  e.exactDmg = SECRET.oneShot; e.dmg = SECRET.oneShot;                                                   // one bite = game over
+  e.fast = golden ? { cd: SECRET.goldCd, windup: SECRET.goldWindup } : { cd: SECRET.mimicCd, windup: SECRET.mimicWindup };
+  e.xp = Math.round(SETTINGS.enemy.xp(base) * (golden ? 12 : 3)); e.mimic = true; e.golden = golden;
+  return e;
+}
+function spawnMimics(c, cv) {
+  if (S.mimicsCleared) { setTimeout(() => toast('The Tiny Treasure Cave is quiet now. No more chests... probably.'), 1200); return; }
+  for (let k = 0; k < SECRET.mimics; k++) { const [i, j] = c.main[Math.floor(c.main.length * (0.25 + k * 0.1))]; const p = cellPos(c, i + 0.5, j + 0.5);
+    caveEnemies.push(makeMimic(createEnemy('mimic', 1, p.x, p.z, { group: caveGroup, scale: 1.35, name: 'Mimic' }), false)); }
+  const rp = cellPos(c, c.room.x, c.room.z);
+  caveEnemies.push(makeMimic(createEnemy('mimic', 1, rp.x, rp.z, { group: caveGroup, scale: 2.0, name: 'Golden Mimic', color: 0xffc83a }), true));
+  setTimeout(() => toast(S.gk === 'active' ? 'Those are just treasure chests... right?' : 'A cozy little cave full of treasure chests!'), 1400);
+}
+function updateSecret(dt) {
+  if (WHERE === 'world' && SECRET_ISLE) {
+    if (!S.secretFound && Math.hypot(P.pos.x - SECRET_ISLE.x, P.pos.z - SECRET_ISLE.z) < SECRET_ISLE.r + 25) { S.secretFound = true; sfx('power'); banner('SECRET ISLAND!', 'You found Hidden Isle. Someone lives here...'); saveGame(); }
+    if (SECRET_ISLE.mark) { SECRET_ISLE.mark.visible = !hasGoldKey(); SECRET_ISLE.mark.position.y = LAND + 3 + Math.sin(TIME * 3) * 0.2; }
+    GOLD_CHESTS.forEach(g => { if (g.glow && g.glow.visible) g.glow.material.opacity = 0.4 + Math.sin(TIME * 2.5 + g.x) * 0.15; });
+  }
+  if (WHERE === 'cave' && CAVE && CAVE.def.mimic && !S.mimicsCleared && caveEnemies.length && caveEnemies.every(e => !e.alive)) {
+    S.mimicsCleared = true; sfx('questComplete'); celebrate(0xffd54a, true);
+    banner('CAVE CLEARED!', 'You beat every Mimic! Go back to Old Pip for your reward.'); giveGold(2000 + S.level * 40); saveGame();
+  }
+}
+// ---------- giant Golden Chests (need the Golden Key) ----------
+function placeGoldChests() {
+  const spots = [];
+  ISLETS.forEach((il, n) => { if (il.mage) return;
+    const tries = il.secret ? [[0.95, 9], [2.6, 10], [4.3, 9]] : [[n * 1.3 + 0.7, il.r * 0.55]];
+    tries.forEach(([a0, rad]) => { for (let k = 0; k < 16; k++) { const a = a0 + k * 0.4, x = il.x + Math.cos(a) * rad, z = il.z + Math.sin(a) * rad;
+      if (heightAt(x, z) < 0.3 || CAVES.some(c => Math.hypot(c.x - x, c.z - z) < 7) || Math.hypot(x - (il.x + 3.5), z - (il.z + 3)) < 4) continue;
+      if (il.secret && [[-8, 4], [8, 3], [0, 11]].some(([dx, dz]) => Math.hypot(il.x + dx - x, il.z + dz - z) < 4.5)) continue;
+      spots.push({ x, z }); return; } });
+  });
+  GOLD_CHESTS = spots.map((s, k) => Object.assign(s, { id: 'gold' + k }));
+  GOLD_CHESTS.forEach(g => {
+    const m = makeChestMesh(2); m.scale.setScalar(2); m.position.set(g.x, LAND, g.z); m.rotation.y = Math.atan2(-g.x, -g.z); worldGroup.add(m); g.mesh = m;
+    const gl = glowSprite(0xffd54a, 6, 0.5); gl.position.set(g.x, LAND + 1.6, g.z); worldGroup.add(gl); g.glow = gl;
+    addObstacle(g.x, g.z, 1.5);
+    interact.push({ x: g.x, z: g.z, r: 3.6, where: 'world', show: () => !S.opened.includes(g.id), label: () => hasGoldKey() ? '🔑 Open the Golden Chest' : '🔒 Golden Chest (needs the Golden Key)',
+      act: () => { if (!hasGoldKey()) { toastOnce('nokey', 'It\'s locked tight. Who has the Golden Key? Maybe someone on a faraway island...'); return; } chestGuard(() => openGoldChest(g))(); } });
+  });
+}
+function refreshGoldChests() { GOLD_CHESTS.forEach(g => { const open = S.opened.includes(g.id); g.mesh.visible = !open; g.glow.visible = !open; if (!open) g.mesh.userData.lid.rotation.x = 0; }); }
+function openGoldChest(g) {
+  S.opened.push(g.id); sfx('chest'); g.mesh.userData.lid.rotation.x = -1.9; g.glow.visible = false; setTimeout(() => { sparkle(g.x, 1.2, g.z, 0xffe066, 26, 5, 0.7, true); g.mesh.visible = false; }, 1300); celebrate(0xffd54a, true); shake(0.3);
+  const gold = 4000 + S.level * 60; banner('GOLDEN CHEST!', '+' + gold.toLocaleString() + ' gold and 2 Legendary treasures!');
+  setTimeout(() => { giveGold(gold); chestReward(6, 'weapon', 3); chestReward(6, 'armor', 3); saveGame(); toast('🔑 Golden chests opened: ' + GOLD_CHESTS.filter(c => S.opened.includes(c.id)).length + '/' + GOLD_CHESTS.length, true); }, 900);
+}
+buildSecretIsland(); placeGoldChests();
+ACH.push(
+  ['secret', '🏝️', 'Off the Map', 'Find the secret island.', () => !!S.secretFound],
+  ['goldkey', '🔑', 'The Golden Key', 'Beat the "Level 1" cave and get the Golden Key.', () => !!S.goldKey],
+  ['goldall', '👑', 'Golden Hoard', 'Open every giant Golden Chest.', () => GOLD_CHESTS.length > 0 && GOLD_CHESTS.every(g => S.opened.includes(g.id))],
+);
 
 // ---------- per-frame ----------
 function updateExtras(dt) { if (!playing || !S) return; updateNewStuff(dt); updateGuide(); updateTimer(dt); checkAch(dt); checkVisits(dt); }
