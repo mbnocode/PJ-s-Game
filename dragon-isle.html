@@ -2100,9 +2100,8 @@ function buildOverworld() {
   const houses = [[-12, -4, 0x5d8fd6, 0.3], [12, -6, 0xd65d5d, -0.3], [-10, 9, 0xd6a65d, 0.5], [13, 8, 0x5dd68f, -0.5], [0, -14, 0xa65dd6, 0]];
   houses.forEach(([dx, dz, rc, ry]) => { const h = makeHouse(0xf4e7cf, rc); h.position.set(VILLAGE.x + dx, vy, VILLAGE.z + dz); h.rotation.y = ry; worldGroup.add(h); occluders.push({ o: h, r: 4 }); addObstacle(VILLAGE.x + dx, VILLAGE.z + dz, 3.2); });
   const statue = new THREE.Group(); statue.position.set(VILLAGE.x, vy, VILLAGE.z);
-  statue.add(at(cyl(1.6, 1.9, 0.6, 0xbdb4a6, 8), 0, 0.3, 0), at(cyl(0.6, 0.8, 1.6, 0xd8cfc0, 6), 0, 1.4, 0));
-  const crystal = glow(new THREE.OctahedronGeometry(0.7), 0x7ff3d0); crystal.position.y = 2.9; statue.add(crystal); statue.userData.crystal = crystal;
-  worldGroup.add(statue); addObstacle(VILLAGE.x, VILLAGE.z, 1.8); tutorialProps.statue = statue;
+  const crystal = makeShrine(statue, 0x7ff3d0, 3.3); statue.userData.crystal = crystal;   // detailed Healing Crystal shrine
+  worldGroup.add(statue); addObstacle(VILLAGE.x, VILLAGE.z, 2.4); tutorialProps.statue = statue;
   CRYSTAL_SPOT.willow = { x: VILLAGE.x, z: VILLAGE.z };
   interact.push({ x: VILLAGE.x, z: VILLAGE.z, r: 3.4, where: 'world', label: () => 'Rest at the Healing Crystal (fast travel)', act: () => { P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; saveGame(); openTravel('willow', 'Health and mana restored. Game saved!'); } });
   // Arcane tower + mage
@@ -2724,9 +2723,8 @@ function buildVillage(v) {
     const a = k / 24 * Math.PI * 2, x = v.x + Math.cos(a) * 6, z = v.z + Math.sin(a) * 6;
     if (!villageFree(v, x, z, taken)) continue;
     const st = new THREE.Group(); st.position.set(x, 0, z);
-    st.add(at(cyl(1.3, 1.6, 0.5, 0xbdb4a6, 8), 0, 0.25, 0), at(cyl(0.5, 0.65, 1.3, 0xd8cfc0, 6), 0, 1.15, 0));
-    const cr = glow(new THREE.OctahedronGeometry(0.6), v.ruined ? 0xff8a3d : 0x7ff3d0); cr.position.y = 2.5; st.add(cr); st.userData.crystal = cr; CRYSTALS.push(cr);
-    worldGroup.add(st); addObstacle(x, z, 1.5); taken.push([x, z, 4]);
+    const cr = makeShrine(st, v.ruined ? 0xff8a3d : 0x7ff3d0, 3.3); st.userData.crystal = cr; CRYSTALS.push(cr);   // detailed Healing Crystal shrine
+    worldGroup.add(st); addObstacle(x, z, 2.2); taken.push([x, z, 4]);
     CRYSTAL_SPOT[v.id] = { x, z };
     interact.push({ x, z, r: 3.2, where: 'world', label: () => 'Rest at the Healing Crystal (fast travel)', act: () => { P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; S.home = v.id; saveGame(); openTravel(v.id, 'Health and mana restored. Game saved! You will wake up in ' + v.name + '.'); } });
     break;
@@ -2784,7 +2782,7 @@ function updateVillagers(dt) {
     u.arms[1].rotation.z = d < 5 ? -2.4 + Math.sin(u.t * 8) * 0.4 : 0.25;   // waves at you
   }
   if (pooChest && pooChest.mesh.parent) pooChest.mesh.userData.flies.children.forEach((f, i) => { const a = TIME * 4 + f.userData.a; f.position.set(Math.cos(a) * (0.7 + i * 0.15), 1.6 + Math.sin(a * 2.3) * 0.4, Math.sin(a * 1.3) * 0.7); });
-  for (const c of CRYSTALS) { c.rotation.y += dt; c.position.y = 2.5 + Math.sin(TIME * 2) * 0.12; }
+  for (const c of CRYSTALS) { c.rotation.y += dt; c.position.y = 3.3 + Math.sin(TIME * 2) * 0.12; }
 }
 
 // ---------- Carmelo's big finish ----------
@@ -4856,7 +4854,7 @@ function updateDayNight(dt) {
 }
 function restUntil(h) {
   if (h <= S.clock) S.day = (S.day || 1) + 1; S.clock = h; updateDayNight.night = isNight();
-  closeModal(); flashScreen(); P.hp = P.maxHp; P.mana = P.maxMana; applyDayNight();
+  closeModal(); flashScreen(); P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; applyDayNight();
   toast(h < 12 ? '☀️ You rested until morning. Good morning!' : '🌙 You rested until night. Watch out in the dark!', true); saveGame();
 }
 
@@ -5099,7 +5097,7 @@ ACH.push(
 );
 function keepGuideLabelOnScreen() { const gl = $('g-label'); if (!gl || !gl.offsetWidth) return; const m0 = parseFloat(gl.style.marginLeft) || 0, r = gl.getBoundingClientRect(), L = r.left - m0, R = r.right - m0;
   const m = L < 6 ? 6 - L : R > innerWidth - 6 ? innerWidth - 6 - R : 0; if (Math.abs(m - m0) > 0.5) gl.style.marginLeft = m + 'px'; }
-function updateNewStuff(dt) { keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
+function updateNewStuff(dt) { updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
 
 // =====================================================================
 //  COOLER CAVES + SUNKEN TREASURE GROTTOS (Dec 12)
@@ -5393,6 +5391,95 @@ function updateQuestBossLooks(dt) {
     else if (s.kind === 'bob') s.o.position.y = s.y + Math.sin(TIME * 2.5) * 0.08;
     else if (s.kind === 'flame') { s.o.position.y = 0.3 + ((TIME * 1.2 + s.ph * 0.25) % 1) * 1.4; s.o.material.opacity = 0.7 * (1 - ((TIME * 1.2 + s.ph * 0.25) % 1)); } }
 }
+
+// ---------- HEALING CRYSTAL SHRINE (Dec 12: "make the healing crystal more detailed") ----------
+// Stepped stone base with gold trim and glowing runes, 4 little corner pillars with their own
+// crystals, a carved center pillar, a big crystal cluster that floats and spins, a turning rune
+// ring, sparkles circling it and a soft glow on the ground. Built with function declarations so
+// it can be used while the world is first being made.
+function makeShrine(st, color, crystalY) {
+  const FX = window.SHRINE_FX || (window.SHRINE_FX = []);
+  const stone = 0xc9c0b2, stoneDk = 0xa79e90, gold = 0xe8c04a;
+  st.add(at(cyl(2.25, 2.45, 0.35, stoneDk, 8), 0, 0.17, 0), at(cyl(1.8, 2.0, 0.35, stone, 8), 0, 0.5, 0), at(cyl(1.35, 1.5, 0.3, stoneDk, 8), 0, 0.8, 0));
+  st.add(at(cyl(1.84, 1.84, 0.06, gold, 8), 0, 0.69, 0));
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.PI / 8; const ru = glow(new THREE.BoxGeometry(0.28, 0.16, 0.04), color); ru.position.set(Math.cos(a) * 1.86, 0.5, Math.sin(a) * 1.86); ru.rotation.y = -a + Math.PI / 2; st.add(ru); FX.push({ o: ru, kind: 'rune', ph: i }); }
+  // carved center pillar with gold bands and a cup on top
+  st.add(at(cyl(0.42, 0.55, 1.1, stone, 6), 0, 1.5, 0), at(cyl(0.6, 0.6, 0.12, gold, 6), 0, 1.0, 0), at(cyl(0.48, 0.48, 0.1, gold, 6), 0, 1.95, 0));
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.38, 0.35, 8, 1, true), new THREE.MeshLambertMaterial({ color: stone, side: THREE.DoubleSide })); cup.position.y = 2.18; st.add(cup); st.add(at(cyl(0.77, 0.77, 0.08, gold, 8), 0, 2.36, 0));
+  // 4 small corner pillars with little crystals
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4, px = Math.cos(a) * 1.55, pz = Math.sin(a) * 1.55;
+    st.add(at(cyl(0.14, 0.18, 0.8, stone, 6), px, 1.05, pz), at(cyl(0.2, 0.2, 0.08, gold, 6), px, 1.47, pz));
+    const mc = glow(new THREE.OctahedronGeometry(0.16), color); mc.scale.y = 1.6; mc.position.set(px, 1.72, pz); st.add(mc); FX.push({ o: mc, kind: 'mini', ph: i, y: 1.72 }); }
+  // the big crystal cluster (this is what floats and spins)
+  const cl = new THREE.Group(); cl.position.y = crystalY;
+  const main = glow(new THREE.OctahedronGeometry(0.62), color); main.scale.set(0.85, 1.7, 0.85); cl.add(main);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2, sh = glow(new THREE.OctahedronGeometry(0.26), color); sh.scale.set(0.8, 1.6, 0.8); sh.position.set(Math.cos(a) * 0.5, -0.35, Math.sin(a) * 0.5); sh.rotation.z = Math.cos(a) * 0.5; sh.rotation.x = -Math.sin(a) * 0.5; cl.add(sh); }
+  const inner = glow(new THREE.OctahedronGeometry(0.3), 0xffffff); inner.scale.set(0.6, 1.3, 0.6); cl.add(inner);
+  st.add(cl);
+  const halo = glowSprite(color, 4.2, 0.55); halo.position.y = crystalY; st.add(halo); FX.push({ o: halo, kind: 'halo', ph: 0 });
+  // turning rune ring around the crystal
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.04, 6, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75 })); ring.position.y = crystalY - 0.2; ring.rotation.x = Math.PI / 2; st.add(ring); FX.push({ o: ring, kind: 'ring', ph: 0 });
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, d = glow(new THREE.BoxGeometry(0.12, 0.12, 0.12), color); d.position.set(Math.cos(a) * 1.05, 0, Math.sin(a) * 1.05); d.rotation.set(0.6, a, 0.6); ring.add(d); }
+  // sparkles circling the crystal
+  const orb = new THREE.Group(); orb.position.y = crystalY; for (let i = 0; i < 5; i++) { const sp = glowSprite(0xffffff, 0.35, 0.9); sp.position.set(Math.cos(i * 1.256) * 1.45, Math.sin(i * 2.1) * 0.5, Math.sin(i * 1.256) * 1.45); orb.add(sp); } st.add(orb); FX.push({ o: orb, kind: 'orb', ph: 0 });
+  // soft glow on the ground
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(3.2, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.y = 0.04; st.add(pool); FX.push({ o: pool, kind: 'pool', ph: 0 });
+  st.userData.shrineColor = color;
+  return cl;
+}
+function updateShrines(dt) {
+  const FX = window.SHRINE_FX; if (!FX) return;
+  for (const f of FX) {
+    if (f.kind === 'ring') f.o.rotation.z += dt * 0.6;
+    else if (f.kind === 'orb') f.o.rotation.y -= dt * 0.9;
+    else if (f.kind === 'mini') f.o.position.y = f.y + Math.sin(TIME * 2.2 + f.ph) * 0.07;
+    else if (f.kind === 'rune') f.o.material.opacity = 0.55 + Math.sin(TIME * 2 + f.ph * 0.8) * 0.45;
+    else if (f.kind === 'halo') f.o.material.opacity = 0.45 + Math.sin(TIME * 1.6) * 0.12;
+    else if (f.kind === 'pool') f.o.material.opacity = 0.18 + Math.sin(TIME * 1.6) * 0.06;
+  }
+}
+
+// ---------- A BED IN EVERY VILLAGE (Dec 12) ----------
+// A cozy bed under a little wooden roof next to each village's Healing Crystal (and on Hidden Isle).
+// Sleep until morning or until night; you wake up fully healed and the game saves.
+const BEDS = [];
+function makeBed(quilt) {
+  const g = new THREE.Group(), wood = 0x8a5a32, dk = 0x6b4428;
+  g.add(at(box(1.6, 0.35, 2.6, wood), 0, 0.42, 0));                                   // frame
+  for (const [x, z] of [[-0.7, -1.2], [0.7, -1.2], [-0.7, 1.2], [0.7, 1.2]]) g.add(at(box(0.18, 0.5, 0.18, dk), x, 0.25, z));
+  g.add(at(box(1.7, 1.1, 0.16, dk), 0, 0.85, -1.3), at(box(1.7, 0.6, 0.14, dk), 0, 0.6, 1.3));   // headboard + footboard
+  g.add(at(box(1.45, 0.22, 2.35, 0xf4efe6), 0, 0.68, 0.02));                        // mattress
+  g.add(at(box(1.5, 0.16, 1.55, quilt), 0, 0.82, 0.42));                            // quilt
+  for (let i = 0; i < 3; i++) g.add(at(box(1.52, 0.17, 0.1, 0xffffff), 0, 0.82, -0.15 + i * 0.5));   // quilt stripes
+  const pil = ball(0.3, 0xffffff); pil.scale.set(1.9, 0.55, 1); pil.position.set(0, 0.88, -0.85); g.add(pil);
+  // little roof on 4 posts
+  for (const [x, z] of [[-1.05, -1.55], [1.05, -1.55], [-1.05, 1.55], [1.05, 1.55]]) g.add(at(cyl(0.08, 0.08, 2.6, wood, 5), x, 1.3, z));
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.0, 4), mat(0xc0504d)); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 1.45); roof.position.y = 3.0; g.add(roof);
+  const lamp = glowSprite(0xffd890, 1.2, 0.8); lamp.position.set(1.05, 2.3, 1.55); g.add(lamp);
+  return g;
+}
+function placeBeds() {
+  const quilts = [0x4a7fd6, 0xd65d8f, 0x5dbb6a, 0xe0a040, 0x8a5ad6, 0x3fb8b0, 0xd65d5d, 0x7a8ad6];
+  const spots = Object.entries(CRYSTAL_SPOT).map(([id, c]) => ({ id, x: c.x, z: c.z }));
+  if (SECRET_ISLE) spots.push({ id: 'hidden', x: SECRET_ISLE.x - 2, z: SECRET_ISLE.z - 1, secret: true });
+  spots.forEach((c, n) => {
+    for (let k = 0; k < 40; k++) { const a = n * 1.1 + k * 0.47, d = 6.5 + (k % 4) * 1.2, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
+      if (heightAt(x, z) < 0.3 || obstacleNear(x, z, 2.2) || pathDist(x, z) < 3) continue;
+      const b = makeBed(quilts[n % quilts.length]); b.position.set(x, heightAt(x, z), z); b.rotation.y = Math.atan2(c.x - x, c.z - z) + Math.PI; worldGroup.add(b); addObstacle(x, z, 1.5);
+      const vname = (VILLAGES.find(v => v.id === c.id) || {}).name || (c.secret ? 'Hidden Isle' : 'Willow Village');
+      BEDS.push({ x, z, id: c.id, name: vname });
+      interact.push({ x, z, r: 2.8, where: 'world', label: () => '🛏 Sleep in the bed', act: () => openBed(vname) });
+      return; }
+  });
+}
+function openBed(vname) {
+  const t = chestThreat(); if (t) { toast('You can\'t sleep with a monster nearby!'); return; }
+  if (!USERSET.daynight) { P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; flashScreen(); toast('😴 You took a nap. Fully healed!', true); saveGame(); return; }
+  openModal('🛏 ' + vname + ' Bed', `<p>A soft, cozy bed. It's <b>${clockText()}</b>. How long do you want to sleep? You wake up fully healed and the game saves.</p>
+    <div class="card restcard"><div class="tvicon">😴</div><div class="grow"><h3>Sleep</h3><p>Night is darker, and some fish only bite at night.</p></div><button onclick="restUntil(7)">☀️ Until morning</button><button class="purple" onclick="restUntil(21)">🌙 Until night</button></div>
+    <button class="big" onclick="closeModal()">Stay awake</button>`);
+}
+placeBeds();
 
 // ---------- per-frame ----------
 function updateExtras(dt) { if (!playing || !S) return; updateNewStuff(dt); updateGuide(); updateTimer(dt); checkAch(dt); checkVisits(dt); }
