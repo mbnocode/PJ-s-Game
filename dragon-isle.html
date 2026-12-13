@@ -132,6 +132,28 @@ body.touchmode, body.touchmode canvas { touch-action: none; overscroll-behavior:
   body.touchmode #corner button { font-size: 13px; background: rgba(30,22,14,.55); border-radius: 10px; padding: 6px 10px; text-decoration: none; }
   body.touchmode #banner h1, body.touchmode #banner .t { font-size: 34px; }
   body.touchmode .modal .panel, body.touchmode #modal .panel { width: 96vw; max-height: 86vh; }
+  /* Dec 12 phone fixes: nothing on top of the stats panel, the minimap or the touch buttons */
+  body.touchmode #runtimer { left: 14px; right: auto; top: 118px; font-size: 13px; text-align: left; }
+  body.touchmode #clock { left: 14px; right: auto; top: 100px; width: auto; text-align: left; font-size: 12px; }
+  body.touchmode .toast { font-size: 14px; max-width: 80vw; }
+  body.touchmode .toast.big { font-size: 18px; }
+  body.touchmode #reel { bottom: auto; top: 44px; width: min(420px, 58vw); padding: 6px 10px 8px; }
+  body.touchmode #reel .reel-t { font-size: 12px; margin-bottom: 5px; }
+  body.touchmode #reel-bar { height: 30px; }
+  body.touchmode #maplabels .ml.cave:not(.done) { font-size: 0; width: 9px; height: 9px; padding: 0; border-width: 2px; }
+  body.touchmode #maplabels .ml.cave.done { font-size: 9px; padding: 0 3px; }
+  body.touchmode #maplabels .ml { font-size: 10px; }
+  body.touchmode #maplabels .mapcount { top: 44px; font-size: 11px; white-space: normal; max-width: 70vw; text-align: center; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  body.touchmode #corner { top: 132px; left: auto; right: 10px; flex-direction: column; align-items: flex-end; gap: 6px; }
+  body.touchmode #prompt { top: auto; bottom: 280px; }
+  body.touchmode #reel { top: 280px; width: 90vw; }
+  body.touchmode #toasts { top: 270px; }
+  body.touchmode #dialog { bottom: 290px; }
+  body.touchmode #maplabels .mapcount { top: 160px; left: 14px; transform: none; text-align: left; max-width: 58vw; }
+  body.touchmode .card.restcard { flex-wrap: wrap; }
+  body.touchmode .card.restcard .grow { flex-basis: 70%; }
 }
 
 body.touchmode .panel { max-height: 96vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -3712,7 +3734,7 @@ function chestReward(tier, kind, grade) {
 // ---------- Hidden tutorial (Shore Camp) ----------
 let tutEnemies = [], tutDummy = 0, tutDodged = false;
 const TUT_LINES = [
-  ['You', 'Ugh... where am I? The storm wrecked my boat. I should warm up by that <b>campfire</b>. <br>(Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys)'],
+  ['You', 'Ugh... where am I? The storm wrecked my boat. I should warm up by that <b>campfire</b>. <br>' + (('ontouchstart' in window) || navigator.maxTouchPoints > 0 ? '(Move with the joystick on the left)' : '(Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys)')],
   ['You', 'My old wooden sword still works. Let me practice on that <b>straw dummy</b>. <br>(Hit it 3 times: <kbd>Click</kbd> or <kbd>Space</kbd>)'],
   ['You', 'Slimes are coming over the fence! Defeat them!'],
   ['You', 'Something BIG is coming... When it charges, <b>roll out of the way</b> and fight back! <br>(Roll with <kbd>Shift</kbd>)'],
@@ -3931,7 +3953,7 @@ function openPause() {
     <p>Weapon: <b>${w.name}</b> (${Math.round(swordDamage())} damage) &nbsp; Gear: <b>${statIcons(gearTotals())}</b></p>
     <p>Dragons defeated: <b>${S.bosses.filter(isDragonId).length}/5</b> &nbsp; Quests done: <b>${S.questsDone.length}/${QUESTS.length}</b></p></div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="big" onclick="closeModal()">Resume</button><button class="big purple" onclick="openShop(false)">Spellbook</button><button class="big" onclick="openBag()">Backpack</button><button class="big" onclick="openBestiary()">Monster Book</button><button class="big" onclick="openAchievements()">🏆 Achievements</button><button class="big" onclick="openFishBook()">🎣 Fish Book</button><button class="big" onclick="saveGame();toast('Game saved!')">Save</button><button class="big red" onclick="saveGame();closeModal();goHome()">Save & Quit</button><button class="big purple" onclick="unstuck()">Stuck? Teleport to a village</button><button class="big" onclick="openSettings()">⚙ Settings</button></div>
-    <h3>Controls</h3><table class="ctl">
+    <h3>Controls</h3>${IS_TOUCH ? `<table class="ctl"><tr><td>Move</td><td>Joystick (left side)</td></tr><tr><td>Attack</td><td>⚔ button</td></tr><tr><td>Roll (dodge)</td><td>Roll button</td></tr><tr><td>Talk / open / enter / fish</td><td>E button (it glows green when you can use it)</td></tr><tr><td>Spells and potions</td><td>Tap the bar at the bottom</td></tr><tr><td>Zoom</td><td>+ / − buttons</td></tr></table>` : ''}<table class="ctl" style="${IS_TOUCH ? 'display:none' : ''}">
     <tr><td>Move</td><td>W A S D or arrow keys</td></tr><tr><td>Attack</td><td>Left click or Space</td></tr>
     <tr><td>Roll (dodge)</td><td>Shift</td></tr><tr><td>Talk / open / enter</td><td>E</td></tr><tr><td>Fish</td><td>Stand next to water and press E</td></tr>
     <tr><td>Cast spells</td><td>1, 2, 3, 4</td></tr><tr><td>Health / mana potion</td><td>Q / R</td></tr><tr><td>Backpack</td><td>I or Tab</td></tr><tr><td>Spellbook</td><td>B</td></tr><tr><td>Zoom camera</td><td>+ / − buttons, the − and = keys, or the mouse wheel</td></tr><tr><td>Menu</td><td>Esc or P</td></tr></table>`);
@@ -4308,7 +4330,7 @@ function updateMapLabels() {
     for (const id in DRAGON_ARENAS) { const a = DRAGON_ARENAS[id]; add('drg', () => !dragonUnlocked(id) ? '' : (S.bosses.includes(id) ? '✔ ' : a.rogue ? '🧙 ' : '🐉 ') + a.cv.boss.name + ' · Lv ' + a.cv.boss.level, () => ({ x: a.x, z: a.z })); }
     CAVES.filter(c => c.high && !c.island).forEach(c => add('drg', () => (caveDone(c) ? '✔ ' : '☠ ') + c.name + ' · Lv ' + c.min + '–' + c.max, () => ({ x: c.x, z: c.z })));
     CAVES.filter(c => !c.boss && !c.high && !c.island).forEach(c => add('cave', () => caveDone(c) ? '✔' : '🕳 Lv ' + c.min, () => ({ x: c.x, z: c.z })));   // every cave: green ✔ when done
-    BOARDS.forEach(b => add('qbd', () => { const n = boardOpen(b); return n ? '❗ ' + n + ' new quest' + (n > 1 ? 's' : '') : ''; }, () => ({ x: b.x, z: b.z })));
+    BOARDS.forEach(b => add('qbd', () => { const n = boardOpen(b); return n ? '❗ ' + n + (IS_TOUCH ? '' : ' new quest' + (n > 1 ? 's' : '')) : ''; }, () => ({ x: b.x, z: b.z })));
     GOLD_CHESTS.forEach(g => add('gch', () => hasGoldKey() && !S.opened.includes(g.id) ? '🔑' : '', () => ({ x: g.x, z: g.z })));
     const mc = document.createElement('div'); mc.className = 'mapcount'; box.appendChild(mc); mapLabels.count = mc;
     add('you', () => '▼ YOU', () => ({ x: P.pos.x, z: P.pos.z }));
@@ -4342,6 +4364,7 @@ const TOUCH = { on: false, x: 0, z: 0, id: null };
 const IS_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches);
 if (IS_TOUCH) {
   document.body.classList.add('touchmode'); $('touch').classList.remove('hide');
+  $('btn-menu').textContent = 'Menu'; $('btn-bag').textContent = 'Backpack'; $('btn-book').textContent = 'Monster Book';   // no keyboard keys on a phone
   const joy = $('joy'), knob = $('joy-knob');
   const setJoy = t => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let x = t.clientX - cx, y = t.clientY - cy; const m = r.width / 2, d = Math.hypot(x, y); if (d > m) { x = x / d * m; y = y / d * m; }
     knob.style.transform = `translate(${x}px, ${y}px)`; const k = Math.hypot(x, y) / m; TOUCH.on = k > 0.18; TOUCH.x = x / m; TOUCH.z = y / m; };
@@ -4714,7 +4737,7 @@ function openTravel(from, msg) {
   S.visited = S.visited || {}; S.visited[from] = true;
   const rows = VILLAGES.map(v => { const here = v.id === from, seen = S.visited[v.id] && CRYSTAL_SPOT[v.id], d = Math.round(Math.hypot(v.x - P.pos.x, v.z - P.pos.z));
     return `<div class="card ${seen || here ? '' : 'locked'}"><div class="tvicon">${here ? '📍' : seen ? '✨' : '❔'}</div><div class="grow"><h3>${seen || here ? v.name : '???'}</h3><p>${here ? 'You are here.' : seen ? d + ' m away' : 'Visit this village first to unlock it.'}</p></div>${here ? '<span class="done">Here</span>' : seen ? `<button onclick="fastTravel('${v.id}')">Travel</button>` : '<span class="tiny">🔒</span>'}</div>`; }).join('');
-  const rest = USERSET.daynight ? `<h3>Rest</h3><div class="card"><div class="tvicon">🛏</div><div class="grow"><h3>${clockText()}</h3><p>Rest by the crystal to skip ahead. You wake up fully healed.</p></div><button onclick="restUntil(7)">☀️ Until morning</button><button class="purple" onclick="restUntil(21)">🌙 Until night</button></div>` : '';
+  const rest = USERSET.daynight ? `<h3>Rest</h3><div class="card restcard"><div class="tvicon">🛏</div><div class="grow"><h3>${clockText()}</h3><p>Rest by the crystal to skip ahead. You wake up fully healed.</p></div><button onclick="restUntil(7)">☀️ Until morning</button><button class="purple" onclick="restUntil(21)">🌙 Until night</button></div>` : '';
   openModal('Healing Crystal', `<p>💎 ${msg}</p>${rest}<h3>Fast travel</h3>${rows}`);
 }
 function fastTravel(id) {
@@ -4883,7 +4906,7 @@ function startFishing() {
   g.add(bob, rod, line); worldGroup.add(g);
   FISHING = { phase: 'wait', t: 1.8 + Math.random() * 4.5, x: sp.x, z: sp.z, px: P.pos.x, pz: P.pos.z, water: waterType(sp.x, sp.z), g, bob, rod, line, nib: 0.6 + Math.random() };
   plop(false);
-  if (!S.fishTip) { S.fishTip = 1; toast('🎣 Wait for the bobber to dip, then press E (or Space, or tap) fast!', true); }
+  if (!S.fishTip) { S.fishTip = 1; toast(IS_TOUCH ? '🎣 Wait for the bobber to dip, then tap E fast!' : '🎣 Wait for the bobber to dip, then press E (or Space, or tap) fast!', true); }
 }
 function endFishing(msg) {
   if (!FISHING) return; const f = FISHING; FISHING = null; worldGroup.remove(f.g); disposeTree(f.g); $('reel').classList.add('hide'); if (msg) toast(msg);
@@ -4946,7 +4969,7 @@ function updateFishing(dt) {
 }
 function openFishBook() {
   const n = fishKinds();
-  let h = `<p>Stand on land right next to a lake, river or the sea and press <kbd>E</kbd>. When the bobber dips, press <kbd>E</kbd> (or Space, or tap) fast, then stop the hook in the green part. Some fish only bite at night, some only in the day.</p><p><b>Kinds caught: ${n}/${FISH.length}</b></p><div class="fishgrid">`;
+  let h = `<p>Stand on land right next to a lake, river or the sea and ${IS_TOUCH ? 'tap the <b>E</b> button' : 'press <kbd>E</kbd>'}. When the bobber dips, ${IS_TOUCH ? 'tap <b>E</b>' : 'press <kbd>E</kbd> (or Space, or tap)'} fast, then stop the hook in the green part. Some fish only bite at night, some only in the day.</p><p><b>Kinds caught: ${n}/${FISH.length}</b></p><div class="fishgrid">`;
   FISH.forEach(f => { const rec = S.fish && S.fish[f.id], R = FISH_RARITY[f.r];
     h += `<div class="fishcard ${rec ? '' : 'unk'}"><div class="fart">${fishArt(f, 84)}</div><b>${rec ? f.name : '???'}</b><span class="fr" style="color:${R.color}">${R.name}</span>`
       + `<em>${rec ? escH(f.desc) : 'Not caught yet.'}</em><span class="tiny">📍 ${WATER_NAME[f.water]} · ${f.time === 'night' ? '🌙' : f.time === 'day' ? '☀️' : '🕐'} ${TIME_NAME[f.time]}</span>`
@@ -4996,7 +5019,7 @@ function ngFromEnding() { const i = S.slot || 1; endEnding(); saveGame(); askNew
 // ---------- DOM + per-frame ----------
 (function buildNewDom() {
   const d = document.createElement('div'); d.innerHTML = `<div id="clock" class="hide"></div>
-  <div id="reel" class="hide" onclick="fishAction()"><div class="reel-t">🎣 Reel it in! Press <kbd>E</kbd> / Space / tap when the hook is in the green!</div>
+  <div id="reel" class="hide" onclick="fishAction()"><div class="reel-t">🎣 Reel it in! ${IS_TOUCH ? 'Tap this bar (or E)' : 'Press <kbd>E</kbd> / Space / tap'} when the hook is in the green!</div>
     <div id="reel-bar"><div id="reel-zone"></div><div id="reel-hook"></div></div><div id="reel-dots"></div></div>`;
   $('hud').appendChild(d.firstElementChild); $('hud').appendChild(d.firstElementChild);
   const st = document.createElement('style'); st.textContent = `
