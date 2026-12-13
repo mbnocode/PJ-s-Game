@@ -4438,13 +4438,13 @@ function updateMapLabels() {
     mapLabels = [];
     const add = (cls, text, get) => { const d = document.createElement('div'); d.className = 'ml ' + cls; box.appendChild(d); mapLabels.push({ d, text, get }); };
     VILLAGES.forEach(v => add('vil', () => '🏠 ' + v.name, () => ({ x: v.x, z: v.z })));
-    ISLETS.forEach((il, n) => add('vil', () => il.secret && !S.secretFound ? '' : (il.mage ? '🧜 ' : '🏝 ') + il.name + (il.mage ? ' · Sea Witch' : il.cave ? ' · ' + (il.cave[5] && il.cave[5].sunken ? '💎 sunken grotto' : 'cave') + ' Lv ' + il.cave[1] + '–' + il.cave[2] + (caveDone(CAVES.find(c => c.id === 'i' + n)) ? ' ✔' : '') : ''), () => ({ x: il.x, z: il.z })));
+    ISLETS.forEach((il, n) => add('vil', () => il.secret && !hasPower('dark') ? '' : (il.mage ? '🧜 ' : '🏝 ') + il.name + (il.mage ? ' · Sea Witch' : il.cave ? ' · ' + (il.cave[5] && il.cave[5].sunken ? '💎 sunken grotto' : 'cave') + ' Lv ' + il.cave[1] + '–' + il.cave[2] + (caveDone(CAVES.find(c => c.id === 'i' + n)) ? ' ✔' : '') : ''), () => ({ x: il.x, z: il.z })));
     for (const id in DRAGON_ARENAS) { const a = DRAGON_ARENAS[id]; add('drg', () => !dragonUnlocked(id) ? '' : (S.bosses.includes(id) ? '✔ ' : a.rogue ? '🧙 ' : '🐉 ') + a.cv.boss.name + ' · Lv ' + a.cv.boss.level, () => ({ x: a.x, z: a.z })); }
     CAVES.filter(c => c.high && !c.island).forEach(c => add('drg', () => (caveDone(c) ? '✔ ' : '☠ ') + c.name + ' · Lv ' + c.min + '–' + c.max, () => ({ x: c.x, z: c.z })));
     CAVES.filter(c => !c.boss && !c.high && !c.island).forEach(c => add('cave', () => caveDone(c) ? '✔' : '🕳 Lv ' + c.min, () => ({ x: c.x, z: c.z })));   // every cave: green ✔ when done
     CAVES.filter(c => !c.boss && caveGolds(c).length).forEach(c => add('cgold', () => caveShowsGoldIcon(c) ? ' ' : '', () => ({ x: c.x - 3, z: c.z - 3 })));   // golden chest picture
     BOARDS.forEach(b => add('qbd', () => { const n = boardOpen(b); return n ? '❗ ' + n + (IS_TOUCH ? '' : ' new quest' + (n > 1 ? 's' : '')) : ''; }, () => ({ x: b.x, z: b.z })));
-    GOLD_CHESTS.forEach(g => add('gch', () => hasGoldKey() && !S.opened.includes(g.id) ? '🔑' : '', () => ({ x: g.x, z: g.z })));
+    GOLD_CHESTS.forEach(g => add('gch', () => hasGoldKey() && !S.opened.includes(g.id) && (hasPower('dark') || Math.hypot(g.x - SECRET_ISLE.x, g.z - SECRET_ISLE.z) > 40) ? '🔑' : '', () => ({ x: g.x, z: g.z })));
     const mc = document.createElement('div'); mc.className = 'mapcount'; box.appendChild(mc); mapLabels.count = mc;
     add('you', () => '▼ YOU', () => ({ x: P.pos.x, z: P.pos.z }));
     add('qst', () => S.quest ? '★ ' + QUESTS.find(q => q.id === S.quest.id).name : '', () => S.quest ? QUESTS.find(q => q.id === S.quest.id) : null);
@@ -5170,7 +5170,7 @@ ACH.push(
 );
 function keepGuideLabelOnScreen() { const gl = $('g-label'); if (!gl || !gl.offsetWidth) return; const m0 = parseFloat(gl.style.marginLeft) || 0, r = gl.getBoundingClientRect(), L = r.left - m0, R = r.right - m0;
   const m = L < 6 ? 6 - L : R > innerWidth - 6 ? innerWidth - 6 - R : 0; if (Math.abs(m - m0) > 0.5) gl.style.marginLeft = m + 'px'; }
-function updateNewStuff(dt) { updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
+function updateNewStuff(dt) { try { updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt);  } catch (err) { if (!updateNewStuff.warned) { updateNewStuff.warned = true; console.error('Dragon Isle extras:', err); } } }
 
 // =====================================================================
 //  COOLER CAVES + SUNKEN TREASURE GROTTOS (Dec 12)
@@ -5370,10 +5370,30 @@ function spawnMimics(c, cv) {
   caveEnemies.push(makeMimic(createEnemy('mimic', 1, rp.x, rp.z, { group: caveGroup, scale: 2.0, name: 'Golden Mimic', color: 0xffc83a }), true));
   setTimeout(() => toast(S.gk === 'active' ? 'Those are just treasure chests... right?' : 'A cozy little cave full of treasure chests!'), 1400);
 }
+let SECRET_HIDE = null;
+function updateSecretCover() {   // PJ: the secret island only shows on the world map once you have Night Sight ("better sight")
+  const hide = mapMode && mapK > 0.05 && !hasPower('dark');
+  if (!SECRET_HIDE) {
+    const terrain = worldGroup.children.find(o => o.isMesh && o.geometry && o.geometry.attributes.color && o.geometry.attributes.position.count > 50000);
+    if (!terrain) return;
+    const pos = terrain.geometry.attributes.position, col = terrain.geometry.attributes.color, idx = [], c = new THREE.Color(), tmp = new THREE.Color(), zc = new THREE.Color(), zoneCols = ZONES.map(z => new THREE.Color(z.color));
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); if (Math.hypot(x - SECRET_ISLE.x, z - SECRET_ISLE.z) < SECRET_ISLE.r + 9) idx.push(i); }
+    const orig = idx.map(i => [pos.getY(i), col.getX(i), col.getY(i), col.getZ(i)]);
+    const sea = idx.map(i => { terrainColor(pos.getX(i), pos.getZ(i), -5, c, tmp, zc, zoneCols); return [c.r, c.g, c.b]; });
+    const objs = worldGroup.children.filter(o => o !== terrain && o.position && Math.hypot(o.position.x - SECRET_ISLE.x, o.position.z - SECRET_ISLE.z) < SECRET_ISLE.r + 6 && o.visible);
+    SECRET_HIDE = { terrain, idx, orig, sea, objs, hidden: false };
+  }
+  const H = SECRET_HIDE; if (H.hidden === hide) return; H.hidden = hide;
+  const pos = H.terrain.geometry.attributes.position, col = H.terrain.geometry.attributes.color;
+  H.idx.forEach((i, k) => { if (hide) { pos.setY(i, -5); col.setXYZ(i, H.sea[k][0], H.sea[k][1], H.sea[k][2]); } else { pos.setY(i, H.orig[k][0]); col.setXYZ(i, H.orig[k][1], H.orig[k][2], H.orig[k][3]); } });
+  pos.needsUpdate = true; col.needsUpdate = true;
+  H.objs.forEach(o => { if (hide) { o.userData.secretWasVisible = o.visible; o.visible = false; } else if (o.userData.secretWasVisible !== undefined) o.visible = o.userData.secretWasVisible; });
+}
 function updateSecret(dt) {
+  if (SECRET_ISLE) updateSecretCover();
   if (WHERE === 'world' && SECRET_ISLE) {
     if (!S.secretFound && Math.hypot(P.pos.x - SECRET_ISLE.x, P.pos.z - SECRET_ISLE.z) < SECRET_ISLE.r + 25) { S.secretFound = true; sfx('power'); banner('SECRET ISLAND!', 'You found Hidden Isle. Someone lives here...'); saveGame(); }
-    if (SECRET_ISLE.mark) { SECRET_ISLE.mark.visible = !hasGoldKey(); SECRET_ISLE.mark.position.y = LAND + 3 + Math.sin(TIME * 3) * 0.2; }
+    if (SECRET_ISLE.mark) { SECRET_ISLE.mark.visible = !hasGoldKey() && !(SECRET_HIDE && SECRET_HIDE.hidden); SECRET_ISLE.mark.position.y = LAND + 3 + Math.sin(TIME * 3) * 0.2; }
     GOLD_CHESTS.forEach(g => { if (g.glow && g.glow.visible) g.glow.material.opacity = 0.4 + Math.sin(TIME * 2.5 + g.x) * 0.15; });
   }
   if (WHERE === 'cave' && CAVE && CAVE.def.mimic && !S.mimicsCleared && caveEnemies.length && caveEnemies.every(e => !e.alive)) {
@@ -5610,7 +5630,7 @@ function caveShowsGoldIcon(cv) { return caveDone(cv) && caveGolds(cv).length > 0
 function updateCaveGoldIcons(dt) {
   if (!CAVE_GOLD_SPRITES) {
     const cvs = document.createElement('canvas'); cvs.width = 128; cvs.height = 112; const x = cvs.getContext('2d'); x.scale(4, 4); x.lineWidth = 2; x.strokeStyle = '#5a3a00';
-    x.fillStyle = '#ffc83a'; x.beginPath(); x.roundRect(3, 12, 26, 14, 2); x.fill(); x.stroke();
+    x.fillStyle = '#ffc83a'; x.beginPath(); x.rect(3, 12, 26, 14); x.fill(); x.stroke();   // (no roundRect: older Chromebooks don't have it)
     const lid = new Path2D('M3 12 Q3 3 16 3 Q29 3 29 12 Z'); x.fillStyle = '#ffd860'; x.fill(lid); x.stroke(lid); x.fillStyle = '#5a3a00'; x.fillRect(14, 10, 4, 7);
     x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 1.6; x.stroke(new Path2D('M6 8 Q9 5 13 5'));
     const tex = new THREE.CanvasTexture(cvs); tex.colorSpace = THREE.SRGBColorSpace;
