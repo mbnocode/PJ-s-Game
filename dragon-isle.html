@@ -4934,7 +4934,6 @@ function openSettings() {
   h += row('🖥 Graphics', 'Low makes the game run faster on slow computers and phones: lower resolution, shorter view distance, no small flowers, grass or floating pollen.', opt('gfx', 'high', 'High') + opt('gfx', 'low', 'Low'));
   h += row('🎵 Battle music', 'Epic music during dragon fights and quest bosses.', `<button class="${SND.on.music ? 'on' : 'ghost'}" onclick="if(!SND.on.music)toggleSound('music');openSettings()">On</button><button class="${!SND.on.music ? 'on' : 'ghost'}" onclick="if(SND.on.music)toggleSound('music');openSettings()">Off</button>`);
   h += row('🔊 Sound effects', 'Sword hits, fanfares, roars, chests.', `<button class="${SND.on.sfx ? 'on' : 'ghost'}" onclick="if(!SND.on.sfx)toggleSound('sfx');openSettings()">On</button><button class="${!SND.on.sfx ? 'on' : 'ghost'}" onclick="if(SND.on.sfx)toggleSound('sfx');openSettings()">Off</button>`);
-  h += row('🏃 Running style', 'How your knight runs.', Object.entries(RUN_STYLES).map(([k, n]) => opt(null, null, n, () => (USERSET.run || 'bouncy') === k).replace('onclick="openSettings()"', `onclick="USERSET.run='${k}';applySettings();openSettings()"`)).join(''));
   h += row('📳 Screen shake', 'The camera shakes on big hits and dragon slams.', opt('shake', true, 'On') + opt('shake', false, 'Off'));
   h += row('🔢 Damage numbers', 'Numbers that pop up when you or monsters get hit.', opt('nums', true, 'On') + opt('nums', false, 'Off'));
   if (IS_TOUCH) h += row('👆 Touch buttons', 'Size of the joystick and buttons on phones and tablets.', opt('touch', 'small', 'Small') + opt('touch', 'normal', 'Normal') + opt('touch', 'big', 'Big'));
@@ -6694,32 +6693,18 @@ function villageCutscene() {
   playCutscene('willow', { title: 'WILLOW VILLAGE', sub: 'Somebody here might know what happened...', target: new V3(VILLAGE.x, 2, VILLAGE.z), r0: 40, r1: 26, h0: 22, h1: 12, spin: 1.2, dur: 4.5, sound: 'questStart' });
 }
 
-// ---------- RUNNING STYLES (Dec 13, PJ) ----------
-// Bouncy (default), Skippy, Bunny Hop or Classic. Pick one in Settings.
-const RUN_STYLES = { bouncy: '🦘 Bouncy', skip: '💃 Skippy', bunny: '🐰 Bunny Hop', classic: '🚶 Classic' };
-let runPrevK = 0;
+// ---------- STRIDE (Dec 13, PJ) ----------
+// The knight strides: long confident steps, arms swinging opposite the legs, a little lean and shoulder twist.
 function heroRunAnim(u, dt) {
-  const style = USERSET.run || 'bouncy', mv = P.moving && !P.flying && !(P.dodgeT > 0) && !FISHING, free = !(P.swingT > 0) && !(P.hitT > 0);
-  if (!mv) { u.legL.rotation.x = u.legR.rotation.x = 0; u.g.position.y = Math.sin(TIME * 2) * 0.03; if (!P.flying) u.g.rotation.x = 0; return; }
-  let L = 0, R = 0, y = 0, lean = 0, aL = 0, aR = 0, sq = 0;
-  if (style === 'classic') { const t = TIME * 12; L = Math.sin(t) * 0.7; R = -L; y = Math.abs(Math.sin(t)) * 0.12; }
-  else if (style === 'bouncy') {   // big springy steps: the knight bounces up on every step
-    const t = TIME * 11, h = Math.abs(Math.sin(t)); L = Math.sin(t) * 0.95; R = -L; y = h * h * 0.45; sq = Math.max(0, 0.25 - h) * 2.4; lean = 0.12; aL = -Math.sin(t) * 0.75; aR = Math.sin(t) * 0.5;
-  } else if (style === 'skip') {   // hop-step, hop-step: one knee up each skip, arms swinging high
-    const c = TIME * 5.2, half = Math.floor(c) % 2, k = c % 1, air = Math.sin(k * Math.PI);
-    const up = -1.25 * air, back = 0.45 * air; if (half) { L = up; R = back; aR = -1.1 * air; aL = 0.3 * air; } else { R = up; L = back; aL = -1.1 * air; aR = 0.3 * air; }
-    y = air * 0.6; lean = 0.06; sq = k < 0.1 ? (0.1 - k) * 8 : 0;
-    if (k < runPrevK) dust(P.pos.x, P.pos.z, 2); runPrevK = k;
-  } else if (style === 'bunny') {  // both feet together: boing, boing, boing!
-    const c = TIME * 3.3, k = c % 1, air = Math.sin(k * Math.PI);
-    y = Math.pow(air, 0.8) * 0.85; L = R = air > 0.12 ? 0.95 * air : -0.25; lean = 0.2 * air; aL = aR = 0.7 * air; sq = k < 0.12 ? (0.12 - k) * 7 : k > 0.92 ? (k - 0.92) * 6 : 0;
-    if (k < runPrevK) { dust(P.pos.x, P.pos.z, 3); } runPrevK = k;
-  }
-  u.legL.rotation.x = L; u.legR.rotation.x = R; u.g.position.y = y; if (!P.flying) u.g.rotation.x = lean;
-  if (free) { u.armL.rotation.x = aL; u.arm.rotation.x = aR; }
-  if (sq > 0 && !(P.landT > 0)) { const q = Math.min(1, sq); u.pivot.scale.set(1 + 0.1 * q, 1 - 0.16 * q, 1 + 0.1 * q); u.pivot.position.y = 0.95 - 0.12 * q; }
+  const mv = P.moving && !P.flying && !(P.dodgeT > 0) && !FISHING, free = !(P.swingT > 0) && !(P.hitT > 0);
+  if (!mv) { u.legL.rotation.x = u.legR.rotation.x = 0; u.g.position.y = Math.sin(TIME * 2) * 0.03; if (!P.flying) u.g.rotation.x = 0; u.pivot.rotation.y = 0; return; }
+  const fast = P.fastT > 0 ? 1.25 : 1, t = TIME * 8.5 * fast, sw = Math.sin(t);
+  u.legL.rotation.x = sw * 1.05; u.legR.rotation.x = -sw * 1.05;          // long steps
+  u.g.position.y = Math.pow(Math.abs(Math.cos(t)), 1.5) * 0.14;             // rises a little as each leg passes under
+  if (!P.flying) u.g.rotation.x = 0.1;                                        // leaning into the stride
+  u.pivot.rotation.y = sw * 0.12;                                             // shoulders twist with the steps
+  if (free) { u.armL.rotation.x = -sw * 0.8; u.arm.rotation.x = sw * 0.45; } // arms swing opposite the legs
 }
-
 // ---------- per-frame ----------
 function updateExtras(dt) { if (!playing || !S) return; updateNewStuff(dt); updateGuide(); updateTimer(dt); checkAch(dt); checkVisits(dt); }
 
