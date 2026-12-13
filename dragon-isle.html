@@ -150,6 +150,7 @@ body.touchmode #zoom .zl { display: none; }
 .tb { position: absolute; pointer-events: auto; touch-action: none; width: 64px; height: 64px; border-radius: 50%; font-size: 18px; font-weight: bold; background: rgba(40,40,60,.6); color: #fff; border: 3px solid rgba(255,255,255,.5); padding: 0; }
 #t-atk { right: calc(28px + env(safe-area-inset-right)); bottom: 110px; width: 92px; height: 92px; font-size: 40px; background: rgba(200,60,40,.75); }
 #t-roll { right: calc(130px + env(safe-area-inset-right)); bottom: 100px; }
+#t-block { right: calc(130px + env(safe-area-inset-right)); bottom: 30px; font-size: 26px; background: rgba(60,110,180,.7); }
 #t-use { right: calc(40px + env(safe-area-inset-right)); bottom: 196px; }
 #t-use.ready { background: rgba(60,160,90,.85); box-shadow: 0 0 12px #7dff9a; }
 #t-fly { right: calc(124px + env(safe-area-inset-right)); bottom: 178px; }
@@ -412,6 +413,7 @@ body.dead canvas { filter: grayscale(.85) brightness(.55) blur(1.5px); transitio
     <div id="joy"><div id="joy-knob"></div></div>
     <button id="t-atk" class="tb big">⚔</button>
     <button id="t-roll" class="tb">Roll</button>
+    <button id="t-block" class="tb">🛡</button>
     <button id="t-use" class="tb">E</button>
     <button id="t-fly" class="tb">🪽</button>
   </div>
@@ -2538,7 +2540,7 @@ function buildOverworld() {
   const crystal = makeShrine(statue, 0x7ff3d0, 3.3); statue.userData.crystal = crystal;   // detailed Healing Crystal shrine
   worldGroup.add(statue); addObstacle(VILLAGE.x, VILLAGE.z, 2.4); tutorialProps.statue = statue;
   CRYSTAL_SPOT.willow = { x: VILLAGE.x, z: VILLAGE.z };
-  interact.push({ x: VILLAGE.x, z: VILLAGE.z, r: 3.4, where: 'world', label: () => 'Rest at the Healing Crystal (fast travel)', act: () => { P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; saveGame(); openTravel('willow', 'Health and mana restored. Game saved!'); } });
+  interact.push({ x: VILLAGE.x, z: VILLAGE.z, r: 3.4, where: 'world', label: () => '💎 Healing Crystal (respawn point + fast travel)', act: () => { P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; saveGame(); S.home = 'willow'; saveGame(); openTravel('willow', 'Health restored. Respawn point saved: you\'ll wake up here if you fall. Game saved!'); } });
   // Arcane tower + mage
   towerMesh = makeTower(); towerMesh.position.set(TOWER.x, heightAt(TOWER.x, TOWER.z), TOWER.z); worldGroup.add(towerMesh); addObstacle(TOWER.x, TOWER.z, 3.1); occluders.push({ o: towerMesh, r: 3.5 });
   const mage = makeMage(MAGES.willow); mage.position.set(TOWER.x + 1.5, heightAt(TOWER.x + 1.5, TOWER.z + 4.2), TOWER.z + 4.2); worldGroup.add(mage); addObstacle(mage.position.x, mage.position.z, 0.8);
@@ -2658,7 +2660,7 @@ function refreshChests() {
 // ---------- Player ----------
 const P = { armor: 0, maxArmor: 0, arcana: 0, maxArcana: 0, pos: new V3(), face: 0, hp: 200, mana: 50, maxHp: 200, maxMana: 50, atkT: 0, swingT: 0, dodgeT: 0, dodgeCd: 0, dodgeDir: new V3(), lastHurt: -99, spellCd: {}, mesh: makeHero(), dead: false, moving: false, slowT: 0 };
 scene.add(P.mesh);
-function recalcStats() { const L = S.level, g = gearTotals(); P.maxArcana = g.arcana; P.guard = g.guard; P.maxArmor = g.armor + 20 * elixir('arm'); P.maxHp = SETTINGS.player.startHealth + SETTINGS.player.healthPerLevel * (L - 1) + g.hp + 25 * elixir('hp'); P.maxMana = SETTINGS.player.startMana + SETTINGS.player.manaPerLevel * (L - 1) + g.mana + 15 * elixir('mp');
+function recalcStats() { const L = S.level, g = gearTotals(); P.maxArcana = g.arcana; P.guard = g.guard; P.maxArmor = (g.armor + 20 * elixir('arm')) * 2;   // Dec 13 (PJ): armor is your shield now, and gear armor counts double P.maxHp = SETTINGS.player.startHealth + SETTINGS.player.healthPerLevel * (L - 1) + g.hp + 25 * elixir('hp'); P.maxMana = SETTINGS.player.startMana + SETTINGS.player.manaPerLevel * (L - 1) + g.mana + 15 * elixir('mp');
   P.hp = Math.min(P.hp, P.maxHp); P.mana = Math.min(P.mana, P.maxMana); P.armor = Math.min(P.armor, P.maxArmor); }
 function elixir(k) { return (S && S.elix && S.elix[k]) || 0; }
 function berserkMult() { return P.berserkT > 0 ? 2 : 1; }
@@ -2881,7 +2883,7 @@ function hurtPlayer(dmg, src) {
   if (P.dead || P.dodgeT > 0 || !playing || P.flying) return;
   if (src && !src.exactDmg && !src.boss && typeof nightStrong === 'function' && nightStrong()) dmg *= NIGHT_MON.dmg;   // night monsters hit 2x as hard
   let n = src && src.exactDmg ? src.exactDmg : Math.max(1, Math.round(dmg * (0.9 + Math.random() * 0.2) * (1 - (P.guard || 0)) * (P.berserkT > 0 ? 0.5 : 1))); P.lastHurt = TIME; P.hitFight = true;
-  if (P.armor > 0) { const soak = Math.min(P.armor, n); P.armor -= soak; n -= soak; floatNum(P.pos, '-' + soak, '#c9d6e6'); if (P.armor <= 0) { toastOnce('armorbreak', 'Your armor broke! It refills when you stop getting hit.'); sparkle(P.pos.x, P.pos.y + 1.2, P.pos.z, 0xc9d6e6, 14, 4, 0.5); } }
+  if (P.armor > 0 && P.blocking) { const soak = Math.min(P.armor, n); P.armor -= soak; n -= soak; if (P.armor <= 0) { P.blocking = false; P.shieldBrokenT = 3; shake(0.3); } floatNum(P.pos, '-' + soak, '#c9d6e6'); if (P.armor <= 0) { toastOnce('armorbreak', 'Your SHIELD broke! It recharges when you stop getting hit.'); sparkle(P.pos.x, P.pos.y + 1.2, P.pos.z, 0xc9d6e6, 14, 4, 0.5); } }
   if (n > 0) { P.hp -= n; floatNum(P.pos, '-' + n, '#ff5a4a'); } shake(0.15);
   if (P.hp <= 0) { P.hp = 0; if (PVP && PVP.state === 'fight' && WHERE === 'astral') { pvpKO(); return; } P.killer = src || null; playerDied(); }
 }
@@ -2907,6 +2909,9 @@ function killEnemy(e) {
   if (e.quest) questKill(e); if (e.tut) tutKill(e); if (e.boss) bossDefeated(e);
 }
 function nearestEnemy(maxD, from) {
+  if (PVP && ASTRAL && ASTRAL.pvp && WHERE === 'astral') {   // PvP: no auto-aim. Only counts the other knight if you're already facing them.
+    const f = PVP.foe; if (!f || !f.alive) return null; const dx = f.pos.x - P.pos.x, dz = f.pos.z - P.pos.z, d = Math.hypot(dx, dz); if (d - f.r > maxD) return null;
+    return (dx * Math.sin(P.face) + dz * Math.cos(P.face)) / Math.max(0.01, d) > Math.cos(0.35) ? f : null; }
   from = from || P.pos; let best = null, bd = maxD;
   for (const e of activeEnemies()) { if (!e.alive) continue; const d = Math.hypot(e.pos.x - from.x, e.pos.z - from.z) - (e.r || 0); if (d < bd) { bd = d; best = e; } }
   return best;
@@ -2919,7 +2924,7 @@ function attack() {
   const st = SETTINGS.player;
   if (P.flying) { toastOnce('flyatk', 'You can\'t attack while flying! Press F to land.'); return; }
   if (P.swingT > 0) { P.queued = true; return; }   // clicked mid-swing: swing again right after
-  if (P.atkT > 0 || P.dead || P.dodgeT > 0) return;
+  if (P.atkT > 0 || P.dead || P.dodgeT > 0 || P.blocking || P.pvpDown) return;
   P.swingT = st.attackWindup + st.attackSwing; P.hitT = st.attackWindup; P.atkT = st.attackCooldown;
   const t = nearestEnemy(st.attackRange + 2.2); if (t) P.face = Math.atan2(t.pos.x - P.pos.x, t.pos.z - P.pos.z);
 }
@@ -2951,6 +2956,7 @@ function dodge() {
 // ---------- Spells ----------
 const projectiles = [], effects = [];
 function castSlot(i) {
+  if (P.blocking || P.pvpDown) return;
   if (P.rodOn) setRod(false, true);
   if (P.flying) { toastOnce('flyatk', 'You can\'t attack while flying! Press F to land.'); return; }
   const id = S.hotkeys[i]; if (!id) { toastOnce('nospell' + i, 'No spell on key ' + (i + 1) + '. The Arcane Tower in Willow Village sells spells.'); return; }
@@ -3211,7 +3217,7 @@ function buildVillage(v) {
     const cr = makeShrine(st, v.ruined ? 0xff8a3d : 0x7ff3d0, 3.3); st.userData.crystal = cr; CRYSTALS.push(cr);   // detailed Healing Crystal shrine
     worldGroup.add(st); addObstacle(x, z, 2.2); taken.push([x, z, 4]);
     CRYSTAL_SPOT[v.id] = { x, z };
-    interact.push({ x, z, r: 3.2, where: 'world', label: () => 'Rest at the Healing Crystal (fast travel)', act: () => { P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; S.home = v.id; saveGame(); openTravel(v.id, 'Health and mana restored. Game saved! You will wake up in ' + v.name + '.'); } });
+    interact.push({ x, z, r: 3.2, where: 'world', label: () => '💎 Healing Crystal (respawn point + fast travel)', act: () => { P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; S.home = v.id; saveGame(); openTravel(v.id, 'Health restored. Respawn point saved: you\'ll wake up in ' + v.name + ' if you fall. Game saved!'); } });
     break;
   }
   // lanterns + a name sign
@@ -4300,7 +4306,8 @@ function tutUpdate() {
 function questUnlocked(q) { return questAfter(q).every(id => S.questsDone.includes(id)); }
 function questState(q) { if (S.questsDone.includes(q.id)) return 'done'; if (S.quest && S.quest.id === q.id) return 'active'; return questUnlocked(q) ? 'open' : 'locked'; }
 function nextQuests() { return QUESTS.filter(q => questState(q) === 'open'); }
-function homeSpot() { const v = villageOf(S.home || 'willow') || VILLAGES[0]; for (let k = 0; k < 24; k++) { const a = k / 24 * 6.28 + 1.57, x = v.x + Math.cos(a) * 5, z = v.z + Math.sin(a) * 5; if (walkable(x, z)) return { x, z }; } return { x: VILLAGE.x, z: VILLAGE.z + 5 }; }
+function homeName() { return S.home === 'hidden' ? 'the Hidden Isle' : (villageOf(S.home || 'willow') || VILLAGES[0]).name; }
+function homeSpot() { const v = S.home === 'hidden' && window.HIDDEN_SPOT ? { x: HIDDEN_SPOT.x, z: HIDDEN_SPOT.z } : villageOf(S.home || 'willow') || VILLAGES[0]; for (let k = 0; k < 24; k++) { const a = k / 24 * 6.28 + 1.57, x = v.x + Math.cos(a) * 5, z = v.z + Math.sin(a) * 5; if (walkable(x, z)) return { x, z }; } return { x: VILLAGE.x, z: VILLAGE.z + 5 }; }
 function acceptQuest(q) {
   if (S.quest) { toast('Finish or drop your current quest first.'); return; }
   if (!questUnlocked(q)) return;
@@ -4413,7 +4420,7 @@ function showDeathScreen(lost, final) {
   const k = P.killer, dl = k && k.cave && DRAGON_LOOK[k.cave.id];
   const art = !k ? '' : k.rogue ? enemyArt('rogue') : dl ? enemyArt('dragon', dl[1]) : k.type && ENEMY_TYPES[k.type] ? enemyArt(k.type, k.color) : '';
   const by = k && k.name ? `Defeated by <b>${escH(k.name)}</b>${k.level ? ' <span class="dlv">Lv ' + k.level + '</span>' : ''}` : 'You were defeated!';
-  const home = final ? '' : (S.tut < 5 ? 'the shore camp' : (villageOf(S.home || 'willow') || VILLAGES[0]).name);
+  const home = final ? '' : (S.tut < 5 ? 'the shore camp' : homeName());
   $('d-title').textContent = 'GAME OVER';
   $('d-killer').innerHTML = (art ? `<div class="d-art">${art}</div>` : '') + `<div>${by}</div>`;
   $('d-info').innerHTML = final ? `${S.hc ? 'Hardcore means one life, and it\'s gone. Your Hardcore save is deleted,' : 'You ran out of lives on Hard Mode. Your hard save is gone,'} but you reached <b>level ${S.level}</b>. What a run!`
@@ -4486,7 +4493,7 @@ function openPause() {
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="big" onclick="closeModal()">Resume</button><button class="big purple" onclick="openShop(false)">Spellbook</button><button class="big" onclick="openBag()">Backpack</button><button class="big" onclick="openBestiary()">Monster Book</button><button class="big red" onclick="openPvp()">⚔ Multiplayer Arena</button><button class="big" onclick="openAchievements()">🏆 Achievements</button><button class="big" onclick="openFishBook()">🎣 Fish Book</button><button class="big" onclick="saveGame();toast('Game saved!')">Save</button><button class="big red" onclick="saveGame();closeModal();goHome()">Save & Quit</button><button class="big purple" onclick="unstuck()">Stuck? Teleport to a village</button><button class="big" onclick="openSettings()">⚙ Settings</button></div>
     <h3>Controls</h3>${IS_TOUCH ? `<table class="ctl"><tr><td>Move</td><td>Joystick (left side)</td></tr><tr><td>Attack</td><td>⚔ button</td></tr><tr><td>Roll (dodge)</td><td>Roll button</td></tr><tr><td>Talk / open / enter / fish</td><td>E button (it glows green when you can use it)</td></tr><tr><td>Spells and potions</td><td>Tap the bar at the bottom</td></tr><tr><td>Zoom</td><td>+ / − buttons</td></tr></table>` : ''}<table class="ctl" style="${IS_TOUCH ? 'display:none' : ''}">
     <tr><td>Move</td><td>W A S D or arrow keys</td></tr><tr><td>Attack</td><td>Left click or Space</td></tr>
-    <tr><td>Roll (dodge)</td><td>Shift</td></tr><tr><td>Talk / open / enter</td><td>E</td></tr><tr><td>Fish</td><td>Stand next to water and press E</td></tr>
+    <tr><td>Roll (dodge)</td><td>Shift</td></tr><tr><td>Block with your shield</td><td>Hold Enter</td></tr><tr><td>Talk / open / enter</td><td>E</td></tr><tr><td>Fish</td><td>Stand next to water and press E</td></tr>
     <tr><td>Cast spells</td><td>1, 2, 3, 4</td></tr><tr><td>Health / mana potion</td><td>Q / R</td></tr><tr><td>Backpack</td><td>I or Tab</td></tr><tr><td>Spellbook</td><td>B</td></tr><tr><td>Zoom camera</td><td>+ / − buttons, the − and = keys, or the mouse wheel</td></tr><tr><td>Menu</td><td>Esc or P</td></tr></table>`);
 }
 
@@ -4727,9 +4734,11 @@ addEventListener('keydown', e => {
   if (/^Digit[1-4]$/.test(e.code) && !e.repeat) castSlot(+e.code.slice(5) - 1);
   if (e.code === 'Digit5' && !e.repeat) toggleRod();
   if (e.code === 'Digit6' && !e.repeat) eatFish();
+  if (e.code === 'Enter' || e.code === 'NumpadEnter') { blockKey(true); e.preventDefault(); }
   if (e.code.startsWith('Arrow')) e.preventDefault();
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Enter' || e.code === 'NumpadEnter') blockKey(false); });
+addEventListener('blur', () => blockKey(false));
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 $('cv').addEventListener('mousedown', e => { if (playing && !modalOpen && e.button === 0) attack(); });
 let currentInteract = null;
@@ -4765,7 +4774,7 @@ function updatePlayer(dt) {
   } else {
     u.pivot.rotation.z = 0; u.arm.rotation.x = 0; u.armL.rotation.x = 0;
     if (P.landT > 0) { P.landT -= dt; const q = Math.sin(Math.max(0, P.landT) / 0.18 * Math.PI); u.pivot.scale.set(1 + 0.08 * q, 1 - 0.12 * q, 1 + 0.08 * q); u.pivot.position.y = 0.95 - 0.1 * q; } else { u.pivot.scale.set(1, 1, 1); u.pivot.position.y = 0.95; }
-    if (dx || dz) { const l = Math.hypot(dx, dz); const sp = st.speed * (inWater ? st.waterSpeed : 1) * (P.flying ? FLY.speed : 1) * (P.slowT > 0 && !P.flying ? 0.55 : 1) * (P.fastT > 0 && !P.flying ? 1.4 : 1) * dt; if (P.flying) { const nx = P.pos.x + dx / l * sp, nz = P.pos.z + dz / l * sp; if (walkable(nx, P.pos.z) && !flyBlocked(nx, P.pos.z)) P.pos.x = nx; if (walkable(P.pos.x, nz) && !flyBlocked(P.pos.x, nz)) P.pos.z = nz; } else moveEntity(P.pos, dx / l * sp, dz / l * sp, 0.5); if (P.swingT <= 0) P.face = turnTo(P.face, Math.atan2(dx, dz), dt * 14); P.moving = true; }
+    if (dx || dz) { const l = Math.hypot(dx, dz); const sp = st.speed * (inWater ? st.waterSpeed : 1) * (P.flying ? FLY.speed : 1) * (P.slowT > 0 && !P.flying ? 0.55 : 1) * (P.fastT > 0 && !P.flying ? 1.4 : 1) * (P.blocking ? 0.4 : 1) * dt; if (P.flying) { const nx = P.pos.x + dx / l * sp, nz = P.pos.z + dz / l * sp; if (walkable(nx, P.pos.z) && !flyBlocked(nx, P.pos.z)) P.pos.x = nx; if (walkable(P.pos.x, nz) && !flyBlocked(P.pos.x, nz)) P.pos.z = nz; } else moveEntity(P.pos, dx / l * sp, dz / l * sp, 0.5); if (P.swingT <= 0) P.face = turnTo(P.face, Math.atan2(dx, dz), dt * 14); P.moving = true; }
     else P.moving = false;
   }
   tutUpdate();
@@ -4904,7 +4913,7 @@ function unstuck() {
   closeModal(); fadeThen(() => {
     if (WHERE === 'astral') exitAstral(true); if (WHERE === 'cave') exitCave(true);
     P.flying = false; P.flyH = 0; const sp = homeSpot(); P.pos.set(sp.x, 0, sp.z); P.pos.y = groundAt(sp.x, sp.z); saveGame();
-    toast('Teleported to ' + (villageOf(S.home || 'willow') || VILLAGES[0]).name + '!', true);
+    toast('Teleported to ' + homeName() + '!', true);
   });
 }
 
@@ -4922,6 +4931,7 @@ if (IS_TOUCH) {
   const end = e => { for (const t of e.changedTouches) if (t.identifier === TOUCH.id) { TOUCH.on = false; TOUCH.id = null; knob.style.transform = ''; } };
   joy.addEventListener('touchend', end); joy.addEventListener('touchcancel', end);
   const tap = (id, fn) => $(id).addEventListener('touchstart', e => { e.preventDefault(); if (playing && !modalOpen) fn(); }, { passive: false });
+  { const tb = $('t-block'); tb.addEventListener('touchstart', e => { e.preventDefault(); if (playing && !modalOpen) blockKey(true); }, { passive: false }); ['touchend', 'touchcancel'].forEach(ev => tb.addEventListener(ev, e => { e.preventDefault(); blockKey(false); }, { passive: false })); }
   tap('t-atk', () => attack()); tap('t-roll', () => dodge()); tap('t-use', () => doInteract()); tap('t-fly', () => toggleFly());
   $('prompt').addEventListener('touchstart', e => { e.preventDefault(); if (playing && !modalOpen) doInteract(); }, { passive: false });
   document.addEventListener('touchmove', e => { if (e.target.closest && !e.target.closest('#modal-body, .panel, .scroll')) e.preventDefault(); }, { passive: false });
@@ -5287,7 +5297,8 @@ function openTravel(from, msg) {
   const places = VILLAGES.concat(S.visited.hidden && window.HIDDEN_SPOT ? [{ id: 'hidden', name: '🏝 Hidden Isle', x: HIDDEN_SPOT.x, z: HIDDEN_SPOT.z }] : []);
   const rows = places.map(v => { const here = v.id === from, seen = S.visited[v.id] && (CRYSTAL_SPOT[v.id] || v.id === 'hidden'), d = Math.round(Math.hypot(v.x - P.pos.x, v.z - P.pos.z));
     return `<div class="card ${seen || here ? '' : 'locked'}"><div class="tvicon">${here ? '📍' : seen ? '✨' : '❔'}</div><div class="grow"><h3>${seen || here ? v.name : '???'}</h3><p>${here ? 'You are here.' : seen ? d + ' m away' : 'Visit this village first to unlock it.'}</p></div>${here ? '<span class="done">Here</span>' : seen ? `<button onclick="fastTravel('${v.id}')">Travel</button>` : '<span class="tiny">🔒</span>'}</div>`; }).join('');
-  const rest = USERSET.daynight ? `<h3>Rest</h3><div class="card restcard"><div class="tvicon">🛏</div><div class="grow"><h3>${clockText()}</h3><p>Rest by the crystal to skip ahead. You wake up fully healed.</p></div><button onclick="restUntil(7)">☀️ Until morning</button><button class="purple" onclick="restUntil(21)">🌙 Until night</button></div>` : '';
+  const rest = '';   // PJ: crystals don't rest you any more (beds do). They save your respawn point.
+  const restOld = USERSET.daynight ? `<h3>Rest</h3><div class="card restcard"><div class="tvicon">🛏</div><div class="grow"><h3>${clockText()}</h3><p>Rest by the crystal to skip ahead. You wake up fully healed.</p></div><button onclick="restUntil(7)">☀️ Until morning</button><button class="purple" onclick="restUntil(21)">🌙 Until night</button></div>` : '';
   openModal('Healing Crystal', `<p>💎 ${msg}</p>${rest}<h3>Fast travel</h3>${rows}`);
 }
 function fastTravel(id) {
@@ -5364,8 +5375,10 @@ function updateDayNight(dt) {
 }
 function restUntil(h) {
   if (h <= S.clock) S.day = (S.day || 1) + 1; S.clock = h; updateDayNight.night = isNight();
-  closeModal(); flashScreen(); P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; applyDayNight();
-  toast(h < 12 ? '☀️ You rested until morning. Good morning!' : '🌙 You rested until night. Watch out in the dark!', true); saveGame();
+  closeModal(); flashScreen(); P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor;
+  if (typeof WEATHER !== 'undefined' && WEATHER.kind !== 'clear') { WEATHER.kind = WEATHER.want = 'clear'; WEATHER.k = 0; WEATHER.t = 0; WEATHER.next = 150 + Math.random() * 150; }   // PJ: sleeping clears the weather
+  applyDayNight();
+  toast(h < 12 ? '☀️ You slept until morning. The skies are clear. Good morning!' : '🌙 You slept until night. The skies are clear. Watch out in the dark!', true); saveGame();
 }
 
 // ---------- 2) FISHING ----------
@@ -5613,7 +5626,7 @@ ACH.push(
 );
 function keepGuideLabelOnScreen() { const gl = $('g-label'); if (!gl || !gl.offsetWidth) return; const m0 = parseFloat(gl.style.marginLeft) || 0, r = gl.getBoundingClientRect(), L = r.left - m0, R = r.right - m0;
   const m = L < 6 ? 6 - L : R > innerWidth - 6 ? innerWidth - 6 - R : 0; if (Math.abs(m - m0) > 0.5) gl.style.marginLeft = m + 'px'; }
-function updateNewStuff(dt) { try { updateNightMonsters(dt); updateTemples(dt); updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateWeather(dt); cutTriggers(); updateFishing(dt); updateRod(dt); pvpTick(dt); updateMapLod(); updateFreeze(dt); updatePickups(dt); updateVillageExtras(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt);  } catch (err) { if (!updateNewStuff.warned) { updateNewStuff.warned = true; console.error('Dragon Isle extras:', err); } } }
+function updateNewStuff(dt) { try { updateNightMonsters(dt); updateTemples(dt); updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateWeather(dt); cutTriggers(); updateFishing(dt); updateRod(dt); updateShield(dt); pvpTick(dt); updateMapLod(); updateFreeze(dt); updatePickups(dt); updateVillageExtras(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt);  } catch (err) { if (!updateNewStuff.warned) { updateNewStuff.warned = true; console.error('Dragon Isle extras:', err); } } }
 
 // =====================================================================
 //  COOLER CAVES + SUNKEN TREASURE GROTTOS (Dec 12)
@@ -5785,8 +5798,8 @@ function buildSecretIsland() {
   for (const [dx, dz] of [[7, -4], [-7, -3], [6, 9], [-4, -9]]) { const sx = il.x + dx, sz = il.z + dz; if (obstacleNear(sx, sz, 2.6) || heightAt(sx, sz) < 0.5) continue;
     const st = new THREE.Group(); st.position.set(sx, 0, sz); const cr = makeShrine(st, 0x7ff3d0, 3.3); CRYSTALS.push(cr); worldGroup.add(st); addObstacle(sx, sz, 2.2);
     window.HIDDEN_SPOT = { x: sx, z: sz };
-    interact.push({ x: sx, z: sz, r: 3.2, where: 'world', label: () => 'Rest at the Healing Crystal (fast travel)', act: () => { P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; saveGame(); flashScreen(); sfx('power');
-      openTravel('hidden', 'Health and mana restored. Game saved! The Hidden Isle is now on your fast travel list.'); } });
+    interact.push({ x: sx, z: sz, r: 3.2, where: 'world', label: () => '💎 Healing Crystal (respawn point + fast travel)', act: () => { P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; saveGame(); flashScreen(); sfx('power');
+      S.home = 'hidden'; saveGame(); openTravel('hidden', 'Health restored. Respawn point saved: you\'ll wake up on the Hidden Isle if you fall. It\'s on your fast travel list now too.'); } });
     break; }
 }
 function talkPip() {
@@ -6629,6 +6642,7 @@ function makeRain() {
 function updateWeather(dt) {
   const W = WEATHER; if (!S || S.tut < 5) return;
   if (!W.drops) makeRain();
+  if (WHERE !== 'world') { W.drops.m.visible = false; const tn = $('wtint'); if (tn) tn.style.opacity = '0'; return; }   // no weather in caves, the astral realm or the PvP arena
   W.t += dt; if (W.t > W.next && W.kind === W.want) setWeather(pickWeather());
   if (W.want !== W.kind) { W.k = Math.max(0, W.k - dt * 0.25); if (W.k <= 0.01) { W.kind = W.want; if (WEATHER_INFO[W.kind].msg && WHERE === 'world') toast(WEATHER_INFO[W.kind].msg, true); else if (W.kind === 'clear' && WHERE === 'world') toast('☀️ The weather cleared up.'); } }
   else W.k = Math.min(1, W.k + dt * (W.kind === 'clear' ? 1 : 0.2));
@@ -6727,7 +6741,7 @@ function heroRunAnim(u, dt) {
 // Each game is the boss of its own knight: you send where you are, and when YOUR sword or spell hits the
 // other knight you send a "hit"; their game takes the damage. Getting knocked out here never kills your save.
 var PVP = null;
-const PVP_ID = Math.random().toString(36).slice(2, 10), PVP_DMG = 0.5, PVP_WIN = 2;   // a hit worth 1/5 of a same-level monster's health takes 10% of the other knight's
+const PVP_ID = Math.random().toString(36).slice(2, 10), PVP_DMG = 0.25, PVP_WIN = 2;   // a hit worth 1/5 of a same-level monster's health takes 10% of the other knight's
 function pvpCode() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += L[Math.floor(Math.random() * L.length)]; return c; }
 function pvpMe() { return { id: PVP_ID, name: USER || 'Knight', lv: S.level, w: S.weapon, gear: S.gear }; }
 function pvpStatus(t) { const el = $('pvp-status'); if (el) el.innerHTML = t; }
@@ -6787,7 +6801,7 @@ function pvpMsg(ev, p) {
   }
   if (ev === 'start' && PVP.role === 'guest' && p.to === PVP_ID && PVP.state === 'joining') { PVP.foeInfo = p; clearInterval(PVP.joinTry); clearTimeout(PVP.joinTimeout); pvpStartMatch(); return; }
   if (p.from && p.from !== foeId) return;   // somebody else using the same code
-  if (ev === 'st' && PVP.foe) { const f = PVP.foe; f.tgt.set(p.x, 0, p.z); f.face = p.f; f.mv = p.mv; f.sw = p.sw; f.dg = p.dg; f.hp = p.hp; f.maxHp = p.mhp; f.armor = p.ar; f.maxArmor = p.mar; f.lastMsg = performance.now(); if (!f.seen) { f.seen = true; f.pos.copy(f.tgt); } }
+  if (ev === 'st' && PVP.foe) { const f = PVP.foe; f.tgt.set(p.x, 0, p.z); f.face = p.f; f.mv = p.mv; f.sw = p.sw; f.dg = p.dg; f.bk = p.bk; f.hp = p.hp; f.maxHp = p.mhp; f.armor = p.ar; f.maxArmor = p.mar; f.lastMsg = performance.now(); if (!f.seen) { f.seen = true; f.pos.copy(f.tgt); } }
   else if (ev === 'hit' && p.to === PVP_ID) pvpTakeHit(Math.max(1, Math.round(Math.min(0.6, +p.frac || 0) * P.maxHp * PVP_DMG)));
   else if (ev === 'ko' && PVP.state === 'fight' && !PVP.roundOver && PVP.round === p.round) pvpRoundEnd(true);
   else if (ev === 'fx' && PVP.foe) sparkle(PVP.foe.pos.x, 1.4, PVP.foe.pos.z, p.c || 0xffffff, 16, 4, 0.5);
@@ -6845,7 +6859,7 @@ function pvpStartMatch() {
 }
 function pvpStartRound() {
   PVP.round++; PVP.roundOver = false; PVP.countT = 3.2; P.pvpDown = false; PVP.foe.down = false;
-  P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; P.slowT = 0; P.pos.copy(PVP.spawn); P.face = PVP.spawn.z < 0 ? 0 : Math.PI;
+  P.maxMana = 200; P.hp = P.maxHp; P.mana = 200; P.armor = P.maxArmor; P.slowT = 0; P.blocking = false; P.shieldBrokenT = 0; P.pos.copy(PVP.spawn);   // PJ: everyone gets 200 mana P.face = PVP.spawn.z < 0 ? 0 : Math.PI;
   PVP.foe.pos.copy(PVP.foeSpawn); PVP.foe.tgt.copy(PVP.foeSpawn); clearHazards(); enemyShots.length = 0;
   banner('ROUND ' + PVP.round, escH(USER) + '  vs  ' + escH(PVP.foeInfo.name));
 }
@@ -6874,7 +6888,7 @@ function pvpMatchEnd(iWon) {
 function pvpAskRematch() { if (!PVP) return; PVP.myRematch = true; PVP.net.send('rematch', { from: PVP_ID }); if (PVP.foeRematch) pvpNewMatch(); else { const b = $('modal-body'); if (b) b.insertAdjacentHTML('beforeend', '<p id="pvp-status">⏳ Waiting for ' + escH(PVP.foeInfo.name) + ' to say yes...</p>'); } }
 function pvpNewMatch() { modalLock = false; closeModal(); PVP.score = [0, 0]; PVP.round = 0; PVP.over = false; PVP.myRematch = PVP.foeRematch = false; pvpStartRound(); }
 function pvpLeave() { if (!PVP) return; pvpCancel(true); pvpExitArena(); modalLock = false; closeModal(); }
-function pvpExitArena() { $('pvp-hud').classList.add('hide'); P.pvpDown = false; if (WHERE === 'astral' && ASTRAL && ASTRAL.pvp) { exitAstral(); P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; } }
+function pvpExitArena() { $('pvp-hud').classList.add('hide'); P.pvpDown = false; recalcStats(); if (WHERE === 'astral' && ASTRAL && ASTRAL.pvp) { exitAstral(); P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; } }
 function pvpGone(msg) { const inArena = WHERE === 'astral' && ASTRAL && ASTRAL.pvp; pvpCancel(true); if (inArena) pvpExitArena(); modalLock = false; openModal('⚔ Multiplayer Arena', '<p>' + msg + '</p><button class="big" onclick="closeModal()">OK</button>'); }
 function pvpTick(dt) {
   if (!PVP || PVP.state !== 'fight' || !PVP.foe || WHERE !== 'astral') return;
@@ -6886,13 +6900,14 @@ function pvpTick(dt) {
   if (P.pvpDown && PVP.downPos) P.pos.copy(PVP.downPos);
   // send my state ~12 times a second
   PVP.sendT = (PVP.sendT || 0) - dt;
-  if (PVP.sendT <= 0) { PVP.sendT = 1 / 12; PVP.net.send('st', { from: PVP_ID, x: +P.pos.x.toFixed(2), z: +P.pos.z.toFixed(2), f: +P.face.toFixed(2), mv: P.moving ? 1 : 0, sw: P.swingT > 0 ? 1 : 0, dg: P.dodgeT > 0 ? 1 : 0, hp: Math.round(P.hp), mhp: Math.round(P.maxHp), ar: Math.round(P.armor), mar: Math.round(P.maxArmor) }); }
+  if (PVP.sendT <= 0) { PVP.sendT = 1 / 12; PVP.net.send('st', { from: PVP_ID, x: +P.pos.x.toFixed(2), z: +P.pos.z.toFixed(2), f: +P.face.toFixed(2), mv: P.moving ? 1 : 0, sw: P.swingT > 0 ? 1 : 0, dg: P.dodgeT > 0 ? 1 : 0, bk: P.blocking ? 1 : 0, hp: Math.round(P.hp), mhp: Math.round(P.maxHp), ar: Math.round(P.armor), mar: Math.round(P.maxArmor) }); }
   // move + animate the other knight
   f.pos.lerp(f.tgt, 1 - Math.exp(-dt * 14)); f.mesh.position.set(f.pos.x, 0, f.pos.z); u.g.rotation.y = f.face;
   const t = TIME * 8.5, sw = Math.sin(t);
   u.legL.rotation.x = f.mv ? sw * 1.05 : 0; u.legR.rotation.x = f.mv ? -sw * 1.05 : 0; u.g.position.y = f.mv ? Math.pow(Math.abs(Math.cos(t)), 1.5) * 0.14 : 0;
   if (f.sw) { f.swT = (f.swT || 0) + dt; const k = Math.min(1, f.swT / 0.3); u.arm.rotation.y = 0.3 + (k < 0.5 ? k * 3 : 1.5 - (k - 0.5) * 4); u.arm.rotation.x = -0.4; } else { f.swT = 0; u.arm.rotation.y = 0; u.arm.rotation.x = f.mv ? sw * 0.45 : 0; }
   u.armL.rotation.x = f.mv ? -sw * 0.8 : 0;
+  if (f.bk) { u.armL.rotation.x = -1.45; u.armL.rotation.z = -0.35; u.pivot.scale.set(1.05, 0.8, 1.05); u.pivot.position.y = 0.73; } else { u.armL.rotation.z = 0; u.pivot.scale.set(1, 1, 1); u.pivot.position.y = 0.95; }
   u.pivot.rotation.z = f.dg ? (u.pivot.rotation.z + dt * 18) : 0;
   u.g.rotation.x = f.down ? -1.45 : 0; P.mesh.userData.g.rotation.x = P.pvpDown ? -1.45 : P.mesh.userData.g.rotation.x;
   if (f.pop > 0) { f.pop = Math.max(0, f.pop - dt * 4); u.g.scale.setScalar(1 + f.pop * 0.1); }
@@ -6902,6 +6917,26 @@ function pvpTick(dt) {
   const sc = $('pvp-score'); if (sc) sc.textContent = PVP.score[0] + ' – ' + PVP.score[1];
   if (performance.now() - f.lastMsg > 12000 && !PVP.over) pvpGone(escH(f.name) + ' stopped answering. Maybe their internet dropped.');
 }
+
+// ---------- SHIELD BLOCK (Dec 13, PJ) ----------
+// Hold ENTER (or the 🛡 button on phones) to crouch behind your shield. Your armor IS the shield now:
+// it only stops damage while you're blocking, and you take NO damage until it breaks. Armor from gear counts double.
+// Blocking makes you slow and you can't attack. A broken shield can't go up again for a few seconds.
+function updateShield(dt) {
+  if (!S || !P.mesh) return; const u = P.mesh.userData;
+  if (P.shieldBrokenT > 0) P.shieldBrokenT -= dt;
+  const want = !!P.blockHeld && !P.dead && !P.pvpDown && !P.flying && !(P.dodgeT > 0) && !(P.shieldBrokenT > 0) && P.armor > 0 && !FISHING && !modalOpen;
+  if (want && !P.blocking) { if (P.rodOn) setRod(false, true); sfx('swing'); }
+  P.blocking = want;
+  if (P.blockHeld && P.armor <= 0 && !(P.shieldBrokenT > 0)) toastOnce('noshield', 'Your shield needs to recharge. Stay out of trouble for a bit!');
+  if (!P.blocking) { if (P.shieldFx) P.shieldFx.visible = false; if (P.wasBlocking) { u.armL.rotation.z = 0; u.pivot.scale.set(1, 1, 1); u.pivot.position.y = 0.95; } P.wasBlocking = false; return; }
+  P.wasBlocking = true;
+  // crouch with the shield up in front
+  u.pivot.scale.set(1.05, 0.8, 1.05); u.pivot.position.y = 0.95 - 0.22; u.armL.rotation.x = -1.45; u.armL.rotation.z = -0.35; u.legL.rotation.x = -0.35; u.legR.rotation.x = 0.35;
+  if (!P.shieldFx) { P.shieldFx = new THREE.Mesh(new THREE.SphereGeometry(1.25, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); P.shieldFx.scale.set(1, 1.5, 1); P.mesh.add(P.shieldFx); }
+  P.shieldFx.visible = true; P.shieldFx.material.opacity = 0.12 + 0.14 * (P.armor / Math.max(1, P.maxArmor)) + Math.sin(TIME * 8) * 0.03;
+}
+function blockKey(on) { P.blockHeld = on; }
 
 // ---------- per-frame ----------
 function updateExtras(dt) { if (!playing || !S) return; updateNewStuff(dt); updateGuide(); updateTimer(dt); checkAch(dt); checkVisits(dt); }
