@@ -731,6 +731,7 @@ function heightAt(x, z) {
   for (const rv of RIVERS) { const d = distLine(x, z, rv); const w = 4; if (d < w + 5 && h > -0.45) h = lerp(-0.45, h, smooth(w, w + 5, d)); }
   for (const lk of LAKES) { const d = Math.hypot(x - lk.x, z - lk.z); if (d < lk.r + 6) { const bed = -2.8; const t = smooth(lk.r - 3, lk.r + 6, d); h = Math.min(h, lerp(bed, h, t)); } }
   for (const il of ISLETS) { const d = Math.hypot(x - il.x, z - il.z); if (d < il.r + 7) h = Math.max(h, lerp(-5, LAND, smooth(il.r + 6, il.r - 1, d))); }
+  { const d = Math.hypot(x - CAMP.x, z - (CAMP.z + 3)); if (d < 27) h = Math.max(h, lerp(-5, LAND, smooth(25, 18, d))); }   // the starting camp sits fully on a sandy beach
   return h;
 }
 // Flat plateaus with steep little cliffs between them (like Cat Quest's raised grass areas)
@@ -2068,13 +2069,14 @@ function buildOverworld() {
   buildBridges(worldGroup);
   // Shore camp (start)
   const camp = new THREE.Group(); camp.position.set(CAMP.x, heightAt(CAMP.x, CAMP.z), CAMP.z); worldGroup.add(camp);
-  const gate = new THREE.Group();
+  // the camp's edge: a glowing white dashed line on the ground (it blocks you; the north part opens after the tutorial)
+  const gate = new THREE.Group(), dashMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), dashGeo = new THREE.BoxGeometry(0.22, 0.08, 1.0), campY = camp.position.y;
   for (let i = 0; i < 64; i++) {
-    const a = i / 64 * Math.PI * 2; const x = Math.cos(a) * 13.5, z = Math.sin(a) * 13.5;
-    const isGate = Math.abs(x) < 2.6 && z < 0;
-    const log = cyl(0.32, 0.32, 2.6 + (i % 3) * 0.3, 0x8a5a32, 6); log.position.set(x, 1.3, z);
-    if (isGate) gate.add(log); else { camp.add(log); addObstacle(CAMP.x + x, CAMP.z + z, 0.7); }
-    camp.add(at(cone(0.32, 0.5, 0x8a5a32, 6), x, 2.85 + (i % 3) * 0.3, z));
+    const a = i / 64 * Math.PI * 2, x = Math.cos(a) * 13.5, z = Math.sin(a) * 13.5, isGate = Math.abs(x) < 2.6 && z < 0;
+    if (!isGate) addObstacle(CAMP.x + x, CAMP.z + z, 0.7);
+    if (i % 2) continue;   // every other piece is a gap: a dashed line
+    const dash = new THREE.Mesh(dashGeo, dashMat); dash.position.set(x, heightAt(CAMP.x + x, CAMP.z + z) - campY + 0.06, z); dash.rotation.y = -a;
+    (isGate ? gate : camp).add(dash);
   }
   camp.add(gate); tutorialProps.gate = gate;
   const fire = new THREE.Group(); fire.position.set(4, 0, -2); addObstacle(CAMP.x + 4, CAMP.z - 2, 1.0);
