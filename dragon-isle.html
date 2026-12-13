@@ -2237,7 +2237,7 @@ function canStand(x, z, r) {
   if (WHERE === 'world' && WATER_MOVER) return swimmable(x, z);   // fish stay in the water
   if (WHERE === 'world') return walkable(x, z) && !onBridgeRail(x, z);
   if (WHERE === 'astral') return Math.hypot(x, z) < 13.2;
-  const c = CAVE; const f = (px, pz) => { const i = Math.floor((px - c.ox) / c.CELL), j = Math.floor((pz - c.oz) / c.CELL); return i >= 0 && j >= 0 && i < c.W && j < c.H && c.grid[j * c.W + i] === 1; };
+  const c = CAVE; const f = (px, pz) => { const i = Math.floor((px - c.ox) / c.CELL), j = Math.floor((pz - c.oz) / c.CELL); return i >= 0 && j >= 0 && i < c.W && j < c.H && c.grid[j * c.W + i] >= 1; };
   r = r || 0.5; return f(x - r, z - r) && f(x + r, z - r) && f(x - r, z + r) && f(x + r, z + r);
 }
 function moveEntity(pos, dx, dz, r) {
@@ -2602,13 +2602,18 @@ function celebrate(color, big) {
 // ---------- Caves ----------
 let caveLight = null;
 function generateCave(cv) {
+  // Dec 12 (PJ): paths wind and twist, branch out into little side caves, and the space between
+  // them is dark water. Some caves hide a GOLDEN CHEST: in the open, or on a little island reached
+  // by a shallow water path you can walk on (a bit of land sticks out to show where it starts).
   const rng = mulberry32([...cv.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
   const W = 46, H = 46, CELL = 3, grid = new Uint8Array(W * H);
-  const carve = (x, z) => { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const a = x + i, b = z + j; if (a > 0 && b > 0 && a < W - 1 && b < H - 1) grid[b * W + a] = 1; } };
-  let x = 22, z = H - 4, dir = [0, -1]; const main = []; const len = cv.boss ? 46 : 40;
+  const inb = (a, b) => a > 1 && b > 1 && a < W - 2 && b < H - 2;
+  const carve = (x, z, w) => { w = w || 2; for (let i = 0; i < w; i++) for (let j = 0; j < w; j++) { const a = x + i, b = z + j; if (a > 0 && b > 0 && a < W - 1 && b < H - 1) grid[b * W + a] = 1; } };
+  const blob = (x, z, r) => { for (let i = -Math.ceil(r); i <= Math.ceil(r); i++) for (let j = -Math.ceil(r); j <= Math.ceil(r); j++) if (i * i + j * j <= r * r + 0.5 && inb(x + i, z + j)) grid[(z + j) * W + x + i] = 1; };
+  let x = 22, z = H - 4, dir = [0, -1]; const main = []; const len = cv.boss ? 50 : 46;
   for (let i = 0; i < len; i++) {
-    carve(x, z); main.push([x, z]);
-    if (rng() < 0.22 && i > 2) dir = dir[0] === 0 ? (rng() < 0.5 ? [1, 0] : [-1, 0]) : [0, -1];
+    carve(x, z, rng() < 0.18 ? 3 : 2); main.push([x, z]);
+    if (rng() < 0.34 && i > 2) dir = dir[0] === 0 ? (rng() < 0.5 ? [1, 0] : [-1, 0]) : [0, -1];   // wind left and right while climbing
     let nx = x + dir[0], nz = z + dir[1];
     if (nx < 4 || nx > W - 6) { dir = [0, -1]; nx = x; nz = z - 1; }
     if (nz < 12) { dir = [x < W / 2 ? 1 : -1, 0]; nz = z; nx = x + dir[0]; if (nx < 4 || nx > W - 6) nx = x; }
@@ -2617,32 +2622,55 @@ function generateCave(cv) {
   const end = main[main.length - 1]; const rr = cv.boss ? 6 : 3;
   for (let i = -rr; i <= rr; i++) for (let j = -rr; j <= rr; j++) carve(clamp(end[0] + i, 1, W - 3), clamp(end[1] + j, 1, H - 3));
   const room = { x: clamp(end[0], rr + 1, W - rr - 3) + 1, z: clamp(end[1], rr + 1, H - rr - 3) + 1 };
-  const branches = [];
-  [0.3, 0.55, 0.75].forEach(f => {
-    const s = main[Math.floor(main.length * f)]; let bx = s[0], bz = s[1]; let bd = rng() < 0.5 ? [1, 0] : [-1, 0]; const bl = 6 + Math.floor(rng() * 5);
-    for (let i = 0; i < bl; i++) { const nx = bx + bd[0], nz = bz + bd[1]; if (nx < 2 || nx > W - 4 || nz < 2 || nz > H - 4) break; bx = nx; bz = nz; carve(bx, bz); if (rng() < 0.25) bd = bd[0] === 0 ? [rng() < 0.5 ? 1 : -1, 0] : [0, rng() < 0.5 ? 1 : -1]; }
-    branches.push([bx, bz]);
-  });
-  return { W, H, CELL, grid, main, room, branches, start: main[0] };
+  // twisty side paths that end in small side caves (some split again)
+  const branches = [], nb = 4 + (rng() < 0.5 ? 1 : 0);
+  const walk = (sx, sz, d, bl) => { let bx = sx, bz = sz; for (let i = 0; i < bl; i++) { const nx = bx + d[0], nz = bz + d[1]; if (!inb(nx, nz) || nx > W - 4 || nz > H - 4) break; bx = nx; bz = nz; carve(bx, bz); if (rng() < 0.36) { d = d[0] === 0 ? [rng() < 0.5 ? 1 : -1, 0] : [0, rng() < 0.5 ? 1 : -1]; } } return [bx, bz]; };
+  for (let k = 0; k < nb; k++) {
+    const s0 = main[Math.floor(main.length * (0.18 + k * 0.62 / nb + rng() * 0.08))];
+    const e = walk(s0[0], s0[1], rng() < 0.5 ? [1, 0] : [-1, 0], 7 + Math.floor(rng() * 7)); blob(e[0] + 1, e[1] + 1, 2.2); branches.push(e);
+    if (rng() < 0.4) { const e2 = walk(e[0], e[1], rng() < 0.5 ? [0, 1] : [0, -1], 5 + Math.floor(rng() * 4)); blob(e2[0] + 1, e2[1] + 1, 1.6); }
+  }
+  // golden chests (more likely in higher caves; never in dragon lairs, sunken grottos or the mimic cave)
+  const golds = [];
+  if (!cv.boss && !cv.sunken && !cv.mimic) {
+    const gr = mulberry32([...(cv.id + 'gold')].reduce((a, c) => a * 37 + c.charCodeAt(0), 11));
+    const chance = Math.min(0.95, 0.1 + (cv.max || 1) / 110), two = (cv.min || 0) >= 100;
+    const secretSpot = () => {
+      for (let t = 0; t < 120; t++) {
+        const k = Math.floor(main.length * (0.25 + gr() * 0.6)), [mx, mz] = main[k], d = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(gr() * 4)], L = 4 + Math.floor(gr() * 3);
+        let sx = mx, sz = mz, n = 0; while (grid[sz * W + sx] && n < 6) { sx += d[0]; sz += d[1]; n++; } if (n >= 6) continue;
+        const px = -d[1], pz = d[0], total = 2 + L + 5; let ok = true;
+        for (let st = 0; st <= total && ok; st++) for (let w = -4; w <= 5; w++) { const a = sx + d[0] * st + px * w, b = sz + d[1] * st + pz * w; if (!inb(a, b)) { ok = false; break; } if (st >= 1 && grid[b * W + a]) { ok = false; break; } }
+        if (!ok) continue;
+        for (let st = 0; st < 2; st++) for (let w = 0; w < 2; w++) grid[(sz + d[1] * st + pz * w) * W + sx + d[0] * st + px * w] = 1;             // land sticking out: "you can go this way"
+        for (let st = 2; st < 2 + L; st++) for (let w = 0; w < 2; w++) grid[(sz + d[1] * st + pz * w) * W + sx + d[0] * st + px * w] = 2;     // shallow water you can walk on
+        const cx = sx + d[0] * (2 + L + 2) + Math.round(px * 0.5), cz = sz + d[1] * (2 + L + 2) + Math.round(pz * 0.5);
+        for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (i * i + j * j <= 6 && inb(cx + i, cz + j) && !grid[(cz + j) * W + cx + i]) grid[(cz + j) * W + cx + i] = 1;   // the little island
+        return [cx, cz];
+      }
+      return null;
+    };
+    if (two) { golds.push({ cell: branches[branches.length - 1].map(v => v + 1), kind: 'open' }); const sp = secretSpot(); if (sp) golds.push({ cell: sp, kind: 'secret', guarded: true }); }
+    else if (gr() < chance) { const sp = gr() < 0.3 ? null : secretSpot(); golds.push(sp ? { cell: sp, kind: 'secret' } : { cell: branches[Math.floor(gr() * branches.length)].map(v => v + 1), kind: 'open' }); }
+  }
+  return { W, H, CELL, grid, main, room, branches, golds, start: main[0] };
 }
 function cellPos(c, i, j) { return { x: c.ox + (i + 0.5) * c.CELL, z: c.oz + (j + 0.5) * c.CELL }; }
 function buildCave(cv) {
   while (caveGroup.children.length) { const c = caveGroup.children[0]; caveGroup.remove(c); disposeTree(c); }
   caveEnemies = []; CAVE_OBST.length = 0;
   const g = generateCave(cv); const c = Object.assign(g, { def: cv, ox: 3000, oz: 3000 }); CAVE = c;
-  const floors = [], walls = [];
+  const floors = [], walls = [], shallows = [];
   for (let j = 0; j < c.H; j++) for (let i = 0; i < c.W; i++) {
-    if (c.grid[j * c.W + i]) floors.push([i, j]);
+    if (c.grid[j * c.W + i] === 1) floors.push([i, j]); else if (c.grid[j * c.W + i] === 2) shallows.push([i, j]);
     else { let near = false; for (let a = -1; a <= 1 && !near; a++) for (let b = -1; b <= 1; b++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < c.W && jj < c.H && c.grid[jj * c.W + ii]) { near = true; break; } } if (near) walls.push([i, j]); }
   }
   const theme = new THREE.Color(cv.theme), d = new THREE.Object3D(), col = new THREE.Color();
   const fm = new THREE.InstancedMesh(new THREE.BoxGeometry(c.CELL, 0.4, c.CELL), new THREE.MeshLambertMaterial(), floors.length);
   floors.forEach(([i, j], k) => { const p = cellPos(c, i, j); d.position.set(p.x, -0.2, p.z); d.scale.set(1, 1, 1); d.rotation.set(0, 0, 0); d.updateMatrix(); fm.setMatrixAt(k, d.matrix); col.copy(theme).multiplyScalar(0.75 + hash2(i, j) * 0.2); fm.setColorAt(k, col); });
-  const wm = new THREE.InstancedMesh(new THREE.SphereGeometry(c.CELL * 0.85, 10, 7), new THREE.MeshLambertMaterial(), walls.length);
-  walls.forEach(([i, j], k) => { const p = cellPos(c, i, j); const h = 0.45 + hash2(i * 3, j * 7) * 0.35; d.position.set(p.x, 0.5, p.z); d.scale.set(1, h, 1); d.rotation.set(hash2(i, j) * 3, hash2(j, i) * 3, 0); d.updateMatrix(); wm.setMatrixAt(k, d.matrix); col.copy(theme).lerp(new THREE.Color(0x8a8078), 0.35).multiplyScalar(0.8 + hash2(i + 5, j) * 0.4); wm.setColorAt(k, col); });
-  caveGroup.add(fm, wm);
+  caveGroup.add(fm);
+  buildCaveWater(c, cv, shallows);   // dark water all around the paths + the shallow walkable water paths
   const rng = mulberry32(99);
-  walls.forEach(([i, j]) => { if (hash2(i * 13, j * 17) < 0.06) { const p = cellPos(c, i, j); const t = cv.id === 'c4' ? glow(new THREE.OctahedronGeometry(0.6), 0x7ff3ff) : glow(new THREE.ConeGeometry(0.3, 0.8, 5), 0xffa040); t.position.set(p.x, 2.2, p.z); caveGroup.add(t); } });
   // exit portal
   const sp = cellPos(c, c.start[0] + 0.5, c.start[1] + 0.5); c.startX = sp.x; c.startZ = sp.z;
   const portal = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.25, 8, 20), new THREE.MeshBasicMaterial({ color: 0x7ff3d0 })); portal.position.set(sp.x, 1.8, sp.z + 1.5); caveGroup.add(portal);
@@ -2656,6 +2684,7 @@ function buildCave(cv) {
     const p = cellPos(c, i + 0.5, j + 0.5); caveEnemies.push(createEnemy(typ(), lvl(), p.x - 1, p.z, { group: caveGroup }));
     const gr = cv.high ? 2 : hashGrade(cv.id + bi); addCaveChest(cv.id + '_b' + bi, p.x, p.z, () => chestReward(cv.tier || 3, 'any', gr), gr);
   });
+  addCaveGoldChests(c, cv);   // Dec 12: golden chests in caves
   const rp = cellPos(c, c.room.x, c.room.z);
   if (cv.boss) {
     if (!S.bosses.includes(cv.id)) { const dr = createDragon(cv, rp.x, rp.z, caveGroup); caveEnemies.push(dr); c.dragon = dr; }
@@ -2682,7 +2711,7 @@ function tryEnterCave(cv) {
   fadeThen(() => {
     WHERE = 'cave'; buildCave(cv); worldGroup.visible = false; caveGroup.visible = true;
     P.pos.set(CAVE.startX, 0, CAVE.startZ - 3); P.face = Math.PI;
-    scene.background = new THREE.Color(0x0b0a10); scene.fog.color.setHex(0x0b0a10); scene.fog.near = 22; scene.fog.far = 55; hemi.intensity = 0.5; sun.intensity = 0.3; torch.intensity = 1.8;
+    scene.background = new THREE.Color(0x0b0a10); scene.fog.color.setHex(0x0b0a10); scene.fog.near = 22; scene.fog.far = 55; hemi.intensity = 0.62; sun.intensity = 0.36; torch.intensity = 1.9;
     S.inCave = cv.id; toast(cv.name + caveLevelText(cv)); setZoneLabel(cv.name);
   });
 }
@@ -4370,6 +4399,7 @@ function updateMapLabels() {
     for (const id in DRAGON_ARENAS) { const a = DRAGON_ARENAS[id]; add('drg', () => !dragonUnlocked(id) ? '' : (S.bosses.includes(id) ? '✔ ' : a.rogue ? '🧙 ' : '🐉 ') + a.cv.boss.name + ' · Lv ' + a.cv.boss.level, () => ({ x: a.x, z: a.z })); }
     CAVES.filter(c => c.high && !c.island).forEach(c => add('drg', () => (caveDone(c) ? '✔ ' : '☠ ') + c.name + ' · Lv ' + c.min + '–' + c.max, () => ({ x: c.x, z: c.z })));
     CAVES.filter(c => !c.boss && !c.high && !c.island).forEach(c => add('cave', () => caveDone(c) ? '✔' : '🕳 Lv ' + c.min, () => ({ x: c.x, z: c.z })));   // every cave: green ✔ when done
+    CAVES.filter(c => !c.boss && caveGolds(c).length).forEach(c => add('cgold', () => caveShowsGoldIcon(c) ? ' ' : '', () => ({ x: c.x - 3, z: c.z - 3 })));   // golden chest picture
     BOARDS.forEach(b => add('qbd', () => { const n = boardOpen(b); return n ? '❗ ' + n + (IS_TOUCH ? '' : ' new quest' + (n > 1 ? 's' : '')) : ''; }, () => ({ x: b.x, z: b.z })));
     GOLD_CHESTS.forEach(g => add('gch', () => hasGoldKey() && !S.opened.includes(g.id) ? '🔑' : '', () => ({ x: g.x, z: g.z })));
     const mc = document.createElement('div'); mc.className = 'mapcount'; box.appendChild(mc); mapLabels.count = mc;
@@ -5097,7 +5127,7 @@ ACH.push(
 );
 function keepGuideLabelOnScreen() { const gl = $('g-label'); if (!gl || !gl.offsetWidth) return; const m0 = parseFloat(gl.style.marginLeft) || 0, r = gl.getBoundingClientRect(), L = r.left - m0, R = r.right - m0;
   const m = L < 6 ? 6 - L : R > innerWidth - 6 ? innerWidth - 6 - R : 0; if (Math.abs(m - m0) > 0.5) gl.style.marginLeft = m + 'px'; }
-function updateNewStuff(dt) { updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
+function updateNewStuff(dt) { if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
 
 // =====================================================================
 //  COOLER CAVES + SUNKEN TREASURE GROTTOS (Dec 12)
@@ -5121,9 +5151,9 @@ function decorateCave(c, cv, floors, walls, rp) {
   const fx = CAVE_FX = { lights: [], motes: [], spin: [], flames: [], beams: [], water: null, style, t: 0 };
   const inst = (geo, matl, list, place) => { if (!list.length) return null; const m = new THREE.InstancedMesh(geo, matl, list.length); list.forEach((it, k) => { d.scale.setScalar(1); d.rotation.set(0, 0, 0); place(it, k); d.updateMatrix(); m.setMatrixAt(k, d.matrix); }); caveGroup.add(m); return m; };
   // 1) tall rock spikes on top of the walls (a jagged cave edge)
-  const spikes = edgeWalls.filter(([i, j]) => hash2(i * 7 + 3, j * 5 + 1) < 0.45);
+  const spikes = []; edgeWalls.forEach(([i, j]) => { if (hash2(i * 7 + 3, j * 5 + 1) < 0.6 && spikes.every(([a, b]) => Math.abs(a - i) + Math.abs(b - j) >= 3)) spikes.push([i, j]); });   // a stalagmite about every 10 steps
   const sm = new THREE.InstancedMesh(new THREE.ConeGeometry(0.75, 3, 6), new THREE.MeshLambertMaterial(), Math.max(1, spikes.length));
-  spikes.forEach(([i, j], k) => { const p = cellPos(c, i, j), h = 0.7 + hash2(i, j * 3) * 0.9; d.position.set(p.x + (hash2(i, j) - 0.5) * 1.4, 1.6 + h * 1.4, p.z + (hash2(j, i) - 0.5) * 1.4); d.scale.set(1, h, 1); d.rotation.set((hash2(i + 9, j) - 0.5) * 0.35, 0, (hash2(i, j + 9) - 0.5) * 0.35); d.updateMatrix(); sm.setMatrixAt(k, d.matrix); col.copy(theme).lerp(new THREE.Color(0x8a8078), 0.3).multiplyScalar(0.7 + hash2(i + 2, j) * 0.4); sm.setColorAt(k, col); });
+  spikes.forEach(([i, j], k) => { const p = cellPos(c, i, j), h = 0.7 + hash2(i, j * 3) * 0.9; d.position.set(p.x + (hash2(i, j) - 0.5) * 1.0, -0.35 + h * 1.5, p.z + (hash2(j, i) - 0.5) * 1.0); d.scale.set(1, h, 1); d.rotation.set((hash2(i + 9, j) - 0.5) * 0.35, 0, (hash2(i, j + 9) - 0.5) * 0.35); d.updateMatrix(); sm.setMatrixAt(k, d.matrix); col.copy(theme).lerp(new THREE.Color(0x8a8078), 0.3).multiplyScalar(0.7 + hash2(i + 2, j) * 0.4); sm.setColorAt(k, col); });
   sm.count = spikes.length; caveGroup.add(sm);
   // 2) little stalagmites along the floor edges
   const mites = edgeFloors.filter(([i, j]) => hash2(i * 11, j * 13 + 5) < 0.12 && Math.hypot(i - c.start[0], j - c.start[1]) > 3);
@@ -5135,8 +5165,8 @@ function decorateCave(c, cv, floors, walls, rp) {
   const cm = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.42, 0), new THREE.MeshBasicMaterial({ color: accent }), Math.max(1, clusters.length * 3));
   let ck = 0;
   clusters.forEach(([i, j]) => { const p = cellPos(c, i, j);
-    for (let q = 0; q < 3; q++) { d.position.set(p.x + (q - 1) * 0.55, 1.3 + q % 2 * 0.5, p.z + (hash2(i + q, j) - 0.5)); d.scale.set(0.8, 1.8 + q * 0.4, 0.8); d.rotation.set((q - 1) * 0.4, hash2(i, j + q) * 3, (q - 1) * 0.3); d.updateMatrix(); cm.setMatrixAt(ck++, d.matrix); }
-    const s = glowSprite(accent.getHex(), 4.5, 0.45); s.position.set(p.x, 1.6, p.z); caveGroup.add(s); fx.spin.push({ s, ph: hash2(i, j) * 6 }); });
+    for (let q = 0; q < 3; q++) { d.position.set(p.x + (q - 1) * 0.55, 0.35 + q % 2 * 0.5, p.z + (hash2(i + q, j) - 0.5)); d.scale.set(0.8, 1.8 + q * 0.4, 0.8); d.rotation.set((q - 1) * 0.4, hash2(i, j + q) * 3, (q - 1) * 0.3); d.updateMatrix(); cm.setMatrixAt(ck++, d.matrix); }
+    const s = glowSprite(accent.getHex(), 4.5, 0.45); s.position.set(p.x, 0.7, p.z); caveGroup.add(s); fx.spin.push({ s, ph: hash2(i, j) * 6 }); });
   cm.count = ck; caveGroup.add(cm);
   // 4) colored lights along the path (they flicker a little)
   for (let k = 1; k <= 4; k++) { const [i, j] = c.main[Math.floor(c.main.length * k / 5)]; const p = cellPos(c, i + 0.5, j + 0.5);
@@ -5480,6 +5510,72 @@ function openBed(vname) {
     <button class="big" onclick="closeModal()">Stay awake</button>`);
 }
 placeBeds();
+
+// ---------- CAVE WATER + GOLDEN CHESTS IN CAVES (Dec 12, PJ) ----------
+function buildCaveWater(c, cv, shallows) {
+  const W = c.W * c.CELL, H = c.H * c.CELL, cx = c.ox + W / 2, cz = c.oz + H / 2;
+  // dark water between all the paths
+  const dw = new THREE.Mesh(new THREE.PlaneGeometry(W + 60, H + 60), new THREE.MeshLambertMaterial({ color: cv.sunken ? 0x0e3a48 : 0x0b1a24 }));
+  dw.rotation.x = -Math.PI / 2; dw.position.set(cx, -0.38, cz); caveGroup.add(dw);
+  const cvs = document.createElement('canvas'); cvs.width = cvs.height = 128; const x = cvs.getContext('2d'); x.strokeStyle = 'rgba(140,200,230,.35)'; x.lineWidth = 1.6;
+  for (let k = 0; k < 22; k++) { const px = (k * 53) % 128, py = (k * 91) % 128, r = 5 + (k * 7) % 12; x.beginPath(); x.arc(px, py, r, 0.4, 2.4); x.stroke(); }
+  const tex = new THREE.CanvasTexture(cvs); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(18, 18);
+  const rip = new THREE.Mesh(new THREE.PlaneGeometry(W + 60, H + 60), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  rip.rotation.x = -Math.PI / 2; rip.position.set(cx, -0.36, cz); caveGroup.add(rip); CAVE_WATER_TEX = tex;
+  // floor edges: a darker rocky rim so the paths look like ledges above the water
+  // shallow water paths you CAN walk on: lighter, glowing, with lily pads
+  if (shallows.length) {
+    const d = new THREE.Object3D();
+    const sm = new THREE.InstancedMesh(new THREE.BoxGeometry(c.CELL, 0.1, c.CELL), new THREE.MeshBasicMaterial({ color: 0x3fc8d8, transparent: true, opacity: 0.55 }), shallows.length);
+    shallows.forEach(([i, j], k) => { const p = cellPos(c, i, j); d.position.set(p.x, -0.2, p.z); d.updateMatrix(); sm.setMatrixAt(k, d.matrix); }); caveGroup.add(sm);
+    const pads = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 10), new THREE.MeshLambertMaterial({ color: 0x5fbf5a, emissive: 0x153a12 }), shallows.length);
+    shallows.forEach(([i, j], k) => { const p = cellPos(c, i, j); d.position.set(p.x + (hash2(i, j) - 0.5) * 1.2, -0.12, p.z + (hash2(j, i) - 0.5) * 1.2); d.updateMatrix(); pads.setMatrixAt(k, d.matrix); }); caveGroup.add(pads);
+    shallows.forEach(([i, j], k) => { if (k % 2) return; const p = cellPos(c, i, j), gl = glowSprite(0x6ff0ff, 2.2, 0.4); gl.position.set(p.x, 0, p.z); caveGroup.add(gl); });
+  }
+}
+let CAVE_WATER_TEX = null;
+const CAVE_GOLD_CACHE = {};
+function caveGolds(cv) { if (!(cv.id in CAVE_GOLD_CACHE)) CAVE_GOLD_CACHE[cv.id] = generateCave(cv).golds || []; return CAVE_GOLD_CACHE[cv.id]; }
+function caveGoldIds(cv) { return caveGolds(cv).map((g, n) => cv.id + '_gold' + n); }
+function addCaveGoldChests(c, cv) {
+  (c.golds || []).forEach((gd, n) => {
+    const id = cv.id + '_gold' + n, p = cellPos(c, gd.cell[0], gd.cell[1]);
+    if (!canStand(p.x, p.z, 0.8)) return;
+    if (gd.guarded && !S.opened.includes(id)) {   // level 100+ caves: the secret golden chest has a guardian
+      const q = { id: cv.id + 'gg', name: 'Treasure Guardian', level: cv.max + 3, leader: { color: 0xffc83a } };
+      const e = createEnemy('golem', cv.max + 3, p.x + 2.5, p.z + 2, { group: caveGroup, scale: 2.4, hpMult: 6, name: 'Treasure Guardian', color: 0xd4a017 });
+      makeQuestBoss(e, q); e.questBoss = null; caveEnemies.push(e);
+    }
+    if (S.opened.includes(id)) return;
+    const m = makeChestMesh(2); m.scale.setScalar(2); m.position.set(p.x, 0, p.z); m.rotation.y = Math.PI; caveGroup.add(m);
+    const gl = glowSprite(0xffd54a, 6, 0.55); gl.position.set(p.x, 1.6, p.z); caveGroup.add(gl);
+    const ob = { x: p.x, z: p.z, r: 1.5 }; CAVE_OBST.push(ob);
+    interact.push({ x: p.x, z: p.z, r: 3.4, where: 'cave', show: () => !S.opened.includes(id), label: () => hasGoldKey() ? '🔑 Open the Golden Chest' : '🔒 Golden Chest (needs the Golden Key)',
+      act: () => { if (!hasGoldKey()) { toastOnce('nokey', 'It\'s locked tight. Who has the Golden Key? Maybe someone on a faraway island...'); return; }
+        chestGuard(() => { S.opened.push(id); sfx('chest'); m.userData.lid.rotation.x = -1.9; gl.visible = false; celebrate(0xffd54a, true); shake(0.3);
+          const gold = 4000 + S.level * 60; banner('GOLDEN CHEST!', '+' + gold.toLocaleString() + ' gold and 2 Legendary treasures!');
+          setTimeout(() => { sparkle(p.x, 1.2, p.z, 0xffe066, 26, 5, 0.7, true); m.visible = false; const i = CAVE_OBST.indexOf(ob); if (i >= 0) CAVE_OBST.splice(i, 1); giveGold(gold); chestReward(6, 'weapon', 3); chestReward(6, 'armor', 3); saveGame(); }, 1300); })(); } });
+  });
+  if ((c.golds || []).some(g => g.kind === 'secret') && !S.caveWaterTip) { S.caveWaterTip = 1; setTimeout(() => toast('✨ Glowing shallow water is safe to walk on. Where does it lead?', true), 2500); }
+}
+// a little golden chest picture at the top-left of a beaten cave that has a golden chest (world + world map)
+const GOLD_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 28"><rect x="3" y="12" width="26" height="14" rx="2" fill="#ffc83a" stroke="#5a3a00" stroke-width="2"/><path d="M3 12 Q3 3 16 3 Q29 3 29 12 Z" fill="#ffd860" stroke="#5a3a00" stroke-width="2"/><rect x="14" y="10" width="4" height="7" fill="#5a3a00"/><path d="M6 8 Q9 5 13 5" stroke="#fff" stroke-width="1.6" fill="none" opacity=".8"/></svg>';
+const GOLD_ICON_URL = 'data:image/svg+xml;base64,' + btoa(GOLD_ICON_SVG);
+let CAVE_GOLD_SPRITES = null, caveIconT = 0;
+{ const st = document.createElement('style'); st.textContent = `#maplabels .ml.cgold { transform: translate(-100%, -100%); width: 22px; height: 19px; padding: 0; border: 0; background: url("${GOLD_ICON_URL}") center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 0 4px #ffd54a); }`; document.head.appendChild(st); }
+function caveShowsGoldIcon(cv) { return caveDone(cv) && caveGolds(cv).length > 0; }
+function updateCaveGoldIcons(dt) {
+  if (!CAVE_GOLD_SPRITES) {
+    const cvs = document.createElement('canvas'); cvs.width = 128; cvs.height = 112; const x = cvs.getContext('2d'); x.scale(4, 4); x.lineWidth = 2; x.strokeStyle = '#5a3a00';
+    x.fillStyle = '#ffc83a'; x.beginPath(); x.roundRect(3, 12, 26, 14, 2); x.fill(); x.stroke();
+    const lid = new Path2D('M3 12 Q3 3 16 3 Q29 3 29 12 Z'); x.fillStyle = '#ffd860'; x.fill(lid); x.stroke(lid); x.fillStyle = '#5a3a00'; x.fillRect(14, 10, 4, 7);
+    x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 1.6; x.stroke(new Path2D('M6 8 Q9 5 13 5'));
+    const tex = new THREE.CanvasTexture(cvs); tex.colorSpace = THREE.SRGBColorSpace;
+    CAVE_GOLD_SPRITES = CAVES.filter(cv => !cv.boss && caveGolds(cv).length).map(cv => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); sp.scale.set(2.2, 1.9, 1); sp.renderOrder = 6;
+      sp.position.set(cv.x - 3.2, heightAt(cv.x, cv.z) + 5.2, (cv.doorZ || cv.z) - 1); sp.visible = false; worldGroup.add(sp); return { sp, cv }; });
+  }
+  if ((caveIconT -= dt) <= 0) { caveIconT = 1; CAVE_GOLD_SPRITES.forEach(o => { o.sp.visible = caveShowsGoldIcon(o.cv); o.sp.material.opacity = caveGoldIds(o.cv).every(id => S.opened.includes(id)) ? 0.45 : 1; }); }
+}
 
 // ---------- per-frame ----------
 function updateExtras(dt) { if (!playing || !S) return; updateNewStuff(dt); updateGuide(); updateTimer(dt); checkAch(dt); checkVisits(dt); }
