@@ -731,7 +731,8 @@ function heightAt(x, z) {
   for (const rv of RIVERS) { const d = distLine(x, z, rv); const w = 4; if (d < w + 5 && h > -0.45) h = lerp(-0.45, h, smooth(w, w + 5, d)); }
   for (const lk of LAKES) { const d = Math.hypot(x - lk.x, z - lk.z); if (d < lk.r + 6) { const bed = -2.8; const t = smooth(lk.r - 3, lk.r + 6, d); h = Math.min(h, lerp(bed, h, t)); } }
   for (const il of ISLETS) { const d = Math.hypot(x - il.x, z - il.z); if (d < il.r + 7) h = Math.max(h, lerp(-5, LAND, smooth(il.r + 6, il.r - 1, d))); }
-  { const d = Math.hypot(x - CAMP.x, z - (CAMP.z + 3)); if (d < 27) h = Math.max(h, lerp(-5, LAND, smooth(25, 18, d))); }   // the starting camp sits fully on a sandy beach
+  { const d = Math.hypot(x - CAMP.x, z - (CAMP.z + 3)); if (d < 27) h = Math.max(h, lerp(-5, LAND, smooth(25, 18, d))); }
+  if (z < -200) { const f = frostLand(x, z); if (f.d < f.edge + 8) h = Math.max(h, lerp(-5, LAND, smooth(f.edge + 6, f.edge - 1, f.d))); }   // Frostpeak Isle   // the starting camp sits fully on a sandy beach
   return h;
 }
 // Flat plateaus with steep little cliffs between them (like Cat Quest's raised grass areas)
@@ -740,7 +741,7 @@ function walkable(x, z) {
   if (heightAt(x, z) > -0.12) return true;           // dry land (rivers and lakes need Water Walking now)
   if (typeof BRIDGES !== 'undefined' && bridgeAt(x, z) != null) return true;
   if (onFloe(x, z)) return true;
-  if (WALK_MODE && Math.abs(x) < WORLD_EDGE && Math.abs(z) < WORLD_EDGE) return true;   // water walking / flying: lakes, rivers AND the ocean
+  if (WALK_MODE && inWorld(x, z)) return true;   // water walking / flying: lakes, rivers AND the ocean
   return false;
 }
 function zoneWeights(x, z) {
@@ -784,6 +785,43 @@ function dragonsBeaten() { return S.bosses.filter(b => ['l1', 'l2', 'l3', 'l4'].
 function arenaAt(x, z, pad) { for (const id in DRAGON_ARENAS) { const a = DRAGON_ARENAS[id]; if (Math.hypot(x - a.x, z - a.z) < a.r + (a.kind === 'mountains' ? 8 : 0) + (pad || 0)) return a; } return null; }
 function onFloe(x, z) { const a = DRAGON_ARENAS.l2; return Math.hypot(x - a.x, z - a.z) < a.floe; }
 let WALK_MODE = null;   // set while the PLAYER moves: 'fly' | 'water' | null
+// =====================================================================
+//  FROSTPEAK ISLE (Dec 12, PJ: "up north, a pretty large island with a few caves and
+//  2 villages with quests, snow terrain, bosses and enemies"). Lv 78–100.
+//  This part only adds data (zone, villages, boards, quests, caves) before the world is built.
+// =====================================================================
+const FROST = { x: 0, z: -305, r: 72 };
+const NORTH_EDGE = -420;   // the world now reaches further north to fit Frostpeak Isle
+ZONES.push({ id: 'snow', name: 'Frostpeak Isle', x: FROST.x, z: FROST.z, min: 78, max: 100, color: 0xbfd2e2, types: ['wolf', 'golem', 'wraith', 'wisp', 'skeleton'] });
+VILLAGES.push(
+  { id: 'frost', name: 'Frosthollow', x: -34, z: -282, wall: 0xf4f0ea, roofs: [0x6a8ab8, 0xb85a5a, 0x5a8a7a, 0x8a6ab8, 0xc8a04a], houses: 5 },
+  { id: 'aurora', name: 'Aurora Point', x: 38, z: -330, wall: 0xe8eef8, roofs: [0x4a5aa8, 0x3fb8a8, 0xa84a8a, 0x5a7ad6, 0x7a4ab8], houses: 5 });
+BOARDS.push(
+  { id: 'b5', name: 'Frosthollow Board', x: -34, z: -282, village: 'frost' },
+  { id: 'b6', name: 'Aurora Point Board', x: 38, z: -330, village: 'aurora' });
+MAGES.frost = { name: 'Old Bjorn', title: 'the Ice Hermit', robe: 0xdfe8f2, hat: 0x6a8ab8, gem: 0x9fe8ff, sells: ['frost'], upgrades: ['berserk'] };
+MAGES.aurora = { name: 'Seer Nanuq', title: 'the Aurora Seer', robe: 0x3a4a8a, hat: 0x1f2a5a, gem: 0x7affc8, sells: ['heal'], upgrades: [] };
+QUESTS.push(
+  SHORT('f1', 'b5', 'Footprints in the Snow', 78, 'snow', 'wolf', 'Frostfang Alpha', 0xeef4ff, 2.4, 4, 'Giant paw prints circle Frosthollow every night. The Frostfang pack is hunting our reindeer!'),
+  SHORT('f2', 'b5', 'The Yeti of Whitepine', 82, 'snow', 'golem', 'The Yeti', 0xf8f8f8, 2.8, 3, 'Something huge and furry is throwing snowballs the size of houses near the pine woods. It\'s the Yeti!'),
+  SHORT('f3', 'b5', 'Frozen Knights', 86, 'snow', 'skeleton', 'The Frozen Knight', 0x9fd8ff, 2.3, 5, 'An army of knights frozen in ice a thousand years ago has thawed out... and they\'re grumpy.'),
+  SHORT('f4', 'b5', 'Blizzard Spirits', 90, 'snow', 'wisp', 'Blizzard Spirit', 0xd8f4ff, 2.4, 5, 'The snowstorm won\'t stop because angry Blizzard Spirits are spinning it. Calm them down... with your sword.'),
+  SHORT('f5', 'b6', 'Lights in the Sky', 88, 'snow', 'wraith', 'Aurora Phantom', 0x7affc8, 2.4, 4, 'The northern lights are falling out of the sky and turning into phantoms. Seer Nanuq needs them stopped.'),
+  SHORT('f6', 'b6', 'The Ice Golem', 92, 'snow', 'golem', 'Glacier Golem', 0x8fd0ff, 3.0, 3, 'A golem made of a whole glacier is blocking the road to Aurora Point.'),
+  SHORT('f7', 'b6', 'Snow Slime Avalanche', 94, 'snow', 'slime', 'King Snowball', 0xffffff, 3.2, 6, 'A HUGE slime rolled down the mountain and picked up snow until it became King Snowball. It\'s still growing!'),
+  SHORT('f8', 'b6', 'The Frost Giant', 100, 'snow', 'golem', 'Jotun the Frost Giant', 0x6aa8e8, 3.6, 6, 'The Frost Giant Jotun woke up on the mountain top. Beat him and Frostpeak Isle will be safe!', { final2: true }),
+);
+CAVES.push(
+  { id: 'n0', style: 'ice', name: 'Icicle Grotto', x: -60, z: -318, min: 80, max: 88, tier: 5, high: true, types: ['wolf', 'wisp'], theme: STYLE_THEME.ice },
+  { id: 'n1', style: 'ice', name: 'Glacier Depths', x: 8, z: -262, min: 88, max: 96, tier: 6, high: true, types: ['golem', 'skeleton'], theme: STYLE_THEME.ice },
+  { id: 'n2', style: 'ice', name: 'The Frozen Heart', x: 52, z: -296, min: 96, max: 105, tier: 6, high: true, types: ['wraith', 'golem', 'wisp'], theme: STYLE_THEME.ice },
+);
+function inWorld(x, z) { return Math.abs(x) < WORLD_EDGE && z < WORLD_EDGE && z > NORTH_EDGE; }
+function frostLand(x, z) {   // Frostpeak Isle's wobbly coastline
+  const dx = x - FROST.x, dz = (z - FROST.z) * 1.22, a = Math.atan2(dz, dx), d = Math.hypot(dx, dz);
+  const edge = FROST.r + Math.sin(a * 5 + 0.7) * 6 + Math.sin(a * 3 + 2.1) * 5 + Math.sin(a * 9) * 2;
+  return { d, edge };
+}
 (function placeShortQuests() {
   const rng = mulberry32(31337), placed = QUESTS.filter(q => q.x != null);
   QUESTS.filter(q => q.x == null).forEach(q => {
@@ -877,7 +915,7 @@ function terrainColor(x, z, h, c, tmp, zc, zoneCols) {
 }
 function buildTerrain(group) {
   const S = 480, N = 300;
-  const geo = new THREE.PlaneGeometry(S, S, N, N); geo.rotateX(-Math.PI / 2);
+  const geo = new THREE.PlaneGeometry(S, S + 200, N, N + 125); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -100);   // reaches north to Frostpeak Isle
   const p = geo.attributes.position; const cols = new Float32Array(p.count * 3);
   const c = new THREE.Color(), zc = new THREE.Color(), tmp = new THREE.Color(); const zoneCols = ZONES.map(z => new THREE.Color(z.color));
   for (let i = 0; i < p.count; i++) {
@@ -2232,7 +2270,7 @@ let worldEnemies = [], caveEnemies = [], questEnemies = [];
 function activeEnemies() { if (WHERE === 'astral') return []; return WHERE === 'world' ? worldEnemies.concat(questEnemies, tutEnemies, arenaEnemies) : caveEnemies; }
 function groundAt(x, z) { if (WHERE !== 'world') return 0; if (onFloe(x, z)) return 0.3; const b = bridgeAt(x, z); return Math.max(heightAt(x, z), -0.45, b == null ? -9 : b); }
 let WATER_MOVER = false;
-function swimmable(x, z) { return heightAt(x, z) < -0.25 && Math.abs(x) < WORLD_EDGE && Math.abs(z) < WORLD_EDGE && !onFloe(x, z) && !arenaAt(x, z, 2); }
+function swimmable(x, z) { return heightAt(x, z) < -0.25 && inWorld(x, z) && !onFloe(x, z) && !arenaAt(x, z, 2); }
 function canStand(x, z, r) {
   if (WHERE === 'world' && WATER_MOVER) return swimmable(x, z);   // fish stay in the water
   if (WHERE === 'world') return walkable(x, z) && !onBridgeRail(x, z);
@@ -2255,6 +2293,7 @@ const modeName = sv => sv && sv.hc ? 'Hardcore' : sv && sv.hard ? 'Hard Mode' : 
 function createEnemy(type, level, x, z, o) {
   o = o || {};
   if (o.ability) { const spc = SPECIALS[o.ability]; type = spc.type; o.color = o.color || spc.color; o.name = o.name || spc.name; o.hpMult = (o.hpMult || 1) * 1.2; o.xpMult = (o.xpMult || 1) * 1.6; }
+  if (!o.color && !o.group && z < -230 && zoneAt(x, z).id === 'snow') { o.color = SNOW_TINT[type] || 0xe8f4ff; o.name = o.name || 'Frost ' + ENEMY_TYPES[type].name; }   // Frostpeak monsters are icy
   const def = ENEMY_TYPES[type]; const scale = (o.scale || 1) * (WATER_SIZE[type] || 1);
   const mesh = makeMonster(type, o.color); mesh.scale.setScalar(scale);
   const bar = makeHpBar(1.4, type === 'golem' || type === 'wraith' ? 3.3 : type === 'treant' ? 4.4 : type === 'wisp' ? 2.9 : 2.6); mesh.add(bar);
@@ -2271,6 +2310,8 @@ function createEnemy(type, level, x, z, o) {
 }
 function spawnWorldEnemies() {
   const rng = mulberry32(4242); let count = 0;
+  { const r2 = mulberry32(777); let n = 0; for (let i = 0; i < 900 && n < 40; i++) { const x = FROST.x + (r2() - 0.5) * 150, z = FROST.z + (r2() - 0.5) * 120; if (heightAt(x, z) < 0.5 || nearPlace(x, z, 8) || VILLAGES.some(v => Math.hypot(x - v.x, z - v.z) < 30)) continue;
+    const zn = ZONES.find(q => q.id === 'snow'), pack = 1 + Math.floor(r2() * 3); for (let k = 0; k < pack; k++) { const ex = x + (r2() - 0.5) * 5, ez = z + (r2() - 0.5) * 5; if (!walkable(ex, ez)) continue; worldEnemies.push(createEnemy(zn.types[Math.floor(r2() * zn.types.length)], zn.min + Math.floor(r2() * (zn.max - zn.min + 1)), ex, ez, { respawn: true })); n++; } } }
   for (let i = 0; i < 2000 && count < 150; i++) {
     const x = (rng() - 0.5) * 260, z = (rng() - 0.5) * 260; const h = heightAt(x, z);
     if (h < 0.5 || nearPlace(x, z, 8) || Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 34 || VILLAGES.some(v => Math.hypot(x - v.x, z - v.z) < 30) || Math.hypot(x - CAMP.x, z - CAMP.z) < 24) continue;
@@ -2282,6 +2323,7 @@ function spawnWorldEnemies() {
     }
   }
 }
+const SNOW_TINT = { wolf: 0xeef4ff, golem: 0x9fd0f0, wraith: 0xbfe8ff, wisp: 0xd8f4ff, skeleton: 0xcfe8ff, slime: 0xf4fbff };
 const WINDUP = 0.65;
 function updateEnemy(e, dt) { WATER_MOVER = !!e.aquatic; try { return updateEnemyInner(e, dt); } finally { WATER_MOVER = false; } }
 function updateEnemyInner(e, dt) {
@@ -4382,7 +4424,7 @@ function setMap(on) {
   if (on) toastOnce('maphelp', 'World map! The game is paused. Press + (or the + button) to go back.');
 }
 function setFar(k) { if (Math.abs(k - curFar) < 0.01 && (k === 0) === (curFar === 0)) return; curFar = k; camera.far = BASE_FAR + 900 * k; camera.updateProjectionMatrix(); if (WHERE === 'world') { scene.fog.near = (BASE_FAR < 200 ? 60 : 85) + 600 * k; scene.fog.far = (BASE_FAR < 200 ? 130 : 180) + 700 * k; } }
-const MAP_CAM = { pitch: 68 * Math.PI / 180, dist: 480, focus: new V3(0, 0, -8) };
+const MAP_CAM = { pitch: 68 * Math.PI / 180, dist: 600, focus: new V3(0, 0, -70) };   // shows Frostpeak Isle in the north too
 function mapCamera() {
   const k = mapK * mapK * (3 - 2 * mapK), pos = camera.position.clone();
   const mp = new V3(MAP_CAM.focus.x, Math.sin(MAP_CAM.pitch) * MAP_CAM.dist, MAP_CAM.focus.z + Math.cos(MAP_CAM.pitch) * MAP_CAM.dist);
@@ -4955,7 +4997,7 @@ function fishSpot() {
   if (heightAt(P.pos.x, P.pos.z) < -0.12 && bridgeAt(P.pos.x, P.pos.z) == null) return null;   // stand on land (or a bridge)
   for (const o of [0, 0.45, -0.45, 0.9, -0.9, 1.5, -1.5, 2.2, -2.2, Math.PI]) for (const d of [5, 4, 3]) {
     const a = P.face + o, x = P.pos.x + Math.sin(a) * d, z = P.pos.z + Math.cos(a) * d;
-    if (heightAt(x, z) < -0.3 && Math.abs(x) < WORLD_EDGE && Math.abs(z) < WORLD_EDGE && !onFloe(x, z) && !arenaAt(x, z, 2) && bridgeAt(x, z) == null) return { x, z, a };
+    if (heightAt(x, z) < -0.3 && inWorld(x, z) && !onFloe(x, z) && !arenaAt(x, z, 2) && bridgeAt(x, z) == null) return { x, z, a };
   }
   return null;
 }
@@ -5128,7 +5170,7 @@ ACH.push(
 );
 function keepGuideLabelOnScreen() { const gl = $('g-label'); if (!gl || !gl.offsetWidth) return; const m0 = parseFloat(gl.style.marginLeft) || 0, r = gl.getBoundingClientRect(), L = r.left - m0, R = r.right - m0;
   const m = L < 6 ? 6 - L : R > innerWidth - 6 ? innerWidth - 6 - R : 0; if (Math.abs(m - m0) > 0.5) gl.style.marginLeft = m + 'px'; }
-function updateNewStuff(dt) { if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
+function updateNewStuff(dt) { updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
 
 // =====================================================================
 //  COOLER CAVES + SUNKEN TREASURE GROTTOS (Dec 12)
@@ -5576,6 +5618,42 @@ function updateCaveGoldIcons(dt) {
       sp.position.set(cv.x - 3.2, heightAt(cv.x, cv.z) + 5.2, (cv.doorZ || cv.z) - 1); sp.visible = false; worldGroup.add(sp); return { sp, cv }; });
   }
   if ((caveIconT -= dt) <= 0) { caveIconT = 1; CAVE_GOLD_SPRITES.forEach(o => { o.sp.visible = caveShowsGoldIcon(o.cv); o.sp.material.opacity = caveGoldIds(o.cv).every(id => S.opened.includes(id)) ? 0.45 : 1; }); }
+}
+
+// ---------- FROSTPEAK ISLE: snowy pines, ice rocks, snowfall (Dec 12) ----------
+const SNOWFALL = [];
+(function decorateFrostpeak() {
+  const rng = mulberry32(2024), d = new THREE.Object3D();
+  const spots = [];
+  for (let i = 0; i < 2500 && spots.length < 130; i++) {
+    const x = FROST.x + (rng() - 0.5) * 160, z = FROST.z + (rng() - 0.5) * 130;
+    if (heightAt(x, z) < 0.5 || heightAt(x + 3, z) < 0.5 || heightAt(x, z + 3) < 0.5 || VILLAGES.some(v => Math.hypot(x - v.x, z - v.z) < 22) || CAVES.some(c => Math.hypot(c.x - x, c.z - z) < 9)
+      || QUESTS.some(q => q.zone === 'snow' && Math.hypot(q.x - x, q.z - z) < 9) || obstacleNear(x, z, 2.5) || spots.some(s => Math.hypot(s[0] - x, s[1] - z) < 4.5)) continue;
+    spots.push([x, z, 0.8 + rng() * 0.7, rng()]);
+  }
+  const pines = spots.filter(s => s[3] < 0.78), rocks = spots.filter(s => s[3] >= 0.78);
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.4, 1.6, 6), mat(0x6b4428), pines.length);
+  const tiers = [0, 1, 2].map(k => new THREE.InstancedMesh(new THREE.ConeGeometry(2.2 - k * 0.55, 2.2, 7), mat(0x2f6a4f), pines.length));
+  const caps = [0, 1, 2].map(k => new THREE.InstancedMesh(new THREE.ConeGeometry(1.5 - k * 0.38, 0.9, 7), mat(0xf6fbff), pines.length));
+  pines.forEach(([x, z, s], n) => {
+    d.position.set(x, LAND + 0.8 * s, z); d.scale.setScalar(s); d.rotation.set(0, n, 0); d.updateMatrix(); trunk.setMatrixAt(n, d.matrix);
+    for (let k = 0; k < 3; k++) { d.position.set(x, LAND + (2.1 + k * 1.35) * s, z); d.updateMatrix(); tiers[k].setMatrixAt(n, d.matrix); d.position.y = LAND + (2.75 + k * 1.35) * s; d.updateMatrix(); caps[k].setMatrixAt(n, d.matrix); }
+    addObstacle(x, z, 1.0 * s);
+  });
+  worldGroup.add(trunk, ...tiers, ...caps);
+  const rk = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.2, 0), new THREE.MeshLambertMaterial({ color: 0xa8d8f0, emissive: 0x16303f }), rocks.length);
+  rocks.forEach(([x, z, s], n) => { d.position.set(x, LAND + 0.5 * s, z); d.scale.set(s * 1.1, s * (1.2 + (n % 3) * 0.3), s); d.rotation.set(n, n * 2, 0); d.updateMatrix(); rk.setMatrixAt(n, d.matrix); addObstacle(x, z, 1.1 * s); });
+  worldGroup.add(rk);
+  // snowflakes that follow the camera while you're on the island
+  for (let i = 0; i < 160; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: DOT, color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false })); sp.scale.setScalar(0.22 + Math.random() * 0.18); sp.visible = false; worldGroup.add(sp);
+    SNOWFALL.push({ sp, x: (Math.random() - 0.5) * 60, y: Math.random() * 22, z: (Math.random() - 0.5) * 50, v: 1.8 + Math.random() * 1.6, ph: Math.random() * 6 }); }
+})();
+function updateSnowfall(dt) {
+  const on = WHERE === 'world' && P.pos.z < -228 && !mapMode;
+  for (const f of SNOWFALL) { f.sp.visible = on; if (!on) continue;
+    f.y -= f.v * dt; if (f.y < 0) { f.y = 20 + Math.random() * 4; f.x = (Math.random() - 0.5) * 60; f.z = (Math.random() - 0.5) * 50; }
+    f.sp.position.set(P.pos.x + f.x + Math.sin(TIME * 0.8 + f.ph) * 1.2, LAND + f.y, P.pos.z + f.z); }
+  if (on && !S.frostSeen) { S.frostSeen = true; sfx('power'); banner('FROSTPEAK ISLE', 'A frozen island with 2 villages, 3 ice caves and Lv 78–100 monsters. Bundle up!'); saveGame(); }
 }
 
 // ---------- per-frame ----------
