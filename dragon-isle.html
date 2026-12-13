@@ -38,6 +38,16 @@ table.ctl { width: 100%; border-collapse: collapse; font-size: 14px; } table.ctl
 /* HUD */
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; transition: opacity .35s; }
 body.cutscene #hud, body.cutscene #guide, body.cutscene #boss { opacity: 0; }
+#pvp-hud { position: fixed; inset: 0; pointer-events: none; z-index: 12; }
+#pvp-hud .pvp-top { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; background: rgba(20,14,30,.72); color: #fff; padding: 8px 14px; border-radius: 14px; font: 700 14px system-ui, sans-serif; pointer-events: auto; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+#pvp-hud .pvp-vs b { font-size: 20px; color: #ffe36b; }
+#pvp-hud .pvp-foe { display: flex; flex-direction: column; gap: 3px; min-width: 170px; }
+#pvp-hud .pvp-bar { height: 10px; background: #3a2030; border-radius: 6px; overflow: hidden; border: 2px solid #1a0c14; }
+#pvp-hud .pvp-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(#ff7a6a, #d6333b); transition: width .15s; }
+#pvp-count { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font: 900 96px/1 system-ui, sans-serif; color: #ffe9a8; -webkit-text-stroke: 3px #3a2208; text-shadow: 0 6px 0 #3a2208; }
+#pvp-count.pop { animation: pvpPop .6s ease-out; }
+@keyframes pvpPop { from { transform: scale(1.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.pvpcode { font: 900 54px/1.1 system-ui, sans-serif; letter-spacing: .25em; text-align: center; color: #3a2208; background: #fff3c8; border: 3px dashed #d4a017; border-radius: 16px; padding: 10px 0 10px .25em; margin: 8px 0; user-select: all; }
 #wtint { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 8; transition: background .5s; }
 #wflash { position: fixed; inset: 0; background: #eef4ff; opacity: 0; pointer-events: none; z-index: 9; mix-blend-mode: screen; }
 #cut-wrap { position: fixed; inset: 0; z-index: 40; pointer-events: auto; }
@@ -343,6 +353,7 @@ body.dead canvas { filter: grayscale(.85) brightness(.55) blur(1.5px); transitio
 .c-name { font-size: 28px; font-weight: 800; } .c-small { font-size: 17px; } .c-gap { height: 80px; }
 #end-done { margin-top: 12px; }
 @media (max-width: 400px) { body.touchmode #hotbar { transform: translateX(-50%) scale(.53); } }   /* smallest phones held upright: room for the rod + fish buttons */
+@media (max-width: 600px) { #pvp-hud .pvp-top { top: 140px; transform: translateX(-50%) scale(.85); transform-origin: top center; } #pvp-hud .pvp-foe { min-width: 130px; } #pvp-count { font-size: 72px; } }   /* phones held upright: battle bar under the stats */
 </style></head>
 <body>
 <canvas id="cv"></canvas>
@@ -378,6 +389,7 @@ body.dead canvas { filter: grayscale(.85) brightness(.55) blur(1.5px); transitio
 <!-- HUD -->
 <div id="wtint"></div><div id="wflash"></div>
 <div id="cut-wrap" class="hide"><div class="cbar top"></div><div class="cbar bot"></div><div id="cut-text"><div id="cut-title"></div><div id="cut-sub"></div><div id="cut-skip">tap or press any key to skip</div></div></div>
+<div id="pvp-hud" class="hide"><div class="pvp-top"><span class="pvp-vs">⚔ <b id="pvp-score">0 – 0</b></span><div class="pvp-foe"><span id="pvp-foename"></span><div class="pvp-bar"><i id="pvp-foehp"></i></div></div><button class="ghost small" onclick="openPvp()">Leave</button></div><div id="pvp-count"></div></div>
 <div id="hud" class="hide">
   <div id="stats">
     <div class="who"><span id="h-name"></span> <span class="lv">Lv <b id="h-lv">1</b></span></div>
@@ -2656,7 +2668,7 @@ function spellPower(id) { const sp = SETTINGS.spells[id], lv = S.spells[id] || 1
 // ---------- Where are we: world or cave ----------
 let WHERE = 'world', CAVE = null; // CAVE = {def, grid, W, H, CELL, ox, oz, startX, startZ}
 let worldEnemies = [], caveEnemies = [], questEnemies = [];
-function activeEnemies() { if (WHERE === 'astral') return []; return WHERE === 'world' ? worldEnemies.concat(questEnemies, tutEnemies, arenaEnemies) : caveEnemies; }
+function activeEnemies() { if (WHERE === 'astral') return PVP && PVP.foe && ASTRAL && ASTRAL.pvp ? [PVP.foe] : []; return WHERE === 'world' ? worldEnemies.concat(questEnemies, tutEnemies, arenaEnemies) : caveEnemies; }
 function groundAt(x, z) { if (WHERE !== 'world') return 0; if (onFloe(x, z)) return 0.3; const b = bridgeAt(x, z); return Math.max(heightAt(x, z), -0.45, b == null ? -9 : b); }
 let WATER_MOVER = false;
 function swimmable(x, z) { return heightAt(x, z) < -0.25 && inWorld(x, z) && !onFloe(x, z) && !arenaAt(x, z, 2); }
@@ -2722,6 +2734,7 @@ const SNOW_TINT = { wolf: 0xeef4ff, golem: 0x9fd0f0, wraith: 0xbfe8ff, wisp: 0xd
 const WINDUP = 0.65;
 function updateEnemy(e, dt) { WATER_MOVER = !!e.aquatic; try { return updateEnemyInner(e, dt); } finally { WATER_MOVER = false; } }
 function updateEnemyInner(e, dt) {
+  if (e.pvp) return;   // the other player's knight is moved by the network (pvpTick)
   if (!e.alive) {
     if (e.respawn) { e.deadT -= dt; if (e.deadT <= 0 && P.pos.distanceTo(new V3(e.home.x, P.pos.y, e.home.z)) > 30) { e.alive = true; e.hp = e.maxHp; if (e.dive) { removeWarn(e.dive.warn); e.dive = null; e.mesh.userData.g.rotation.x = 0; } e.pos.set(e.home.x, groundAt(e.home.x, e.home.z), e.home.z); e.state = 'idle'; e.mesh.visible = true; e.bar.visible = false; } }
     return;
@@ -2863,15 +2876,17 @@ function turnTo(cur, want, k) { let d = ((want - cur + Math.PI * 3) % (Math.PI *
 // ---------- Combat ----------
 let shakeT = 0; function shake(s) { if (typeof USERSET !== 'undefined' && !USERSET.shake) return; shakeT = Math.max(shakeT, s); }
 function hurtPlayer(dmg, src) {
+  if (PVP && PVP.state === 'fight' && WHERE === 'astral' && (PVP.roundOver || PVP.countT > 0 || P.pvpDown)) return;
   if (!(P.dead || P.dodgeT > 0 || !playing || P.flying) && dmg > 0) sfx('hurt');
   if (P.dead || P.dodgeT > 0 || !playing || P.flying) return;
   if (src && !src.exactDmg && !src.boss && typeof nightStrong === 'function' && nightStrong()) dmg *= NIGHT_MON.dmg;   // night monsters hit 2x as hard
   let n = src && src.exactDmg ? src.exactDmg : Math.max(1, Math.round(dmg * (0.9 + Math.random() * 0.2) * (1 - (P.guard || 0)) * (P.berserkT > 0 ? 0.5 : 1))); P.lastHurt = TIME; P.hitFight = true;
   if (P.armor > 0) { const soak = Math.min(P.armor, n); P.armor -= soak; n -= soak; floatNum(P.pos, '-' + soak, '#c9d6e6'); if (P.armor <= 0) { toastOnce('armorbreak', 'Your armor broke! It refills when you stop getting hit.'); sparkle(P.pos.x, P.pos.y + 1.2, P.pos.z, 0xc9d6e6, 14, 4, 0.5); } }
   if (n > 0) { P.hp -= n; floatNum(P.pos, '-' + n, '#ff5a4a'); } shake(0.15);
-  if (P.hp <= 0) { P.hp = 0; P.killer = src || null; playerDied(); }
+  if (P.hp <= 0) { P.hp = 0; if (PVP && PVP.state === 'fight' && WHERE === 'astral') { pvpKO(); return; } P.killer = src || null; playerDied(); }
 }
 function hitEnemy(e, dmg, color) {
+  if (e.pvp) { pvpHit(e, dmg, color); return; }   // hitting the other player: tell their game
   if (!color) sfx('hit');
   if (!e.alive) return;
   if (e.dive && e.dive.under) { floatNum(e.pos, 'Underwater!', '#9fdcff', 1.5); return; }
@@ -4468,7 +4483,7 @@ function openPause() {
     <div class="card"><div class="grow"><h3>${escH(USER)} — Level ${S.level}${S.ng ? ' — ' + ngTag(S) : ''}${S.hard ? ' — ' + modeName(S) + ' (' + S.lives + (S.lives === 1 ? ' life' : ' lives') + ')' : ''}</h3>
     <p>Weapon: <b>${w.name}</b> (${Math.round(swordDamage())} damage) &nbsp; Gear: <b>${statIcons(gearTotals())}</b></p>
     <p>Dragons defeated: <b>${S.bosses.filter(isDragonId).length}/5</b> &nbsp; Quests done: <b>${S.questsDone.length}/${QUESTS.length}</b></p></div></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="big" onclick="closeModal()">Resume</button><button class="big purple" onclick="openShop(false)">Spellbook</button><button class="big" onclick="openBag()">Backpack</button><button class="big" onclick="openBestiary()">Monster Book</button><button class="big" onclick="openAchievements()">🏆 Achievements</button><button class="big" onclick="openFishBook()">🎣 Fish Book</button><button class="big" onclick="saveGame();toast('Game saved!')">Save</button><button class="big red" onclick="saveGame();closeModal();goHome()">Save & Quit</button><button class="big purple" onclick="unstuck()">Stuck? Teleport to a village</button><button class="big" onclick="openSettings()">⚙ Settings</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="big" onclick="closeModal()">Resume</button><button class="big purple" onclick="openShop(false)">Spellbook</button><button class="big" onclick="openBag()">Backpack</button><button class="big" onclick="openBestiary()">Monster Book</button><button class="big red" onclick="openPvp()">⚔ Multiplayer Arena</button><button class="big" onclick="openAchievements()">🏆 Achievements</button><button class="big" onclick="openFishBook()">🎣 Fish Book</button><button class="big" onclick="saveGame();toast('Game saved!')">Save</button><button class="big red" onclick="saveGame();closeModal();goHome()">Save & Quit</button><button class="big purple" onclick="unstuck()">Stuck? Teleport to a village</button><button class="big" onclick="openSettings()">⚙ Settings</button></div>
     <h3>Controls</h3>${IS_TOUCH ? `<table class="ctl"><tr><td>Move</td><td>Joystick (left side)</td></tr><tr><td>Attack</td><td>⚔ button</td></tr><tr><td>Roll (dodge)</td><td>Roll button</td></tr><tr><td>Talk / open / enter / fish</td><td>E button (it glows green when you can use it)</td></tr><tr><td>Spells and potions</td><td>Tap the bar at the bottom</td></tr><tr><td>Zoom</td><td>+ / − buttons</td></tr></table>` : ''}<table class="ctl" style="${IS_TOUCH ? 'display:none' : ''}">
     <tr><td>Move</td><td>W A S D or arrow keys</td></tr><tr><td>Attack</td><td>Left click or Space</td></tr>
     <tr><td>Roll (dodge)</td><td>Shift</td></tr><tr><td>Talk / open / enter</td><td>E</td></tr><tr><td>Fish</td><td>Stand next to water and press E</td></tr>
@@ -5598,7 +5613,7 @@ ACH.push(
 );
 function keepGuideLabelOnScreen() { const gl = $('g-label'); if (!gl || !gl.offsetWidth) return; const m0 = parseFloat(gl.style.marginLeft) || 0, r = gl.getBoundingClientRect(), L = r.left - m0, R = r.right - m0;
   const m = L < 6 ? 6 - L : R > innerWidth - 6 ? innerWidth - 6 - R : 0; if (Math.abs(m - m0) > 0.5) gl.style.marginLeft = m + 'px'; }
-function updateNewStuff(dt) { try { updateNightMonsters(dt); updateTemples(dt); updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateWeather(dt); cutTriggers(); updateFishing(dt); updateRod(dt); updateMapLod(); updateFreeze(dt); updatePickups(dt); updateVillageExtras(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt);  } catch (err) { if (!updateNewStuff.warned) { updateNewStuff.warned = true; console.error('Dragon Isle extras:', err); } } }
+function updateNewStuff(dt) { try { updateNightMonsters(dt); updateTemples(dt); updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateWeather(dt); cutTriggers(); updateFishing(dt); updateRod(dt); pvpTick(dt); updateMapLod(); updateFreeze(dt); updatePickups(dt); updateVillageExtras(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt);  } catch (err) { if (!updateNewStuff.warned) { updateNewStuff.warned = true; console.error('Dragon Isle extras:', err); } } }
 
 // =====================================================================
 //  COOLER CAVES + SUNKEN TREASURE GROTTOS (Dec 12)
@@ -6705,6 +6720,189 @@ function heroRunAnim(u, dt) {
   u.pivot.rotation.y = sw * 0.12;                                             // shoulders twist with the steps
   if (free) { u.armL.rotation.x = -sw * 0.8; u.arm.rotation.x = sw * 0.45; } // arms swing opposite the legs
 }
+// ---------- MULTIPLAYER ARENA (Dec 13, PJ) ----------
+// Menu → ⚔ Multiplayer Arena. One player HOSTS and gets a 5-letter game code; the other JOINS with that code.
+// Both knights are taken to a colosseum and fight, best of 3 rounds. Real gear and level count.
+// The two games talk through Supabase Realtime "broadcast" (the same public key as the saves; no tables needed).
+// Each game is the boss of its own knight: you send where you are, and when YOUR sword or spell hits the
+// other knight you send a "hit"; their game takes the damage. Getting knocked out here never kills your save.
+var PVP = null;
+const PVP_ID = Math.random().toString(36).slice(2, 10), PVP_DMG = 0.5, PVP_WIN = 2;   // a hit worth 1/5 of a same-level monster's health takes 10% of the other knight's
+function pvpCode() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += L[Math.floor(Math.random() * L.length)]; return c; }
+function pvpMe() { return { id: PVP_ID, name: USER || 'Knight', lv: S.level, w: S.weapon, gear: S.gear }; }
+function pvpStatus(t) { const el = $('pvp-status'); if (el) el.innerHTML = t; }
+function pvpNet(code, onMsg, onReady, onFail) {
+  const url = ARC_DB.url.replace('https', 'wss') + '/realtime/v1/websocket?apikey=' + ARC_DB.key + '&vsn=1.0.0', topic = 'realtime:dragonisle-pvp-' + code;
+  let ws, ref = 1, hb = null, open = false;
+  try { ws = new WebSocket(url); } catch (e) { onFail('Could not connect to the game server.'); return null; }
+  const net = { send(ev, payload) { if (open && ws.readyState === 1) ws.send(JSON.stringify({ topic, event: 'broadcast', payload: { type: 'broadcast', event: ev, payload }, ref: String(++ref), join_ref: '1' })); },
+    close() { open = false; clearInterval(hb); try { ws.close(); } catch (e) {} } };
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ topic, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, private: false }, access_token: ARC_DB.key }, ref: '1', join_ref: '1' }));
+    hb = setInterval(() => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) })); }, 25000);
+  };
+  ws.onmessage = m => { let d; try { d = JSON.parse(m.data); } catch (e) { return; }
+    if (d.event === 'phx_reply' && d.ref === '1') { if (d.payload && d.payload.status === 'ok') { open = true; onReady(); } else onFail('The game server said no. Try again in a minute.'); return; }
+    if (d.event === 'broadcast' && d.payload) onMsg(d.payload.event, d.payload.payload || {}); };
+  ws.onerror = () => { if (!open) onFail('Could not reach the game server. Check your internet.'); };
+  ws.onclose = () => { clearInterval(hb); if (PVP && PVP.net === net && !PVP.leaving) pvpGone('Lost the connection to the other player.'); };
+  return net;
+}
+// ---- menu ----
+function openPvp() {
+  if (PVP && PVP.state === 'fight') { openModal('⚔ Multiplayer Arena', `<p>You're in a battle with <b>${escH(PVP.foeInfo.name)}</b>.</p><button class="big red" onclick="pvpLeave()">Leave the battle</button> <button class="big" onclick="closeModal()">Keep fighting</button>`); return; }
+  if (WHERE !== 'world' || ARENA || S.tut < 5 || P.dead) { closeModal(); toast('Start a battle from the open world (not in a cave, arena or the tutorial).'); return; }
+  openModal('⚔ Multiplayer Arena', `<p>Battle a friend! One of you <b>hosts</b> and gets a game code. The other <b>joins</b> by typing that code. First to win <b>2 rounds</b> wins!</p>
+    <div class="card"><div class="tvicon">🏰</div><div class="grow"><h3>Host a battle</h3><p>You get a code to tell your friend.</p></div><button onclick="pvpHost()">Host</button></div>
+    <div class="card"><div class="tvicon">🔑</div><div class="grow"><h3>Join a battle</h3><p>Type your friend's code:</p><input id="pvp-code" maxlength="5" placeholder="CODE" autocomplete="off" style="text-transform:uppercase;font:800 22px system-ui;letter-spacing:.25em;width:160px;padding:6px 10px;border-radius:10px;border:2px solid #c8b896"></div><button onclick="pvpJoin()">Join</button></div>
+    <p class="note">Your real gear, spells and level count, so the stronger knight has the edge. Losing a battle never costs you anything, not even on Hardcore. The winner gets some gold.</p>`);
+  setTimeout(() => { const i = $('pvp-code'); if (i) i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') pvpJoin(); }); }, 50);
+}
+function pvpHost() {
+  pvpCancel(true); const code = pvpCode(); PVP = { code, role: 'host', state: 'wait', score: [0, 0], round: 0 };
+  openModal('⚔ Hosting a battle', `<p>Tell your friend this code:</p><div class="pvpcode">${code}</div><p id="pvp-status">Connecting...</p><p class="note">They open Menu → ⚔ Multiplayer Arena → Join and type it in.</p><button class="big ghost" onclick="pvpCancel()">Cancel</button>`, true);
+  PVP.net = pvpNet(code, pvpMsg, () => pvpStatus('⏳ Waiting for your friend to join...'), err => pvpStatus('❌ ' + err));
+}
+function pvpJoin() {
+  const code = (($('pvp-code') || {}).value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length < 5) { toast('Type the 5-letter code your friend sees.'); return; }
+  pvpCancel(true); PVP = { code, role: 'guest', state: 'joining', score: [0, 0], round: 0 };
+  openModal('⚔ Joining a battle', `<p>Looking for game <b>${code}</b>...</p><p id="pvp-status">Connecting...</p><button class="big ghost" onclick="pvpCancel()">Cancel</button>`, true);
+  PVP.net = pvpNet(code, pvpMsg, () => { pvpStatus('🚪 Knocking on the arena door...'); PVP.net.send('join', pvpMe());
+      PVP.joinTry = setInterval(() => { if (PVP && PVP.state === 'joining') PVP.net.send('join', pvpMe()); }, 1500);
+      PVP.joinTimeout = setTimeout(() => { if (PVP && PVP.state === 'joining') { pvpCancel(true); openModal('⚔ Multiplayer Arena', `<p>No battle found with the code <b>${code}</b>. Check the code, and make sure your friend is still hosting.</p><button class="big" onclick="openPvp()">Try again</button>`); } }, 15000); },
+    err => pvpStatus('❌ ' + err));
+}
+function pvpCancel(quiet) {
+  if (PVP) { PVP.leaving = true; clearInterval(PVP.joinTry); clearTimeout(PVP.joinTimeout); if (PVP.net) { PVP.net.send('bye', { from: PVP_ID }); PVP.net.close(); } }
+  PVP = null; if (!quiet) { modalLock = false; closeModal(); }
+}
+// ---- messages from the other game ----
+function pvpMsg(ev, p) {
+  if (!PVP || p.from === PVP_ID || p.id === PVP_ID) return;
+  const foeId = PVP.foeInfo && PVP.foeInfo.id;
+  if (ev === 'join' && PVP.role === 'host') {
+    if (PVP.state === 'wait') { PVP.foeInfo = p; PVP.net.send('start', Object.assign(pvpMe(), { to: p.id })); pvpStartMatch(); }
+    else if (p.id === foeId) PVP.net.send('start', Object.assign(pvpMe(), { to: p.id }));   // they missed the first "start"
+    return;
+  }
+  if (ev === 'start' && PVP.role === 'guest' && p.to === PVP_ID && PVP.state === 'joining') { PVP.foeInfo = p; clearInterval(PVP.joinTry); clearTimeout(PVP.joinTimeout); pvpStartMatch(); return; }
+  if (p.from && p.from !== foeId) return;   // somebody else using the same code
+  if (ev === 'st' && PVP.foe) { const f = PVP.foe; f.tgt.set(p.x, 0, p.z); f.face = p.f; f.mv = p.mv; f.sw = p.sw; f.dg = p.dg; f.hp = p.hp; f.maxHp = p.mhp; f.armor = p.ar; f.maxArmor = p.mar; f.lastMsg = performance.now(); if (!f.seen) { f.seen = true; f.pos.copy(f.tgt); } }
+  else if (ev === 'hit' && p.to === PVP_ID) pvpTakeHit(Math.max(1, Math.round(Math.min(0.6, +p.frac || 0) * P.maxHp * PVP_DMG)));
+  else if (ev === 'ko' && PVP.state === 'fight' && !PVP.roundOver && PVP.round === p.round) pvpRoundEnd(true);
+  else if (ev === 'fx' && PVP.foe) sparkle(PVP.foe.pos.x, 1.4, PVP.foe.pos.z, p.c || 0xffffff, 16, 4, 0.5);
+  else if (ev === 'rematch') { PVP.foeRematch = true; if (PVP.myRematch) pvpNewMatch(); else toast('⚔ ' + PVP.foeInfo.name + ' wants a rematch!', true); }
+  else if (ev === 'bye') pvpGone(escH(PVP.foeInfo ? PVP.foeInfo.name : 'Your friend') + ' left the battle.');
+}
+// ---- the colosseum ----
+function nameTag(text, color) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d');
+  x.font = 'bold 34px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.strokeStyle = '#1a1220'; x.strokeText(text, 128, 34); x.fillStyle = color || '#fff'; x.fillText(text, 128, 34);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false })); sp.scale.set(3.2, 0.8, 1); sp.renderOrder = 50; return sp;
+}
+function buildPvpArena() {
+  const G = astralGroup, sand = 0xd9c08a, stone = 0xb8ab98, dk = 0x8a7e6e;
+  G.add(at(cyl(14.2, 14.6, 0.6, stone, 48), 0, -0.3, 0)); G.add(at(cyl(13.3, 13.3, 0.62, sand, 48), 0, -0.29, 0));
+  for (const [r, c] of [[4, 0xc8a870], [8.5, 0xc8a870]]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.12, 6, 48), mat(c)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.03; G.add(ring); }
+  const em = glow(new THREE.CircleGeometry(1.4, 6), 0xffd54a); em.rotation.x = -Math.PI / 2; em.position.y = 0.04; G.add(em);
+  for (const s of [-1, 1]) { const sw = makeSword(0xdfe6ef); sw.rotation.set(-Math.PI / 2, 0, s * 0.6); sw.position.set(0, 0.06, 0); sw.scale.setScalar(1.2); G.add(sw); }
+  for (const [z, c] of [[-8, 0xd6333b], [8, 0x3a6ad6]]) { const pad = glow(new THREE.RingGeometry(1.1, 1.4, 32), c); pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0.05, z); G.add(pad); }
+  // wall with battlements
+  for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2, x = Math.cos(a) * 14.4, z = Math.sin(a) * 14.4; const w = box(2.6, 2.2, 0.8, i % 2 ? stone : dk); w.position.set(x, 1.1, z); w.rotation.y = -a + Math.PI / 2; G.add(w);
+    if (i % 2) { const cr = box(1.0, 0.6, 0.85, stone); cr.position.set(x, 2.5, z); cr.rotation.y = -a + Math.PI / 2; G.add(cr); } }
+  // pillars with torches and banners (red side / blue side)
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.PI / 8, x = Math.cos(a) * 13.6, z = Math.sin(a) * 13.6;
+    G.add(at(cyl(0.45, 0.55, 4.4, 0xe8e0d0, 10), x, 2.2, z), at(cyl(0.7, 0.7, 0.3, 0xd4a017, 10), x, 4.5, z));
+    const fl = glow(new THREE.ConeGeometry(0.3, 0.8, 8), 0xffa21a); fl.position.set(x, 5.05, z); G.add(fl); const gl = glowSprite(0xff9a3d, 3.4, 0.7); gl.position.set(x, 5.1, z); G.add(gl);
+    const ban = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.0), new THREE.MeshLambertMaterial({ color: z < 0 ? 0xd6333b : 0x3a6ad6, side: THREE.DoubleSide })); ban.position.set(x * 0.97, 3.0, z * 0.97); ban.lookAt(0, 3, 0); G.add(ban); }
+  // the crowd
+  const crowd = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 8, 6), new THREE.MeshLambertMaterial(), 220), d = new THREE.Object3D(), cc = new THREE.Color(), cols = [0xd6333b, 0x3a6ad6, 0xf2c14e, 0x5dbb6a, 0xe8e0d0, 0x8a5ad6];
+  for (let i = 0; i < 220; i++) { const row = i % 3, a = Math.random() * Math.PI * 2, r = 16 + row * 1.6; d.position.set(Math.cos(a) * r, 2.6 + row * 1.1, Math.sin(a) * r); d.updateMatrix(); crowd.setMatrixAt(i, d.matrix); crowd.setColorAt(i, cc.setHex(cols[i % cols.length])); }
+  G.add(crowd); for (let row = 0; row < 3; row++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(16.8 + row * 1.6, 15 + row * 1.6, 0.9 + row * 1.1, 48, 1, true), new THREE.MeshLambertMaterial({ color: row % 2 ? stone : dk, side: THREE.DoubleSide })); st.position.y = 1.0 + row * 0.55; G.add(st);
+    const top = new THREE.Mesh(new THREE.RingGeometry(15 + row * 1.6, 16.8 + row * 1.6, 48), new THREE.MeshLambertMaterial({ color: row % 2 ? dk : stone, side: THREE.DoubleSide })); top.rotation.x = -Math.PI / 2; top.position.y = 1.0 + row * 0.55 + (0.9 + row * 1.1) / 2; G.add(top); }   // hollow stands (a solid one hid the whole arena)
+  ASTRAL_OBST = [];
+}
+function pvpMakeFoe(info, x, z) {
+  const mesh = makeHero(); try { setHeroGear(mesh, info.w || 0, info.gear || { helmet: 'p0', chest: 'p0', legs: 'p0' }); } catch (e) {}
+  mesh.position.set(x, 0, z); astralGroup.add(mesh);
+  const tag = nameTag(info.name + ' · Lv ' + info.lv, PVP.role === 'host' ? '#8fc4ff' : '#ff9a9a'); tag.position.y = 3.3; mesh.add(tag);
+  const ring = glow(new THREE.RingGeometry(0.75, 0.95, 28), 0xff3a3a); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; mesh.add(ring);
+  return { pvp: true, type: 'pvp', def: { speed: 6, range: 2, r: 0.6 }, name: info.name, level: info.lv, scale: 1, r: 0.6, pos: new V3(x, 0, z), home: { x, z }, tgt: new V3(x, 0, z), face: 0,
+    mesh, bar: { visible: false }, alive: true, hp: 1, maxHp: 1, armor: 0, maxArmor: 0, state: 'chase', atkCd: 0, slowT: 0, pop: 0, lastMsg: performance.now() };
+}
+function pvpStartMatch() {
+  modalLock = false; closeModal(); PVP.state = 'fight'; PVP.src = { boss: true, name: PVP.foeInfo.name }; PVP.before = { hp: P.hp, mana: P.mana };
+  if (P.flying) landNow(true); if (FISHING) endFishing(); if (P.rodOn) setRod(false, true);
+  const ret = P.pos.clone();
+  fadeThen(() => {
+    while (astralGroup.children.length) { const c = astralGroup.children[0]; astralGroup.remove(c); }
+    buildPvpArena(); ASTRAL = { pvp: true, vid: null, floaters: [], portal: new THREE.Object3D(), ret }; WHERE = 'astral'; worldGroup.visible = false; astralGroup.visible = true;
+    scene.background = new THREE.Color(0xf0a86a); scene.fog.color.setHex(0xf0a86a); scene.fog.near = 50; scene.fog.far = 160; hemi.intensity = 0.85; sun.intensity = 0.9; torch.intensity = 0.6;
+    const mz = PVP.role === 'host' ? -8 : 8; PVP.spawn = new V3(0, 0, mz); PVP.foeSpawn = new V3(0, 0, -mz);
+    PVP.foe = pvpMakeFoe(PVP.foeInfo, 0, -mz); setZoneLabel('⚔ Battle Arena'); hideSay();
+    $('pvp-hud').classList.remove('hide'); sfx('roar'); pvpStartRound();
+  });
+}
+function pvpStartRound() {
+  PVP.round++; PVP.roundOver = false; PVP.countT = 3.2; P.pvpDown = false; PVP.foe.down = false;
+  P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; P.slowT = 0; P.pos.copy(PVP.spawn); P.face = PVP.spawn.z < 0 ? 0 : Math.PI;
+  PVP.foe.pos.copy(PVP.foeSpawn); PVP.foe.tgt.copy(PVP.foeSpawn); clearHazards(); enemyShots.length = 0;
+  banner('ROUND ' + PVP.round, escH(USER) + '  vs  ' + escH(PVP.foeInfo.name));
+}
+function pvpHit(e, dmg, color) {
+  if (!PVP || PVP.state !== 'fight' || PVP.roundOver || PVP.countT > 0 || P.pvpDown || e.down) return;
+  // how strong was this hit for MY level? (a fraction of a same-level monster's health). Their game turns that into damage on THEIR health.
+  const frac = Math.min(0.6, dmg / SETTINGS.enemy.health(Math.max(1, S.level))); PVP.net.send('hit', { from: PVP_ID, to: PVP.foeInfo.id, frac });
+  const n = Math.max(1, Math.round(frac * Math.max(1, e.maxHp) * PVP_DMG));
+  sfx('hit'); floatNum(e.pos, n, color || '#ffffff', 2.6); e.pop = 1; sparkle(e.pos.x, 1.3, e.pos.z, 0xffffff, 6, 3, 0.3);
+}
+function pvpTakeHit(n) { if (!PVP || PVP.state !== 'fight' || PVP.roundOver || PVP.countT > 0 || P.pvpDown) return; hurtPlayer(n, PVP.src); }
+function pvpKO() { if (PVP.roundOver) return; PVP.net.send('ko', { from: PVP_ID, round: PVP.round }); pvpRoundEnd(false); }
+function pvpRoundEnd(iWon) {
+  PVP.roundOver = true; PVP.score[iWon ? 0 : 1]++; if (iWon) PVP.foe.down = true; else { P.pvpDown = true; PVP.downPos = P.pos.clone(); }
+  sfx(iWon ? 'questComplete' : 'hurt'); shake(0.5);
+  const done = PVP.score[0] >= PVP_WIN || PVP.score[1] >= PVP_WIN;
+  banner(iWon ? 'YOU WIN THE ROUND!' : escH(PVP.foeInfo.name) + ' WINS THE ROUND', 'Score: ' + PVP.score[0] + ' – ' + PVP.score[1]);
+  setTimeout(() => { if (!PVP || PVP.state !== 'fight') return; if (done) pvpMatchEnd(PVP.score[0] >= PVP_WIN); else pvpStartRound(); }, 3500);
+}
+function pvpMatchEnd(iWon) {
+  PVP.over = true; const gold = iWon ? 250 + S.level * 10 : 0;
+  if (iWon) { celebrate(0xffd54a, true); giveGold(gold); S.pvpWins = (S.pvpWins || 0) + 1; } S.pvpGames = (S.pvpGames || 0) + 1; saveGame();
+  openModal(iWon ? '🏆 VICTORY!' : '⚔ Defeat', `<p>${iWon ? 'You beat <b>' + escH(PVP.foeInfo.name) + '</b> ' + PVP.score[0] + ' – ' + PVP.score[1] + '! +' + gold + ' gold' : '<b>' + escH(PVP.foeInfo.name) + '</b> won ' + PVP.score[1] + ' – ' + PVP.score[0] + '. Good fight!'}</p>
+    <p class="note">Battles won: ${S.pvpWins || 0} of ${S.pvpGames}</p><button class="big" onclick="pvpAskRematch()">🔁 Rematch</button> <button class="big ghost" onclick="pvpLeave()">Leave the arena</button>`, true);
+}
+function pvpAskRematch() { if (!PVP) return; PVP.myRematch = true; PVP.net.send('rematch', { from: PVP_ID }); if (PVP.foeRematch) pvpNewMatch(); else { const b = $('modal-body'); if (b) b.insertAdjacentHTML('beforeend', '<p id="pvp-status">⏳ Waiting for ' + escH(PVP.foeInfo.name) + ' to say yes...</p>'); } }
+function pvpNewMatch() { modalLock = false; closeModal(); PVP.score = [0, 0]; PVP.round = 0; PVP.over = false; PVP.myRematch = PVP.foeRematch = false; pvpStartRound(); }
+function pvpLeave() { if (!PVP) return; pvpCancel(true); pvpExitArena(); modalLock = false; closeModal(); }
+function pvpExitArena() { $('pvp-hud').classList.add('hide'); P.pvpDown = false; if (WHERE === 'astral' && ASTRAL && ASTRAL.pvp) { exitAstral(); P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; } }
+function pvpGone(msg) { const inArena = WHERE === 'astral' && ASTRAL && ASTRAL.pvp; pvpCancel(true); if (inArena) pvpExitArena(); modalLock = false; openModal('⚔ Multiplayer Arena', '<p>' + msg + '</p><button class="big" onclick="closeModal()">OK</button>'); }
+function pvpTick(dt) {
+  if (!PVP || PVP.state !== 'fight' || !PVP.foe || WHERE !== 'astral') return;
+  const f = PVP.foe, u = f.mesh.userData;
+  if (P.flying) landNow(true);
+  if (PVP.countT > 0) { const before = Math.ceil(PVP.countT); PVP.countT -= dt; P.pos.copy(PVP.spawn); const now = Math.ceil(PVP.countT);
+    const ct = $('pvp-count'); if (ct) { ct.textContent = PVP.countT > 0 ? now : 'FIGHT!'; ct.classList.remove('pop'); void ct.offsetWidth; if (now !== before || PVP.countT <= 0) ct.classList.add('pop'); }
+    if (PVP.countT <= 0) { sfx('roar'); setTimeout(() => { const c = $('pvp-count'); if (c) c.textContent = ''; }, 700); } }
+  if (P.pvpDown && PVP.downPos) P.pos.copy(PVP.downPos);
+  // send my state ~12 times a second
+  PVP.sendT = (PVP.sendT || 0) - dt;
+  if (PVP.sendT <= 0) { PVP.sendT = 1 / 12; PVP.net.send('st', { from: PVP_ID, x: +P.pos.x.toFixed(2), z: +P.pos.z.toFixed(2), f: +P.face.toFixed(2), mv: P.moving ? 1 : 0, sw: P.swingT > 0 ? 1 : 0, dg: P.dodgeT > 0 ? 1 : 0, hp: Math.round(P.hp), mhp: Math.round(P.maxHp), ar: Math.round(P.armor), mar: Math.round(P.maxArmor) }); }
+  // move + animate the other knight
+  f.pos.lerp(f.tgt, 1 - Math.exp(-dt * 14)); f.mesh.position.set(f.pos.x, 0, f.pos.z); u.g.rotation.y = f.face;
+  const t = TIME * 8.5, sw = Math.sin(t);
+  u.legL.rotation.x = f.mv ? sw * 1.05 : 0; u.legR.rotation.x = f.mv ? -sw * 1.05 : 0; u.g.position.y = f.mv ? Math.pow(Math.abs(Math.cos(t)), 1.5) * 0.14 : 0;
+  if (f.sw) { f.swT = (f.swT || 0) + dt; const k = Math.min(1, f.swT / 0.3); u.arm.rotation.y = 0.3 + (k < 0.5 ? k * 3 : 1.5 - (k - 0.5) * 4); u.arm.rotation.x = -0.4; } else { f.swT = 0; u.arm.rotation.y = 0; u.arm.rotation.x = f.mv ? sw * 0.45 : 0; }
+  u.armL.rotation.x = f.mv ? -sw * 0.8 : 0;
+  u.pivot.rotation.z = f.dg ? (u.pivot.rotation.z + dt * 18) : 0;
+  u.g.rotation.x = f.down ? -1.45 : 0; P.mesh.userData.g.rotation.x = P.pvpDown ? -1.45 : P.mesh.userData.g.rotation.x;
+  if (f.pop > 0) { f.pop = Math.max(0, f.pop - dt * 4); u.g.scale.setScalar(1 + f.pop * 0.1); }
+  // HUD
+  const hb = $('pvp-foehp'); if (hb) { hb.style.width = Math.max(0, Math.min(100, f.hp / Math.max(1, f.maxHp) * 100)) + '%'; }
+  const nm = $('pvp-foename'); if (nm) nm.textContent = f.name + ' · Lv ' + f.level;
+  const sc = $('pvp-score'); if (sc) sc.textContent = PVP.score[0] + ' – ' + PVP.score[1];
+  if (performance.now() - f.lastMsg > 12000 && !PVP.over) pvpGone(escH(f.name) + ' stopped answering. Maybe their internet dropped.');
+}
+
 // ---------- per-frame ----------
 function updateExtras(dt) { if (!playing || !S) return; updateNewStuff(dt); updateGuide(); updateTimer(dt); checkAch(dt); checkVisits(dt); }
 
