@@ -822,6 +822,7 @@ function frostLand(x, z) {   // Frostpeak Isle's wobbly coastline
   const edge = FROST.r + Math.sin(a * 5 + 0.7) * 6 + Math.sin(a * 3 + 2.1) * 5 + Math.sin(a * 9) * 2;
   return { d, edge };
 }
+var TEMPLE_BACK = 4.0, TEMPLES = [];   // astral temples (set up here because the world is built before the end of the script)
 (function placeShortQuests() {
   const rng = mulberry32(31337), placed = QUESTS.filter(q => q.x != null);
   QUESTS.filter(q => q.x == null).forEach(q => {
@@ -2471,6 +2472,7 @@ let shakeT = 0; function shake(s) { if (typeof USERSET !== 'undefined' && !USERS
 function hurtPlayer(dmg, src) {
   if (!(P.dead || P.dodgeT > 0 || !playing || P.flying) && dmg > 0) sfx('hurt');
   if (P.dead || P.dodgeT > 0 || !playing || P.flying) return;
+  if (src && !src.exactDmg && !src.boss && typeof nightStrong === 'function' && nightStrong()) dmg *= NIGHT_MON.dmg;   // night monsters hit 2x as hard
   let n = src && src.exactDmg ? src.exactDmg : Math.max(1, Math.round(dmg * (0.9 + Math.random() * 0.2) * (1 - (P.guard || 0)) * (P.berserkT > 0 ? 0.5 : 1))); P.lastHurt = TIME; P.hitFight = true;
   if (P.armor > 0) { const soak = Math.min(P.armor, n); P.armor -= soak; n -= soak; floatNum(P.pos, '-' + soak, '#c9d6e6'); if (P.armor <= 0) { toastOnce('armorbreak', 'Your armor broke! It refills when you stop getting hit.'); sparkle(P.pos.x, P.pos.y + 1.2, P.pos.z, 0xc9d6e6, 14, 4, 0.5); } }
   if (n > 0) { P.hp -= n; floatNum(P.pos, '-' + n, '#ff5a4a'); } shake(0.15);
@@ -2490,8 +2492,8 @@ function hitEnemy(e, dmg, color) {
 function killEnemy(e) {
   cancelCast(e); e.alive = false; e.mesh.visible = false; if (e.bar) e.bar.visible = false;
   spawnBoom(e.pos.x, e.pos.z, 0xffffff, 1.2 * (e.scale || 1));
-  const gold = e.boss ? 300 + e.level * 25 : SETTINGS.enemy.gold(e.level) * (e.quest ? 4 : 1);
-  if (!e.tut || e.charge) { gainXp(e.xp); giveGold(gold); }
+  const gold = e.mimic ? (e.golden ? SECRET.goldGold : SECRET.mimicGold) : e.boss ? 300 + e.level * 25 : SETTINGS.enemy.gold(e.level) * (e.quest ? 4 : 1);
+  if (!e.tut || e.charge) { if (e.xp > 0) gainXp(e.xp); giveGold(gold); }
   if (!e.tut && !e.boss) noteKill(e);
   if (e.respawn) e.deadT = SETTINGS.enemy.respawnTime;
   if (e.quest) questKill(e); if (e.tut) tutKill(e); if (e.boss) bossDefeated(e);
@@ -2688,9 +2690,10 @@ function generateCave(cv) {
         for (let st = 0; st <= total && ok; st++) for (let w = -4; w <= 5; w++) { const a = sx + d[0] * st + px * w, b = sz + d[1] * st + pz * w; if (!inb(a, b)) { ok = false; break; } if (st >= 1 && grid[b * W + a]) { ok = false; break; } }
         if (!ok) continue;
         for (let st = 0; st < 2; st++) for (let w = 0; w < 2; w++) grid[(sz + d[1] * st + pz * w) * W + sx + d[0] * st + px * w] = 1;             // land sticking out: "you can go this way"
-        for (let st = 2; st < 2 + L; st++) for (let w = 0; w < 2; w++) grid[(sz + d[1] * st + pz * w) * W + sx + d[0] * st + px * w] = 2;     // shallow water you can walk on
+        for (let st = 2; st < 2 + L; st++) grid[(sz + d[1] * st) * W + sx + d[0] * st] = 2;     // a small (1-wide) shallow-water path you can walk on
         const cx = sx + d[0] * (2 + L + 2) + Math.round(px * 0.5), cz = sz + d[1] * (2 + L + 2) + Math.round(pz * 0.5);
         for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (i * i + j * j <= 6 && inb(cx + i, cz + j) && !grid[(cz + j) * W + cx + i]) grid[(cz + j) * W + cx + i] = 1;   // the little island
+        golds.jut = golds.jut || []; golds.jut.push([sx + d[0] + pz * 0.5, sz + d[1] + px * 0.5]);   // where to put the golden chest sign
         return [cx, cz];
       }
       return null;
@@ -2808,12 +2811,13 @@ function buildVillage(v) {
     const halo = glowSprite(v.ruined ? 0xff6a2a : 0xffc46b, 1.8, 0.5); halo.position.copy(lamp.position); worldGroup.add(halo); addObstacle(x, z, 0.3); taken.push([x, z, 1.5]); }
   const sign = makeSign(v.name); sign.position.set(b.x, 4.6, b.z); worldGroup.add(sign);
   // the village mage, standing on a glowing rune circle
-  for (let k = 0; k < 24; k++) {
-    const a = k / 24 * Math.PI * 2 + 2.2, x = v.x + Math.cos(a) * 7.5, z = v.z + Math.sin(a) * 7.5;
-    if (!villageFree(v, x, z, taken)) continue;
+  const tspot = findTempleSpot(v, taken);   // the astral temple sits just outside the houses; the mage stands in front of it
+  for (let k = 0; k < 25; k++) {
+    let x, z; const strict = !!tspot && k === 0;
+    if (strict) { x = tspot.mx; z = tspot.mz; } else { if (k === 0) continue; const a = k / 24 * Math.PI * 2 + 2.2; x = v.x + Math.cos(a) * 7.5; z = v.z + Math.sin(a) * 7.5; if (!villageFree(v, x, z, taken)) continue; }
     const M = MAGES[v.id], mg = makeMage(M); mg.position.set(x, 0, z); mg.rotation.y = Math.atan2(v.x - x, v.z - z); worldGroup.add(mg);
     const rune = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.35, 32), new THREE.MeshBasicMaterial({ color: M.gem, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide })); rune.rotation.x = -Math.PI / 2; rune.position.set(x, 0.07, z); worldGroup.add(rune);
-    addObstacle(x, z, 0.8); taken.push([x, z, 3]); placeTemple(M.gem, x, z, v.x, v.z);   // an astral temple behind the mage
+    addObstacle(x, z, 0.8); taken.push([x, z, 3]); if (strict) { const t = placeTemple(M.gem, x, z, v.x, v.z); if (t) taken.push([t.position.x, t.position.z, 6]); }   // an astral temple behind the mage
     interact.push({ x, z, r: 3, where: 'world', label: () => 'Talk to ' + M.name, act: () => enterAstral(v.id) });
     break;
   }
@@ -4146,7 +4150,7 @@ function updateHud(dt) {
   if (hasPower('fly') && WHERE === 'world') { const w = canFlyIn(); t += `<div class="q">${P.flying ? '🪽 Flying! Press <b>F</b> to land' : w > 0 ? '🪽 Fly (F) in ' + Math.ceil(w) + 's' : '🪽 Press <b>F</b> to fly'}</div>`; }
   const next = CAVES.find(c => c.boss && !S.bosses.includes(c.id)); if (next && S.tut >= 5) t += `<div class="q">Next dragon: <b>${next.boss.name}</b> (Lv ${next.boss.level})</div>`;
   $('tracker').innerHTML = t;
-  if (WHERE === 'world') { const zn = zoneAt(P.pos.x, P.pos.z); const vil = VILLAGES.find(v => Math.hypot(P.pos.x - v.x, P.pos.z - v.z) < (v.id === 'willow' ? 24 : 18)), isl = ISLETS.find(il => Math.hypot(P.pos.x - il.x, P.pos.z - il.z) < il.r + 6), sea = !isl && heightAt(P.pos.x, P.pos.z) < -1.5 && Math.hypot(P.pos.x, P.pos.z) > coastR(P.pos.x, P.pos.z); const name = isl ? isl.name : sea ? 'The Open Sea' : vil && S.tut >= 5 ? vil.name : S.tut < 5 ? 'Shore Camp' : zn.name; if (name !== lastZone) { lastZone = name; setZoneLabel(name + (name === zn.name ? '  ·  Lv ' + zn.min + '–' + zn.max : '')); if (playing && TIME > 1) showPlaceTitle(name, name === zn.name ? 'Lv ' + zn.min + '–' + zn.max : vil ? 'Village' : isl ? 'Island' : ''); } }
+  if (WHERE === 'world') { const zn = zoneAt(P.pos.x, P.pos.z); const vil = VILLAGES.find(v => Math.hypot(P.pos.x - v.x, P.pos.z - v.z) < (v.id === 'willow' ? 24 : 18)), isl = ISLETS.find(il => Math.hypot(P.pos.x - il.x, P.pos.z - il.z) < il.r + 6), sea = !isl && heightAt(P.pos.x, P.pos.z) < -1.5 && Math.hypot(P.pos.x, P.pos.z) > coastR(P.pos.x, P.pos.z); const name = isl ? isl.name : sea ? 'The Open Sea' : vil && S.tut >= 5 ? vil.name : S.tut < 5 ? 'Shore Camp' : zn.name; if (name !== lastZone) { lastZone = name; setZoneLabel(name + (name === zn.name ? '  ·  Lv ' + zn.min + '–' + zn.max : '')); } }   // (area names are now written on the ground)
   drawMini();
 }
 
@@ -4454,7 +4458,7 @@ function updateMapLabels() {
     CAVES.filter(c => !c.boss && !c.high && !c.island).forEach(c => add('cave', () => caveDone(c) ? '✔' : '🕳 Lv ' + c.min, () => ({ x: c.x, z: c.z })));   // every cave: green ✔ when done
     CAVES.filter(c => !c.boss && caveGolds(c).length).forEach(c => add('cgold', () => caveShowsGoldIcon(c) ? ' ' : '', () => ({ x: c.x - 3, z: c.z - 3 })));   // golden chest picture
     BOARDS.forEach(b => add('qbd', () => { const n = boardOpen(b); return n ? '❗ ' + n + (IS_TOUCH ? '' : ' new quest' + (n > 1 ? 's' : '')) : ''; }, () => ({ x: b.x, z: b.z })));
-    GOLD_CHESTS.forEach(g => add('gch', () => hasGoldKey() && !S.opened.includes(g.id) && (hasPower('dark') || Math.hypot(g.x - SECRET_ISLE.x, g.z - SECRET_ISLE.z) > 40) ? '🔑' : '', () => ({ x: g.x, z: g.z })));
+    if (false) GOLD_CHESTS.forEach(g => add('gch', () => hasGoldKey() && !S.opened.includes(g.id) && (hasPower('dark') || Math.hypot(g.x - SECRET_ISLE.x, g.z - SECRET_ISLE.z) > 40) ? '🔑' : '', () => ({ x: g.x, z: g.z })));
     const mc = document.createElement('div'); mc.className = 'mapcount'; box.appendChild(mc); mapLabels.count = mc;
     add('you', () => '▼ YOU', () => ({ x: P.pos.x, z: P.pos.z }));
     add('qst', () => S.quest ? '★ ' + QUESTS.find(q => q.id === S.quest.id).name : '', () => S.quest ? QUESTS.find(q => q.id === S.quest.id) : null);
@@ -4930,7 +4934,7 @@ function updateDayNight(dt) {
     S.clock += dt * 24 / (DAY.minutes * 60);
     if (S.clock >= 24) { S.clock -= 24; S.day++; }
     const was = updateDayNight.night, now = isNight();
-    if (was != null && was !== now && WHERE === 'world') toast(now ? '🌙 Night falls. Some fish only bite at night!' : '☀️ The sun is rising. Good morning!');
+    if (was != null && was !== now && WHERE === 'world') toast(now ? '🌙 Night falls! Monsters hit 2× as hard and have 1.5× health. Some fish only bite at night.' : '☀️ The sun is rising. Monsters are back to normal.', now);
     updateDayNight.night = now;
   }
   applyDayNight();
@@ -5181,7 +5185,7 @@ ACH.push(
 );
 function keepGuideLabelOnScreen() { const gl = $('g-label'); if (!gl || !gl.offsetWidth) return; const m0 = parseFloat(gl.style.marginLeft) || 0, r = gl.getBoundingClientRect(), L = r.left - m0, R = r.right - m0;
   const m = L < 6 ? 6 - L : R > innerWidth - 6 ? innerWidth - 6 - R : 0; if (Math.abs(m - m0) > 0.5) gl.style.marginLeft = m + 'px'; }
-function updateNewStuff(dt) { try { updateTemples(dt); updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt);  } catch (err) { if (!updateNewStuff.warned) { updateNewStuff.warned = true; console.error('Dragon Isle extras:', err); } } }
+function updateNewStuff(dt) { try { updateNightMonsters(dt); updateTemples(dt); updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt);  } catch (err) { if (!updateNewStuff.warned) { updateNewStuff.warned = true; console.error('Dragon Isle extras:', err); } } }
 
 // =====================================================================
 //  COOLER CAVES + SUNKEN TREASURE GROTTOS (Dec 12)
@@ -5335,7 +5339,7 @@ function addSunkenTreasure(c, cv, rp) {
 //  bite. The reward is the GOLDEN KEY, which opens the giant Golden Chests
 //  hidden on the islands around Dragon Isle.
 // =====================================================================
-const SECRET = { mimics: 6, mimicHp: 5, mimicWindup: 0.75, mimicCd: 1.0, goldWindup: 0.5, goldCd: 0.55, goldHp: 2, oneShot: 99999 };
+const SECRET = { mimics: 6, mimicHp: 5, mimicWindup: 0.75, mimicCd: 1.0, goldWindup: 0.5, goldCd: 0.55, goldHp: 2, oneShot: 99999, mimicGold: 2000, goldGold: 5000 };   // mimics give no XP, just lots of gold
 const SECRET_ISLE = ISLETS.find(il => il.secret);
 const SECRET_CAVE = CAVES.find(c => c.mimic);
 const PIP_LOOK = [0xc8a040, 0xeeeeee, 'straw'];
@@ -5348,18 +5352,24 @@ function buildSecretIsland() {
   const px = il.x + 3.5, pz = il.z + 3; const pip = makeVillager(PIP_LOOK); pip.position.set(px, LAND, pz); pip.rotation.y = -0.6; worldGroup.add(pip); addObstacle(px, pz, 0.7);
   const mark = glowSprite(0xffd54a, 1.6, 0.9); mark.position.set(px, LAND + 3, pz); worldGroup.add(mark); SECRET_ISLE.mark = mark;
   interact.push({ x: px, z: pz, r: 3, where: 'world', label: () => 'Talk to Old Pip', act: () => talkPip() });
+  // a Healing Crystal on the secret island too (PJ): heals and saves; no fast travel, so it stays secret
+  for (const [dx, dz] of [[7, -4], [-7, -3], [6, 9], [-4, -9]]) { const sx = il.x + dx, sz = il.z + dz; if (obstacleNear(sx, sz, 2.6) || heightAt(sx, sz) < 0.5) continue;
+    const st = new THREE.Group(); st.position.set(sx, 0, sz); const cr = makeShrine(st, 0x7ff3d0, 3.3); CRYSTALS.push(cr); worldGroup.add(st); addObstacle(sx, sz, 2.2);
+    interact.push({ x: sx, z: sz, r: 3.2, where: 'world', label: () => 'Rest at the Healing Crystal', act: () => { P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; saveGame(); flashScreen(); sfx('power');
+      openModal('Healing Crystal', `<p>💎 Health and mana restored. Game saved!</p>${USERSET.daynight ? `<div class="card restcard"><div class="tvicon">🛏</div><div class="grow"><h3>${clockText()}</h3><p>Rest here to skip ahead.</p></div><button onclick="restUntil(7)">☀️ Until morning</button><button class="purple" onclick="restUntil(21)">🌙 Until night</button></div>` : ''}<p class="note">This crystal is too far away for fast travel.</p><button class="big" onclick="closeModal()">OK</button>`); } });
+    break; }
 }
 function talkPip() {
   const gk = S.gk;
-  if (hasGoldKey()) { openModal('Old Pip', `<p>"Ho ho! You still have my <b>Golden Key</b>! The giant golden chests are hidden on the little islands all around Dragon Isle. Look for the gold sparkles!"</p><p>Golden chests opened: <b>${GOLD_CHESTS.filter(g => S.opened.includes(g.id)).length}/${GOLD_CHESTS.length}</b></p><button class="big" onclick="closeModal()">Bye, Pip!</button>`); return; }
+  if (hasGoldKey()) { openModal('Old Pip', `<p>"Ho ho! You still have my <b>Golden Key</b>! The giant golden chests are hidden deep in the caves. Look for a bit of land sticking out with a golden chest sign, and a little glowing water path!"</p><p>Golden chests opened: <b>${S.opened.filter(id => /_gold\d$/.test(id)).length}</b></p><button class="big" onclick="closeModal()">Bye, Pip!</button>`); return; }
   if (S.mimicsCleared) {
     S.goldKey = true; closeModal(); sfx('victory'); celebrate(0xffd54a, true); shake(0.3);
-    banner('THE GOLDEN KEY!', 'It opens every giant Golden Chest. They\'re on the little islands all around Dragon Isle!'); const ba = $('ban-art'); if (ba) { ba.innerHTML = keyArt(); ba.style.display = ''; }
-    setTimeout(() => toast('🔑 Golden chests now show up on your world map!', true), 2800); saveGame(); return;
+    banner('THE GOLDEN KEY!', 'It opens every giant Golden Chest. They\'re hidden in the caves!'); const ba = $('ban-art'); if (ba) { ba.innerHTML = keyArt(); ba.style.display = ''; }
+    setTimeout(() => toast('🔑 Look in caves for a golden chest sign and a little glowing water path!', true), 2800); saveGame(); return;
   }
   if (gk === 'active') { openModal('Old Pip', `<p>"Still some chests in the cave? Hee hee... I mean, oh no! They're only level 1, you'll be fine."</p><p class="note">The cave is just behind the village. Clear out <b>every</b> chest in it.</p><button class="big" onclick="closeModal()">OK</button>`); return; }
   openModal('Old Pip', `<p>"A visitor! Nobody ever finds our little island. Say, could you help an old man? Some naughty treasure chests moved into the cave behind my house. They're only <b>level 1</b>. Super easy!" <i>(The village kids are giggling for some reason.)</i></p>
-    <div class="card"><div class="art-ic sm">${enemyArt('mimic')}</div><div class="grow"><h3>The Tiny Treasure Cave <span class="tiny">Lv 1</span> <span class="tiny" style="color:#3d9a5b">★ super easy!</span></h3><p>Defeat <b>everything</b> in the little cave behind the village.</p><p><b>Reward:</b> 🔑 <b class="goldtxt">The Golden Key</b></p></div><div><button onclick="acceptPip()">Accept</button></div></div>`);
+    <div class="card"><div class="art-ic sm">${enemyArt('mimic')}</div><div class="grow"><h3>The Tiny Treasure Cave <span class="tiny">Lv 1</span> <span class="tiny" style="color:#3d9a5b">★ super easy!</span></h3><p>Defeat <b>everything</b> in the little cave behind the village.</p><p><b>Reward:</b> 🔑 <b class="goldtxt">The Golden Key</b> · each chest monster drops 💰 2,000 (the Golden Mimic 💰 5,000)</p></div><div><button onclick="acceptPip()">Accept</button></div></div>`);
 }
 function acceptPip() { S.gk = 'active'; closeModal(); sfx('questStart'); toast('Quest started: The Tiny Treasure Cave (Lv 1). Easy... right?', true); saveGame(); }
 function keyArt() { return `<svg viewBox="0 0 64 64" width="90" height="90"><circle cx="20" cy="32" r="13" fill="#ffd54a" stroke="#1a1420" stroke-width="2.6"/><circle cx="20" cy="32" r="5.5" fill="#7a4a10" stroke="#1a1420" stroke-width="2"/><path d="M32 29 L58 29 L58 35 L54 35 L54 41 L49 41 L49 35 L44 35 L44 40 L39 40 L39 35 L32 35 Z" fill="#ffd54a" stroke="#1a1420" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 26 Q15 22 20 22" stroke="#fff" stroke-width="2.5" fill="none" opacity=".8"/></svg>`; }
@@ -5370,7 +5380,7 @@ function makeMimic(e, golden) {
   e.maxHp = e.hp = Math.round(SETTINGS.enemy.health(base) * SECRET.mimicHp * (golden ? SECRET.goldHp : 1) * hm.enemyHealth);   // a TON of health
   e.exactDmg = SECRET.oneShot; e.dmg = SECRET.oneShot;                                                   // one bite = game over
   e.fast = golden ? { cd: SECRET.goldCd, windup: SECRET.goldWindup } : { cd: SECRET.mimicCd, windup: SECRET.mimicWindup };
-  e.xp = Math.round(SETTINGS.enemy.xp(base) * (golden ? 12 : 3)); e.mimic = true; e.golden = golden;
+  e.xp = 0; e.mimic = true; e.golden = golden;
   return e;
 }
 function spawnMimics(c, cv) {
@@ -5437,11 +5447,11 @@ function openGoldChest(g) {
   const gold = 4000 + S.level * 60; banner('GOLDEN CHEST!', '+' + gold.toLocaleString() + ' gold and 2 Legendary treasures!');
   setTimeout(() => { giveGold(gold); chestReward(6, 'weapon', 3); chestReward(6, 'armor', 3); saveGame(); toast('🔑 Golden chests opened: ' + GOLD_CHESTS.filter(c => S.opened.includes(c.id)).length + '/' + GOLD_CHESTS.length, true); }, 900);
 }
-buildSecretIsland(); placeGoldChests();
+buildSecretIsland();   // (golden chests are only in caves now; PJ Dec 12)
 ACH.push(
   ['secret', '🏝️', 'Off the Map', 'Find the secret island.', () => !!S.secretFound],
   ['goldkey', '🔑', 'The Golden Key', 'Beat the "Level 1" cave and get the Golden Key.', () => !!S.goldKey],
-  ['goldall', '👑', 'Golden Hoard', 'Open every giant Golden Chest.', () => GOLD_CHESTS.length > 0 && GOLD_CHESTS.every(g => S.opened.includes(g.id))],
+  ['goldall', '👑', 'Golden Hoard', 'Open 10 Golden Chests in caves.', () => S.opened.filter(id => /_gold\d$/.test(id)).length >= 10],
 );
 
 // =====================================================================
@@ -5612,6 +5622,11 @@ const CAVE_GOLD_CACHE = {};
 function caveGolds(cv) { if (!(cv.id in CAVE_GOLD_CACHE)) CAVE_GOLD_CACHE[cv.id] = generateCave(cv).golds || []; return CAVE_GOLD_CACHE[cv.id]; }
 function caveGoldIds(cv) { return caveGolds(cv).map((g, n) => cv.id + '_gold' + n); }
 function addCaveGoldChests(c, cv) {
+  (c.golds && c.golds.jut || []).forEach(([ji, jj]) => {   // a golden chest sign on the bit of land sticking out: "there's a golden chest this way!"
+    const p = cellPos(c, ji, jj), sg = new THREE.Group(); sg.position.set(p.x, 0, p.z);
+    sg.add(at(cyl(0.12, 0.14, 1.6, 0x6b4428, 6), 0, 0.8, 0)); const mini = makeChestMesh(2); mini.scale.setScalar(0.55); mini.position.y = 1.55; sg.add(mini);
+    const gl = glowSprite(0xffd54a, 2.6, 0.7); gl.position.y = 1.9; sg.add(gl); caveGroup.add(sg); CAVE_OBST.push({ x: p.x, z: p.z, r: 0.35 });
+  });
   (c.golds || []).forEach((gd, n) => {
     const id = cv.id + '_gold' + n, p = cellPos(c, gd.cell[0], gd.cell[1]);
     if (!canStand(p.x, p.z, 0.8)) return;
@@ -5658,7 +5673,7 @@ const SNOWFALL = [];
   const spots = [];
   for (let i = 0; i < 2500 && spots.length < 130; i++) {
     const x = FROST.x + (rng() - 0.5) * 160, z = FROST.z + (rng() - 0.5) * 130;
-    if (heightAt(x, z) < 0.5 || heightAt(x + 3, z) < 0.5 || heightAt(x, z + 3) < 0.5 || VILLAGES.some(v => Math.hypot(x - v.x, z - v.z) < 22) || CAVES.some(c => Math.hypot(c.x - x, c.z - z) < 9)
+    if (heightAt(x, z) < 0.5 || heightAt(x + 3, z) < 0.5 || heightAt(x, z + 3) < 0.5 || VILLAGES.some(v => Math.hypot(x - v.x, z - v.z) < 22) || TEMPLES.some(t => Math.hypot(t.x - x, t.z - z) < 9) || CAVES.some(c => Math.hypot(c.x - x, c.z - z) < 9)
       || QUESTS.some(q => q.zone === 'snow' && Math.hypot(q.x - x, q.z - z) < 9) || obstacleNear(x, z, 2.5) || spots.some(s => Math.hypot(s[0] - x, s[1] - z) < 4.5)) continue;
     spots.push([x, z, 0.8 + rng() * 0.7, rng()]);
   }
@@ -5750,15 +5765,70 @@ function updateTemples(dt) {
     else if (f.kind === 'pulse') f.o.material.opacity = 0.42 + Math.sin(TIME * 1.8) * 0.12;
   }
 }
+function findTempleSpot(v, taken) { return templeSearch(v, taken, false) || templeSearch(v, taken, true); }
+function templeSearch(v, taken, loose) {
+  for (const ring of (loose ? [15, 27, 29, 31, 13] : [19, 21, 23, 17, 25])) for (let k = 0; k < 48; k++) {
+    const a = k / 48 * Math.PI * 2 + 2.2, tx = v.x + Math.cos(a) * ring, tz = v.z + Math.sin(a) * ring, ux = Math.cos(a), uz = Math.sin(a), mx = tx - ux * TEMPLE_BACK, mz = tz - uz * TEMPLE_BACK;
+    if (obstacleNear(tx, tz, loose ? 3.2 : 4) || obstacleNear(mx, mz, 1.2) || pathDist(tx, tz) < (loose ? 3.6 : 4.5) || pathDist(mx, mz) < (loose ? 1.5 : 2.5)) continue;
+    if (CAVES.some(c => Math.hypot(c.x - tx, c.z - tz) < (loose ? 9 : 14)) || QUESTS.some(q => q.x != null && Math.hypot(q.x - tx, q.z - tz) < (loose ? 7 : 10))) continue;
+    if (taken.some(t => Math.hypot(t[0] - tx, t[1] - tz) < t[2] + (loose ? 1.5 : 3.5) || Math.hypot(t[0] - mx, t[1] - mz) < t[2] * (loose ? 0.6 : 1))) continue;
+    let ok = walkable(mx, mz); for (let i = 0; i < 12 && ok; i++) { const b = i / 12 * Math.PI * 2; if (heightAt(tx + Math.cos(b) * 4.2, tz + Math.sin(b) * 4.2) < 0.5) ok = false; }
+    if (ok) return { tx, tz, mx, mz };
+  }
+  return null;
+}
+function templeFits(mx, mz, cx, cz, taken) {
+  const d = Math.hypot(mx - cx, mz - cz) || 1, tx = mx + (mx - cx) / d * TEMPLE_BACK, tz = mz + (mz - cz) / d * TEMPLE_BACK;
+  if (taken.some(t => Math.hypot(t[0] - tx, t[1] - tz) < Math.max(t[2], 6.4))) return false;
+  if (pathDist(tx, tz) < 4 || obstacleNear(tx, tz, 3.8)) return false;
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; if (!walkable(tx + Math.cos(a) * 3.8, tz + Math.sin(a) * 3.8)) return false; }
+  return true;
+}
 function placeTemple(gem, mx, mz, cx, cz) {   // behind the mage (on the side away from the village center)
   const d = Math.hypot(mx - cx, mz - cz) || 1, ux = (mx - cx) / d, uz = (mz - cz) / d;
-  for (const back of [1.6, 1.2, 2.2]) { const tx = mx + ux * back, tz = mz + uz * back;
-    if (obstacleNear(tx + ux * 1.5, tz + uz * 1.5, 1.6)) continue;
-    const t = makeAstralTemple(gem); t.position.set(tx, 0, tz); t.rotation.y = Math.atan2(-ux, -uz); worldGroup.add(t); (window.TEMPLES || (window.TEMPLES = [])).push({ x: tx, z: tz, ux, uz });
+  for (const back of [TEMPLE_BACK]) { const tx = mx + ux * back, tz = mz + uz * back;
+    const t = makeAstralTemple(gem); t.position.set(tx, 0.2, tz); addObstacle(tx, tz, 2.4); t.rotation.y = Math.atan2(-ux, -uz); worldGroup.add(t); TEMPLES.push({ x: tx, z: tz, ux, uz });
     for (let i = 0; i < 7; i++) { const a = Math.PI * (0.05 + i / 6 * 0.9) + Math.PI, lx = Math.cos(a) * 2.6, lz = Math.sin(a) * 2.6, c = Math.cos(t.rotation.y), s = Math.sin(t.rotation.y); addObstacle(tx + lx * c + lz * s, tz - lx * s + lz * c, 0.4); }
     return t; }
   return null;
 }
+
+// ---------- NIGHT MONSTERS (Dec 12, PJ): at night, monsters out in the world hit 2× as hard and have 1.5× health ----------
+const NIGHT_MON = { dmg: 2, hp: 1.5 };
+function nightStrong() { return WHERE === 'world' && USERSET.daynight && isNight(); }
+let nightMonT = 0;
+function updateNightMonsters(dt) {
+  if ((nightMonT -= dt) > 0) return; nightMonT = 0.5;
+  const want = nightStrong();
+  for (const e of worldEnemies) { if (!e.alive || e.boss) continue;
+    if (want && !e.nightBuff) { e.nightBuff = true; e.maxHp = Math.round(e.maxHp * NIGHT_MON.hp); e.hp = Math.round(e.hp * NIGHT_MON.hp); }
+    else if (!want && e.nightBuff) { e.nightBuff = false; e.maxHp = Math.round(e.maxHp / NIGHT_MON.hp); e.hp = Math.min(e.maxHp, Math.round(e.hp / NIGHT_MON.hp)); } }
+}
+
+// ---------- NAMES WRITTEN ON THE GROUND (Dec 12, PJ): big letters lying on the land and on the sea ----------
+// They stay put in the world, so you see them when you walk over them and on the world map.
+function groundText(text, x, z, width, y, opts) {
+  opts = opts || {}; const c = document.createElement('canvas'), fs = 120, ctx0 = c.getContext('2d');
+  ctx0.font = `bold ${fs}px Georgia, 'Times New Roman', serif`; if (opts.spacing) ctx0.letterSpacing = opts.spacing + 'px'; const tw = ctx0.measureText(text).width + 60 + (opts.spacing || 0) * text.length;
+  c.width = Math.ceil(tw); c.height = 170; const x2 = c.getContext('2d');
+  x2.font = `bold ${fs}px Georgia, 'Times New Roman', serif`; x2.textAlign = 'center'; x2.textBaseline = 'middle';
+  if (opts.spacing) x2.letterSpacing = opts.spacing + 'px';
+  x2.lineJoin = 'round'; x2.lineWidth = 14; x2.strokeStyle = opts.stroke || 'rgba(40,28,14,.55)'; x2.strokeText(text, c.width / 2, 88);
+  x2.fillStyle = opts.fill || 'rgba(255,250,230,.9)'; x2.fillText(text, c.width / 2, 88);
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+  const h = width * c.height / c.width, m = new THREE.Mesh(new THREE.PlaneGeometry(width, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: opts.opacity || 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = opts.rot || 0; m.position.set(x, y, z); m.renderOrder = 2; worldGroup.add(m); return m;
+}
+(function writeNamesOnTheGround() {
+  // big chunks of land: the zones
+  ZONES.forEach(zn => { const big = zn.id === 'snow'; groundText(zn.name.toUpperCase(), zn.x, zn.z + (zn.id === 'meadow' ? 14 : 0), big ? 80 : 54, LAND + 0.12, { spacing: 10 }); });
+  // the seas: even bigger, light blue letters on the water
+  const sea = { fill: 'rgba(230,250,255,.75)', stroke: 'rgba(20,70,120,.35)', spacing: 24 };
+  groundText('SAPPHIRE SEA', 0, 175, 110, 0.02, sea);
+  groundText('WHALE\'S WAY', 195, -10, 95, 0.02, Object.assign({ rot: Math.PI / 2 }, sea));
+  groundText('MISTY DEEP', -195, -10, 95, 0.02, Object.assign({ rot: -Math.PI / 2 }, sea));
+  groundText('FROZEN STRAIT', 0, -215, 110, 0.02, sea);
+})();
 
 // ---------- per-frame ----------
 function updateExtras(dt) { if (!playing || !S) return; updateNewStuff(dt); updateGuide(); updateTimer(dt); checkAch(dt); checkVisits(dt); }
