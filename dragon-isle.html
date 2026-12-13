@@ -4116,6 +4116,15 @@ function buildHotbar() {
   [...$('hotbar').children].forEach((el, i) => el.onclick = () => { if (!playing || modalOpen) return; if (i < 4) castSlot(i); else if (i === 4) usePotion('hp'); else if (i === 5) usePotion('mp'); else dodge(); });
 }
 let hudT = 0, lastZone = null;
+// PJ: no words on the world map; place names show up in the world instead, as a big title when you walk into a new area
+function mapIcon(txt) { if (!txt.trim()) return txt; const m = txt.match(/^[^A-Za-z0-9]*/); return (m ? m[0] : '').trim(); }
+function showPlaceTitle(name, sub) {
+  let el = document.getElementById('place-title');
+  if (!el) { el = document.createElement('div'); el.id = 'place-title'; $('hud').appendChild(el); const st = document.createElement('style');
+    st.textContent = '#place-title { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); text-align: center; pointer-events: none; opacity: 0; transition: opacity .6s; z-index: 4; } #place-title.on { opacity: 1; } #place-title b { display: block; font-size: 38px; letter-spacing: 2px; color: #fff8e0; text-shadow: 0 3px 0 #3a2614, 0 0 18px rgba(0,0,0,.6); font-family: Georgia, serif; } #place-title span { display: block; font-size: 16px; color: #ffe9a8; text-shadow: 0 2px 3px #000; margin-top: 2px; } body.touchmode #place-title b { font-size: 26px; } body.touchmode #place-title { top: 30%; }';
+    document.head.appendChild(st); }
+  el.innerHTML = '<b>' + escH(name) + '</b>' + (sub ? '<span>' + escH(sub) + '</span>' : ''); el.classList.add('on'); clearTimeout(showPlaceTitle.t); showPlaceTitle.t = setTimeout(() => el.classList.remove('on'), 2600);
+}
 function setZoneLabel(t) { $('zone-name').textContent = t; }
 function updateHud(dt) {
   hudT -= dt; if (hudT > 0) return; hudT = 0.1;
@@ -4137,7 +4146,7 @@ function updateHud(dt) {
   if (hasPower('fly') && WHERE === 'world') { const w = canFlyIn(); t += `<div class="q">${P.flying ? '🪽 Flying! Press <b>F</b> to land' : w > 0 ? '🪽 Fly (F) in ' + Math.ceil(w) + 's' : '🪽 Press <b>F</b> to fly'}</div>`; }
   const next = CAVES.find(c => c.boss && !S.bosses.includes(c.id)); if (next && S.tut >= 5) t += `<div class="q">Next dragon: <b>${next.boss.name}</b> (Lv ${next.boss.level})</div>`;
   $('tracker').innerHTML = t;
-  if (WHERE === 'world') { const zn = zoneAt(P.pos.x, P.pos.z); const vil = VILLAGES.find(v => Math.hypot(P.pos.x - v.x, P.pos.z - v.z) < (v.id === 'willow' ? 24 : 18)), isl = ISLETS.find(il => Math.hypot(P.pos.x - il.x, P.pos.z - il.z) < il.r + 6), sea = !isl && heightAt(P.pos.x, P.pos.z) < -1.5 && Math.hypot(P.pos.x, P.pos.z) > coastR(P.pos.x, P.pos.z); const name = isl ? isl.name : sea ? 'The Open Sea' : vil && S.tut >= 5 ? vil.name : S.tut < 5 ? 'Shore Camp' : zn.name; if (name !== lastZone) { lastZone = name; setZoneLabel(name + (name === zn.name ? '  ·  Lv ' + zn.min + '–' + zn.max : '')); if (playing && TIME > 1) toastOnce('zone' + name, name); } }
+  if (WHERE === 'world') { const zn = zoneAt(P.pos.x, P.pos.z); const vil = VILLAGES.find(v => Math.hypot(P.pos.x - v.x, P.pos.z - v.z) < (v.id === 'willow' ? 24 : 18)), isl = ISLETS.find(il => Math.hypot(P.pos.x - il.x, P.pos.z - il.z) < il.r + 6), sea = !isl && heightAt(P.pos.x, P.pos.z) < -1.5 && Math.hypot(P.pos.x, P.pos.z) > coastR(P.pos.x, P.pos.z); const name = isl ? isl.name : sea ? 'The Open Sea' : vil && S.tut >= 5 ? vil.name : S.tut < 5 ? 'Shore Camp' : zn.name; if (name !== lastZone) { lastZone = name; setZoneLabel(name + (name === zn.name ? '  ·  Lv ' + zn.min + '–' + zn.max : '')); if (playing && TIME > 1) showPlaceTitle(name, name === zn.name ? 'Lv ' + zn.min + '–' + zn.max : vil ? 'Village' : isl ? 'Island' : ''); } }
   drawMini();
 }
 
@@ -4452,8 +4461,9 @@ function updateMapLabels() {
   }
   const w = innerWidth, h = innerHeight;
   for (const L of mapLabels) { const p = L.get(); const txt = typeof L.text === 'function' ? L.text() : L.text; if (!p || !txt) { L.d.style.display = 'none'; continue; }
-    const v = new V3(p.x, 2, p.z).project(camera); L.d.style.display = ''; L.d.textContent = txt; L.d.style.left = ((v.x + 1) / 2 * w) + 'px'; L.d.style.top = ((1 - v.y) / 2 * h) + 'px'; L.d.classList.toggle('done', (L.d.classList.contains('drg') || L.d.classList.contains('cave')) && txt.startsWith('✔')); }
-  if (mapLabels.count) mapLabels.count.textContent = '✔ Caves done: ' + cavesDone() + '/' + CAVE_LIST().length + '   ·   🐉 Dragons: ' + S.bosses.filter(isDragonId).length + '/5' + (USERSET.daynight ? '   ·   ' + clockText() : '');
+    const v = new V3(p.x, 2, p.z).project(camera); L.d.style.display = ''; L.d.textContent = mapIcon(txt); L.d.title = txt.trim(); L.d.style.left = ((v.x + 1) / 2 * w) + 'px'; L.d.style.top = ((1 - v.y) / 2 * h) + 'px'; L.d.classList.toggle('done', (L.d.classList.contains('drg') || L.d.classList.contains('cave')) && txt.startsWith('✔')); }
+  if (mapLabels.count) mapLabels.count.style.display = 'none';   // PJ: no words on the world map
+  if (false) mapLabels.count.textContent = '✔ Caves done: ' + cavesDone() + '/' + CAVE_LIST().length + '   ·   🐉 Dragons: ' + S.bosses.filter(isDragonId).length + '/5' + (USERSET.daynight ? '   ·   ' + clockText() : '');
   box.style.opacity = Math.min(1, (mapK - 0.6) / 0.3);
 }
 
