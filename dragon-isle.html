@@ -43,7 +43,7 @@ table.ctl { width: 100%; border-collapse: collapse; font-size: 14px; } table.ctl
 .bar { position: relative; height: 16px; background: rgba(0,0,0,.5); border-radius: 8px; overflow: hidden; margin: 4px 0; border: 2px solid rgba(0,0,0,.4); }
 .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; border-radius: 6px; transition: width .15s; }
 .bar span { position: absolute; inset: 0; font-size: 11px; line-height: 12px; text-align: center; font-weight: bold; }
-.bar.hp i { background: linear-gradient(#ff7b6b, #d63a2a); } .bar.mp i { background: linear-gradient(#6fb6ff, #2f6fd6); } .bar.xp { height: 10px; } .bar.xp i { background: linear-gradient(#ffe36b, #e0a21b); } .bar.xp span { font-size: 8px; line-height: 6px; }
+.bar.hp i { background: linear-gradient(#ff7b6b, #d63a2a); } .bar.mp i { background: linear-gradient(#6fb6ff, #2f6fd6); } .bar.xp { height: 10px; } .bar.xp i { background: linear-gradient(#a8f4ff, #18a8d0); } .bar.xp span { font-size: 8px; line-height: 6px; }
 .row { display: flex; justify-content: space-between; font-size: 15px; margin-top: 4px; } .gold { color: #ffd54a; } .lives { color: #ff8a8a; font-weight: bold; }
 #mini { position: absolute; right: 14px; top: 14px; border-radius: 50%; border: 4px solid #7a5132; box-shadow: 0 4px 12px rgba(0,0,0,.4); background: #3fb4e6; }
 #zone-name { position: absolute; right: 14px; top: 196px; width: 170px; text-align: center; font-weight: bold; text-shadow: 1px 1px 0 #000; font-size: 14px; }
@@ -51,6 +51,17 @@ table.ctl { width: 100%; border-collapse: collapse; font-size: 14px; } table.ctl
 #tracker .q { background: rgba(30,22,14,.55); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; } #tracker b { color: #ffd54a; }
 #bossbar { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: min(520px, 50vw); text-align: center; text-shadow: 2px 2px 0 #000; }
 #boss-name { font-size: 22px; font-weight: bold; color: #ffb36b; } .bar.boss { height: 20px; } .bar.boss i { background: linear-gradient(#ff8a3d, #c0392b); }
+.slot.rodslot .rodic { line-height: 0; margin: -2px auto 0; } .slot.rodslot.on { box-shadow: 0 0 0 3px #7fd8ff, 0 0 18px #7fd8ff; }
+
+/* Dec 12 (PJ): no minimap in the corner; just the world-map buttons. They hide in caves. */
+#mini { display: none !important; }
+#zoom { right: 14px !important; top: 14px !important; flex-direction: row !important; align-items: center; gap: 6px !important; transform: none !important; }
+#zoom .zl { margin: 0 4px 0 0 !important; max-width: 52px; }
+body.incave #zoom { display: none !important; }
+body:not(.touchmode) #zone-name { top: 70px; } body:not(.touchmode) #clock { top: 92px; } body:not(.touchmode) #tracker { top: 116px; }
+#runtimer { right: 270px; }
+body.touchmode #zoom { right: calc(10px + env(safe-area-inset-right)) !important; top: 8px !important; transform: scale(.85) !important; transform-origin: top right !important; }
+body.touchmode #zoom .zl { display: none; }
 #hotbar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
 .slot { width: 62px; height: 62px; border-radius: 12px; background: rgba(30,22,14,.7); border: 3px solid #7a5132; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 10px; font-weight: bold; text-shadow: 1px 1px 0 #000; line-height: 1.05; }
 .slot .k { position: absolute; left: 4px; top: 2px; font-size: 13px; color: #ffd54a; } .slot .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.6); } .slot.wide { width: 74px; }
@@ -228,7 +239,7 @@ svg.coin { width: 1.25em; height: 1.25em; vertical-align: -0.28em; margin: 0 3px
 .brow .bar { flex: 1; }
 .bico { width: 22px; height: 22px; flex: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
 .bico svg, .sico svg { width: 100%; height: 100%; display: block; }
-.brow:has(.bar.xp) .bico { width: 16px; height: 16px; margin: 0 3px; }
+.brow:has(.bar.xp) .bico { width: 20px; height: 20px; margin: 0 1px; }
 .sico { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; margin-right: 1px; font-style: normal; }
 .stats { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 3px 9px; font-weight: 700; }
 .card .stats { justify-content: flex-start; }
@@ -722,7 +733,7 @@ const ISLETS = [
   { name: 'Wreck Isle', ang: 4.55, r: 15, crabLv: 52, cave: ['Sunken Shipwreck Grotto', 52, 60, 'water', ['crab', 'skeleton', 'jelly'], { sunken: true }] },
   { name: 'Moonshell Isle', ang: 5.78, r: 14, crabLv: 75, cave: ['Moonshell Grotto', 75, 85, 'water', ['crab', 'jelly', 'wraith'], { sunken: true }] },
 ].map(o => { let R = coastR(Math.cos(o.ang), Math.sin(o.ang)) + o.r + 36; let x = Math.cos(o.ang) * R, z = Math.sin(o.ang) * R; const lim = 226 - o.r; const k = Math.min(1, lim / Math.max(Math.abs(x), Math.abs(z))); x *= k; z *= k; return Object.assign(o, { x: Math.round(x), z: Math.round(z) }); });
-ISLETS.push({ name: 'Hidden Isle', secret: true, x: -206, z: -206, r: 20, cave: ['Tiny Treasure Cave', 1, 1, 'gold', ['mimic'], { mimic: true }] });   // PJ's secret island (far corner of the sea)
+ISLETS.push({ name: 'Hidden Isle', secret: true, x: -194, z: -194, r: 34, cave: ['Tiny Treasure Cave', 1, 1, 'gold', ['mimic'], { mimic: true }] });   // PJ's secret island (far corner of the sea)
 const WORLD_EDGE = 230;   // the world is bigger now: the islands sit far out at sea
 const LAND = 0.6;   // the whole island is flat, like Cat Quest; only objects stand up
 function heightAt(x, z) {
@@ -822,7 +833,9 @@ function frostLand(x, z) {   // Frostpeak Isle's wobbly coastline
   const edge = FROST.r + Math.sin(a * 5 + 0.7) * 6 + Math.sin(a * 3 + 2.1) * 5 + Math.sin(a * 9) * 2;
   return { d, edge };
 }
-var TEMPLE_BACK = 4.0, TEMPLES = [];   // astral temples (set up here because the world is built before the end of the script)
+var TEMPLE_BACK = 4.0, TEMPLES = [];
+var THICKET = { x: 82, z: 72, r: 22 };   // the Whispering Thicket (a second thick forest)
+var TERRAIN_CHUNKS = [], TERRAIN_LOW = null, MAP_SMALL = null, mapLodOn = false;   // less lag (see LESS LAG near the end)   // astral temples (set up here because the world is built before the end of the script)
 (function placeShortQuests() {
   const rng = mulberry32(31337), placed = QUESTS.filter(q => q.x != null);
   QUESTS.filter(q => q.x == null).forEach(q => {
@@ -927,8 +940,8 @@ function buildTerrain(group) {
   const nrm = geo.attributes.normal, cliff = new THREE.Color(0xc99a68), cliffDark = new THREE.Color(0x8f6a4a);
   for (let i = 0; i < p.count; i++) { const ny = nrm.getY(i), h = p.getY(i); if (h > 0.8 && ny < 0.74) { c.setRGB(cols[i * 3], cols[i * 3 + 1], cols[i * 3 + 2]); c.lerp(h > 14 ? cliffDark : cliff, smooth(0.74, 0.55, ny)); cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; } }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-  const terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  group.add(terrain);
+  const terrainMat = new THREE.MeshLambertMaterial({ vertexColors: true }), terrain = new THREE.Mesh(geo, terrainMat);
+  chunkTerrain(geo, terrainMat, group, N, N + 125); buildLowTerrain(group, terrainMat, S, 100, 142);   // less lag: ground in pieces + a light copy for the world map
   const water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshPhongMaterial({ color: 0x2fbfef, transparent: true, opacity: 0.72, shininess: 90, specular: 0x99ddff }));
   water.rotation.x = -Math.PI / 2; water.position.y = -0.05; group.add(water);
   const sc = document.createElement('canvas'); sc.width = sc.height = 256; const sx = sc.getContext('2d'); const rr = mulberry32(5);
@@ -988,6 +1001,18 @@ function buildDecor(group) {
       for (let k = 0; k < 7; k++) { const fx = x + (rng() - 0.5) * 3, fz = z + (rng() - 0.5) * 3, fh = heightAt(fx, fz), fs = 0.8 + rng() * 0.5; L.stem.push({ x: fx, y: fh, z: fz, s: fs }); L.petal.push({ x: fx, y: fh + 0.6 * fs, z: fz, s: fs, col: petals[Math.floor(rng() * petals.length)] }); }
       for (let k = 0; k < 5; k++) { const gx = x + (rng() - 0.5) * 3.5, gz = z + (rng() - 0.5) * 3.5; L.grass.push({ x: gx, y: heightAt(gx, gz), z: gz, s: 0.7 + rng() * 0.6, rot: rng() * 6 }); }
     }
+  }
+  // PJ: another THICK forest, the Whispering Thicket (east, in the Riverlands)
+  for (let i = 0; i < 1400; i++) {
+    const a = rng() * 6.283, rr = Math.sqrt(rng()) * THICKET.r, x = THICKET.x + Math.cos(a) * rr, z = THICKET.z + Math.sin(a) * rr * 0.8, h = heightAt(x, z);
+    if (h < 0.5 || nearPlace(x, z, 0) || pathDist(x, z) < 3 || obstacleNear(x, z, 1.5)) continue;
+    const r = rng(), s = 0.9 + rng() * 0.7;
+    if (r < 0.5) { const t = tree(x, z); L.trunk.push({ x, y: h, z, s, t }); addObstacle(x, z, 0.7 * s);
+      for (let k = 0; k < 5; k++) L.puff.push({ x: x + (rng() - 0.5) * 2.2 * s, y: h + (2.7 + rng() * 1.4) * s, z: z + (rng() - 0.5) * 2 * s, s: s * (0.8 + rng() * 0.45), c: rng() * 0.3, t }); }
+    else if (r < 0.85) { const t = tree(x, z); L.trunk.push({ x, y: h, z, s: s * 0.7, t }); addObstacle(x, z, 0.7 * s);
+      for (let k = 0; k < 4; k++) L.tier.push({ x, y: h + (1.4 + k * 0.85) * s, z, s: s * (1 - k * 0.2), c: k / 4 + rng() * 0.1, t }); }
+    else if (r < 0.95) { L.bush.push({ x, y: h, z, s }); for (let k = 0; k < 3; k++) L.berry.push({ x: x + (rng() - 0.5) * 1.2 * s, y: h + (0.5 + rng() * 0.5) * s, z: z + 0.6 * s, c: rng() }); addObstacle(x, z, 0.8 * s); }
+    else { L.rock.push({ x, y: h, z, s, rot: rng() * 6.28, c: rng() }); L.moss.push({ x: x - 0.1 * s, y: h + 0.55 * s, z, s, rot: 0 }); addObstacle(x, z, 1.0 * s); }
   }
   const inst = (geo, list, colorFn, place, matOpts) => {
     if (!list.length) return;
@@ -1777,7 +1802,7 @@ const STAT_ICON = {
   arm: '<svg viewBox="0 0 24 24"><path d="M12 2 L20.5 5 L20 12 Q19 18.5 12 22 Q5 18.5 4 12 L3.5 5 Z" fill="#c8d2e0" stroke="#3a4558" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 4.5 L18 6.6 L17.6 12 Q16.8 16.8 12 19.5 Z" fill="#8f9cb0"/><path d="M12 7 L12 17 M8 11 L16 11" stroke="#f2c94c" stroke-width="2" stroke-linecap="round"/></svg>',
   mp: '<svg viewBox="0 0 24 24"><path d="M12 2 Q19 10.5 19 14.5 Q19 21.5 12 21.5 Q5 21.5 5 14.5 Q5 10.5 12 2 Z" fill="#4aa0ff" stroke="#123a7a" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 14 Q8.5 11.5 10.5 9" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".85"/><circle cx="14.5" cy="16.5" r="1.3" fill="#fff" opacity=".7"/></svg>',
   ar: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#3a1a6a" stroke="#d59bff" stroke-width="1.5"/><path d="M12 3.5 L13.8 10.2 L20.5 12 L13.8 13.8 L12 20.5 L10.2 13.8 L3.5 12 L10.2 10.2 Z" fill="#e8c8ff" stroke="#8a3fe0" stroke-width="1" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg>',
-  xp: '<svg viewBox="0 0 24 24"><path d="M12 2 L14.9 8.6 L22 9.3 L16.6 14 L18.2 21 L12 17.3 L5.8 21 L7.4 14 L2 9.3 L9.1 8.6 Z" fill="#ffd84a" stroke="#8a5a00" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 10 L11 9.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  xp: '<svg viewBox="0 0 24 24"><defs><radialGradient id="xpo" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#f2fbff"/><stop offset=".28" stop-color="#8fd8ff"/><stop offset=".7" stop-color="#2a8cf0"/><stop offset="1" stop-color="#103e9a"/></radialGradient><radialGradient id="xpg" cx="50%" cy="50%" r="50%"><stop offset=".6" stop-color="#5ab8ff" stop-opacity=".55"/><stop offset="1" stop-color="#5ab8ff" stop-opacity="0"/></radialGradient></defs><circle cx="12" cy="12" r="11.5" fill="url(#xpg)"/><circle cx="12" cy="12" r="8.2" fill="url(#xpo)" stroke="#0c2a6a" stroke-width="1.2"/><path d="M7.2 13.5 Q9 8.2 14.6 8.4 Q11 9.6 10.4 13.2 Q10 16 13.4 16.6 Q9 17.6 7.2 13.5 Z" fill="#cdeeff" opacity=".55"/><ellipse cx="9.4" cy="8.6" rx="2.3" ry="1.2" fill="#fff" opacity=".9" transform="rotate(-35 9.4 8.6)"/><circle cx="15.6" cy="15" r=".9" fill="#fff" opacity=".8"/><path d="M19.5 3.2 l.55 1.25 1.25 .55 -1.25 .55 -.55 1.25 -.55 -1.25 -1.25 -.55 1.25 -.55z" fill="#fff"/><path d="M3.6 18.2 l.4 .9 .9 .4 -.9 .4 -.4 .9 -.4 -.9 -.9 -.4 .9 -.4z" fill="#bfe6ff"/></svg>',
   atk: '<svg viewBox="0 0 24 24"><path d="M19.5 2.5 L21.5 4.5 L10 16 L8 14 Z" fill="#e6ecf5" stroke="#3a4558" stroke-width="1.4" stroke-linejoin="round"/><path d="M5 11.5 L12.5 19 L11 20.5 L3.5 13 Z" fill="#c9a24a" stroke="#5a3a10" stroke-width="1.3"/><path d="M7.5 16.5 L4 20" stroke="#6a3a1a" stroke-width="2.6" stroke-linecap="round"/></svg>',
   guard: '<svg viewBox="0 0 24 24"><path d="M12 2 L20.5 5 L20 12 Q19 18.5 12 22 Q5 18.5 4 12 L3.5 5 Z" fill="#b08d3a" stroke="#4a3410" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 12 L11 15 L16.5 8.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   stink: '<svg viewBox="0 0 24 24"><path d="M6 20 Q4 16 8 15 Q6 11 11 10 Q11 6 14 6 Q19 8 16 11 Q20 13 17 16 Q21 18 18 20 Z" fill="#8a5a2a" stroke="#3a2410" stroke-width="1.4"/><path d="M5 8 q2 -3 0 -5 M10 6 q2 -2 0 -4" stroke="#6ac04a" stroke-width="1.6" fill="none"/></svg>',
@@ -2241,14 +2266,14 @@ function redXTex() {
   return REDX_TEX = new THREE.CanvasTexture(cv);
 }
 function chestLabel(f, m) {
-  if (m && !m.userData.redX) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: redXTex(), depthTest: false, transparent: true, opacity: 0.5 })); sp.scale.setScalar(3.4); sp.position.y = 1.5; sp.renderOrder = 30; sp.visible = false; m.add(sp); m.userData.redX = sp; CHEST_X.push(m); }
+  if (m && !m.userData.redX) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: redXTex(), depthTest: false, transparent: true, opacity: 0.95 })); sp.scale.setScalar(2.2); sp.position.y = 1.3; sp.renderOrder = 30; sp.visible = false; m.add(sp); m.userData.redX = sp; CHEST_X.push(m); }
   return () => chestThreat() ? '' : f();
 }
 let chestXT = 0;
 function updateChestX(dt) {
-  if ((chestXT -= dt) > 0) { const s = 3.4 + Math.sin(TIME * 8) * 0.25; for (const m of CHEST_X) if (m.userData.redX.visible) m.userData.redX.scale.setScalar(s); return; } chestXT = 0.15;
+  if ((chestXT -= dt) > 0) { for (const m of CHEST_X) if (m.userData.redX.visible) m.userData.redX.scale.setScalar((2.2 + Math.sin(TIME * 8) * 0.15) / (m.scale.x || 1)); return; } chestXT = 0.15;
   for (let i = CHEST_X.length - 1; i >= 0; i--) if (!CHEST_X[i].parent) CHEST_X.splice(i, 1);
-  const near = CHEST_X.filter(m => !m.userData.opened && Math.hypot(m.position.x - P.pos.x, m.position.z - P.pos.z) < 22), t = near.length ? chestThreat() : null;
+  const wp = new V3(), near = CHEST_X.filter(m => { if (m.userData.opened || !m.visible) return false; m.getWorldPosition(wp); return Math.hypot(wp.x - P.pos.x, wp.z - P.pos.z) < 6.5; }), t = near.length ? chestThreat() : null;   // PJ: the X shows on a chest you could open right now, if monsters are stopping you
   for (const m of CHEST_X) m.userData.redX.visible = !!t && near.includes(m);
 }
 function chestGuard(f) { return () => { const t = chestThreat(); if (t) { sfx('hurt'); toast('You can\'t open a chest while ' + (t.name ? 'the ' + t.name : 'a monster') + (t.state === 'chase' ? ' is after you!' : ' is so close!') + ' Defeat it or get away first.'); setOutline(t, true); setTimeout(() => { if (!t.windup) setOutline(t, false); }, 900); return; } f(); }; }
@@ -2349,8 +2374,9 @@ function updateEnemyInner(e, dt) {
     e.windup -= dt; u.g.scale.setScalar(1 + Math.sin(e.windup * 40) * 0.06 + 0.12);
     if (e.tele) { warnFade(e.tele, 1 - e.windup / (e.fast ? e.fast.windup : WINDUP)); e.tele.position.set(e.pos.x, warnY(e.pos.x, e.pos.z), e.pos.z); }
     if (e.windup <= 0) { u.g.scale.setScalar(1); removeWarn(e.tele); e.tele = null; setOutline(e, false); const hx = P.pos.x - e.pos.x, hz = P.pos.z - e.pos.z, hd = Math.hypot(hx, hz), fa = u.g.rotation.y; const inFront = hd < 0.8 || (hx * Math.sin(fa) + hz * Math.cos(fa)) / hd > Math.cos(1.0);
-      if (hd < e.def.range * e.scale + 0.9 && (inFront || e.type === 'golem' || e.type === 'mimic') && !P.dead) hurtPlayer(e.dmg, e); e.atkCd = e.fast ? e.fast.cd : 1.3 + Math.random() * 0.4; if (u.parts.weapon) u.parts.weapon.rotation.x = 0.8; }
+      if (hd < e.def.range * e.scale + 0.9 && (inFront || e.type === 'golem' || e.type === 'mimic') && !P.dead) hurtPlayer(e.dmg, e); e.atkCd = e.fast ? e.fast.cd : 1.3 + Math.random() * 0.4; if (e.restAfterBite) e.restT = e.restAfterBite; if (u.parts.weapon) u.parts.weapon.rotation.x = 0.8; }
     else if (u.parts.weapon) u.parts.weapon.rotation.x = -0.6;
+  } else if (e.restT > 0) { e.restT -= dt;   // stands still for a moment after a bite (Golden Mimic)
   } else if (e.chargeT > 0) { // tutorial big slime charge
     e.chargeT -= dt; if (e.chargeT < 0.9) { moveEntity(e.pos, e.cdx * 15 * dt, e.cdz * 15 * dt, e.r * 0.6); if (Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) < e.r + 0.7 && !e.chargeHit) { e.chargeHit = true; hurtPlayer(e.dmg * 1.5, e); } }
     else u.g.scale.set(1.15, 0.85, 1.15);
@@ -2507,6 +2533,7 @@ function nearestEnemy(maxD, from) {
 // The hit lands when the swing starts; the next attack can start as soon as the swing ends.
 function attack() {
   if (FISHING && fishAction()) return;   // Space / click / tap also reels in
+  if (P.rodOn) setRod(false, true);   // swinging the sword puts the fishing rod away
   const st = SETTINGS.player;
   if (P.flying) { toastOnce('flyatk', 'You can\'t attack while flying! Press F to land.'); return; }
   if (P.swingT > 0) { P.queued = true; return; }   // clicked mid-swing: swing again right after
@@ -2542,6 +2569,7 @@ function dodge() {
 // ---------- Spells ----------
 const projectiles = [], effects = [];
 function castSlot(i) {
+  if (P.rodOn) setRod(false, true);
   if (P.flying) { toastOnce('flyatk', 'You can\'t attack while flying! Press F to land.'); return; }
   const id = S.hotkeys[i]; if (!id) { toastOnce('nospell' + i, 'No spell on key ' + (i + 1) + '. The Arcane Tower in Willow Village sells spells.'); return; }
   const sp = SETTINGS.spells[id]; if ((P.spellCd[id] || 0) > 0 || P.dead) return;
@@ -3744,7 +3772,7 @@ function hideSay() { $('dialog').classList.add('hide'); }
 
 // ---------- XP, gold, gear ----------
 function gainXp(n) {
-  if (S.level >= SETTINGS.player.maxLevel) return; S.xp += Math.round(n); floatNum(P.pos, '+' + Math.round(n) + ' XP', '#ffe36b', 3.4);
+  if (S.level >= SETTINGS.player.maxLevel) return; S.xp += Math.round(n); floatNum(P.pos, '+' + Math.round(n) + ' XP', '#8fe4ff', 3.4);
   while (S.level < SETTINGS.player.maxLevel && S.xp >= SETTINGS.xpToNext(S.level)) {
     S.xp -= SETTINGS.xpToNext(S.level); S.level++; recalcStats(); P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor;
     sfx('levelUp'); banner('LEVEL UP!', 'Level ' + S.level + '   ·   +' + SETTINGS.player.healthPerLevel + ' Health   ·   +' + SETTINGS.player.manaPerLevel + ' Mana'); celebrate(0xffd54a, true); shake(0.3);
@@ -3755,7 +3783,7 @@ function gainXp(n) {
 // quests pay gold too (PJ): more for harder quests
 function questGold(q) { return Math.round((40 + q.level * 22 + q.level * q.level * 1.3) * (q.final ? 2 : 1) * 0.7); }   // Dec 12: 30% less gold (PJ)
 // a smooth, shiny gold coin icon (inline SVG)
-const COIN = `<svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="cg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#c88a12"/></radialGradient><linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#a86a0a"/></linearGradient></defs><circle cx="16" cy="16" r="15" fill="url(#cr)"/><circle cx="16" cy="16" r="12.2" fill="url(#cg)" stroke="#b67b10" stroke-width="1"/><path d="M16 8.2l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#e8a91a" stroke="#fff3b0" stroke-width=".8" stroke-linejoin="round"/><ellipse cx="11.5" cy="9.5" rx="4.2" ry="2" fill="#fff" opacity=".55" transform="rotate(-30 11.5 9.5)"/></svg>`;
+const COIN = `<svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="cg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff8c8"/><stop offset=".4" stop-color="#ffd23f"/><stop offset="1" stop-color="#c88a12"/></radialGradient><linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffec90"/><stop offset="1" stop-color="#9a5e08"/></linearGradient></defs><circle cx="16" cy="16" r="15.4" fill="url(#cr)" stroke="#6a3c02" stroke-width=".8"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(0 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(15 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(30 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(45 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(60 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(75 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(90 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(105 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(120 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(135 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(150 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(165 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(180 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(195 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(210 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(225 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(240 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(255 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(270 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(285 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(300 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(315 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(330 16 16)"/><rect x="15.4" y="0.6" width="1.2" height="2.2" rx=".4" fill="#a86a0a" transform="rotate(345 16 16)"/><circle cx="16" cy="16" r="12.4" fill="url(#cg)" stroke="#b67b10" stroke-width="1"/><circle cx="16" cy="16" r="10.2" fill="none" stroke="#e8a91a" stroke-width=".8" stroke-dasharray="1.4 1.1"/><path d="M9.6 19.6 L10.6 12 L13.3 15 L16 10.2 L18.7 15 L21.4 12 L22.4 19.6 Z" fill="#e8a010" stroke="#8a5200" stroke-width=".9" stroke-linejoin="round"/><rect x="9.6" y="19.6" width="12.8" height="2.2" rx=".6" fill="#d8920c" stroke="#8a5200" stroke-width=".8"/><circle cx="10.6" cy="11.6" r="1" fill="#fff3b0"/><circle cx="16" cy="9.8" r="1.1" fill="#ff5a5a" stroke="#8a1a1a" stroke-width=".4"/><circle cx="21.4" cy="11.6" r="1" fill="#fff3b0"/><circle cx="16" cy="20.7" r=".8" fill="#5ab8ff"/><ellipse cx="11" cy="8.6" rx="4.4" ry="1.8" fill="#fff" opacity=".6" transform="rotate(-30 11 8.6)"/><path d="M25.2 5.2 l.6 1.4 1.4 .6 -1.4 .6 -.6 1.4 -.6 -1.4 -1.4 -.6 1.4 -.6z" fill="#fff"/></svg>`;
 function giveGold(n) { n = Math.round(n * (1 + NG.gold * ((S && S.ng) || 0))); S.gold += n; floatNum(P.pos, '+' + n + ' gold', '#ffd54a', 3); }
 // Getting a copy of something you already own LEVELS IT UP: same item, same name, one level higher (max Lv 5).
 function giveWeapon(tier, lv) {
@@ -4088,6 +4116,7 @@ function buildMiniBg() {
   x.putImageData(img, 0, 0);
 }
 function drawMini() {
+  return;   // PJ: no minimap in the corner any more (the world map is on the − button / M)
   const x = $('mini').getContext('2d'); x.clearRect(0, 0, 170, 170);
   if (WHERE === 'world') {
     x.drawImage(miniBg, 0, 0); const m = (wx) => (wx / 300 + 0.5) * 170;
@@ -4116,8 +4145,9 @@ function buildHotbar() {
   h += `<div class="slot"><span class="k">Q</span><div><div class="gem" style="background:#ff5a7a"></div>Health</div><span class="n">×${S.bag.hp}</span></div>`;
   h += `<div class="slot"><span class="k">R</span><div><div class="gem" style="background:#5aa8ff"></div>Mana</div><span class="n">×${S.bag.mp}</span></div>`;
   h += `<div class="slot wide"><span class="k">Shift</span><div>Roll</div><div class="cd" id="cd-roll"></div></div>`;
+  if (hasRod()) h += `<div class="slot rodslot${P.rodOn ? ' on' : ''}"><span class="k">5</span><div><div class="rodic">${rodArt(26)}</div>${P.rodOn ? 'Holding' : 'Rod'}</div></div>`;
   $('hotbar').innerHTML = h;
-  [...$('hotbar').children].forEach((el, i) => el.onclick = () => { if (!playing || modalOpen) return; if (i < 4) castSlot(i); else if (i === 4) usePotion('hp'); else if (i === 5) usePotion('mp'); else dodge(); });
+  [...$('hotbar').children].forEach((el, i) => el.onclick = () => { if (!playing || modalOpen) return; if (i < 4) castSlot(i); else if (i === 4) usePotion('hp'); else if (i === 5) usePotion('mp'); else if (i === 6) dodge(); else toggleRod(); });
 }
 let hudT = 0, lastZone = null;
 // PJ: no words on the world map; place names show up in the world instead, as a big title when you walk into a new area
@@ -4306,6 +4336,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyQ') usePotion('hp');
   if (e.code === 'KeyR') usePotion('mp');
   if (/^Digit[1-4]$/.test(e.code) && !e.repeat) castSlot(+e.code.slice(5) - 1);
+  if (e.code === 'Digit5' && !e.repeat) toggleRod();
   if (e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -4539,7 +4570,7 @@ applySettings();
 const ELIXIRS = { hp: ['❤ Vitality Elixir', '+25 max health forever', 400], pow: ['⚔ Power Elixir', '+4% damage on ALL attacks forever', 600], mp: ['💧 Wisdom Elixir', '+15 max mana forever', 350], arm: ['🛡 Stone Skin Elixir', '+20 max armor forever', 450] };
 const GOLD_MAX_LV = 10;
 function elixirCost(k) { return Math.round(ELIXIRS[k][2] * Math.pow(1.3, elixir(k))); }
-function upgradeCost(tier, lv) { return Math.round(120 * (tier + 1) * Math.pow(lv, 1.6)); }
+function upgradeCost(tier, lv) { const to = lv + 1; return Math.max(50, Math.round(12 * (tier + 1) * Math.pow(to, 2.8) / 10) * 10); }   // PJ: priced by the level it goes TO; early levels are cheap, high levels cost a lot
 function sellPrice(tier, lv) { return Math.round(25 * (tier + 1) * lv); }
 function openMerchant(tab) {
   tab = tab || 'up'; const tabs = [['up', 'Upgrade Gear'], ['elix', 'Elixirs'], ['sell', 'Sell Items']];
@@ -5019,21 +5050,19 @@ function fishSpot() {
 // called by findInteract when nothing else is close by
 function fishInteract() {
   if (FISHING) return REEL_IT;
+  if (!hasRod()) return null;   // fishing needs Fisher Finn's rod
   const now = performance.now(); if (now > fishCheckAt) { fishCheckAt = now + 150; fishSpotCache = fishSpot(); }
-  return fishSpotCache ? FISH_IT : null;
+  return fishSpotCache ? (P.rodOn ? FISH_IT : HOLD_ROD_IT) : null;
 }
 function plop(big) { if (!sndOK() || !SND.on.sfx) return; const t = SND.ctx.currentTime + 0.01; tone(big ? 320 : 520, t, 0.18, { type: 'sine', vol: 0.18, slide: big ? 120 : 220 }); hiss(t, 0.25, { f: 900, fTo: 300, vol: big ? 0.25 : 0.12 }); }
 function startFishing() {
   const t = chestThreat(); if (t) { toast('You can\'t fish while ' + (t.name ? 'the ' + t.name : 'a monster') + ' is after you!'); return; }
+  if (!hasRod() || !P.rodOn) { setRod(true); return; }
   const sp = fishSpot(); if (!sp) return;
-  P.face = sp.a; const g = new THREE.Group();
-  const bob = new THREE.Group(); const top = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), new THREE.MeshLambertMaterial({ color: 0xe8352b, emissive: 0x5a0a06 })); top.position.y = 0.16;
-  const bot = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x333333 })); bot.position.y = -0.1; bob.add(top, bot); bob.position.set(sp.x, -0.05, sp.z);
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, 3, 6), new THREE.MeshLambertMaterial({ color: 0x8b5a2b }));
-  const lineGeo = new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]); const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }));
-  g.add(bob, rod, line); worldGroup.add(g);
-  FISHING = { phase: 'wait', t: 1.8 + Math.random() * 4.5, x: sp.x, z: sp.z, px: P.pos.x, pz: P.pos.z, water: waterType(sp.x, sp.z), g, bob, rod, line, nib: 0.6 + Math.random() };
-  plop(false);
+  P.face = sp.a; const g = new THREE.Group(); worldGroup.add(g);
+  // the bobber is thrown out with the rod (see updateRod), then lands with a splash
+  FISHING = { phase: 'cast', castT: 0.8, castLen: 0.8, t: 1.8 + Math.random() * 4.5, x: sp.x, z: sp.z, px: P.pos.x, pz: P.pos.z, water: waterType(sp.x, sp.z), g, nib: 0.6 + Math.random(), bobPos: null };
+  sfx('swing');
   if (!S.fishTip) { S.fishTip = 1; toast(IS_TOUCH ? '🎣 Wait for the bobber to dip, then tap E fast!' : '🎣 Wait for the bobber to dip, then press E (or Space, or tap) fast!', true); }
 }
 function endFishing(msg) {
@@ -5041,6 +5070,7 @@ function endFishing(msg) {
 }
 function fishAction() {
   const F = FISHING; if (!F) return false;
+  if (F.phase === 'cast') return true;
   if (F.phase === 'wait') { toastOnce('fishwait', 'Not yet! Wait for the bobber to dip.'); return true; }
   if (F.phase === 'bite') {
     F.fish = pickFish(F.water); const R = FISH_RARITY[F.fish.r];
@@ -5084,20 +5114,26 @@ function updateFishing(dt) {
   const F = FISHING; if (!F || modalOpen || mapMode) return;
   if (WHERE !== 'world' || P.dead || P.flying || Math.hypot(P.pos.x - F.px, P.pos.z - F.pz) > 0.6) { endFishing(); return; }
   if (F.phase !== 'reel' && chestThreat()) { endFishing('A monster is coming! You stopped fishing.'); return; }
-  const fx = Math.sin(P.face), fz = Math.cos(P.face);
-  const base = new V3(P.pos.x + fx * 0.5 + fz * 0.4, P.pos.y + 1.1, P.pos.z + fz * 0.5 - fx * 0.4), tip = new V3(P.pos.x + fx * 2.1 + fz * 0.4, P.pos.y + 3.1, P.pos.z + fz * 2.1 - fx * 0.4);
-  F.rod.position.copy(base).lerp(tip, 0.5); F.rod.lookAt(tip); F.rod.rotateX(Math.PI / 2);
+  P.face = Math.atan2(F.x - P.pos.x, F.z - P.pos.z);
   let y = 0.05 + Math.sin(TIME * 3) * 0.04;
+  if (F.phase === 'cast') {   // the bobber flies in an arc from the rod tip out to the water
+    F.castT -= dt; const k = 1 - F.castT / F.castLen; const tip = new V3(); if (HELD_ROD) HELD_ROD.children[0].userData.tip.getWorldPosition(tip); else tip.set(P.pos.x, 3, P.pos.z);
+    if (!F.from) F.from = null; if (k > 0.5 && !F.from) F.from = tip.clone();
+    if (!F.from) { F.bobPos = new V3(tip.x, tip.y - 1, tip.z); return; }
+    const q = Math.min(1, (k - 0.5) / 0.5); F.bobPos = new V3(lerp(F.from.x, F.x, q), lerp(F.from.y, 0.05, q) + Math.sin(q * Math.PI) * 2.6, lerp(F.from.z, F.z, q));
+    if (F.castT <= 0) { F.phase = 'wait'; F.bobPos = new V3(F.x, 0.05, F.z); plop(false); sparkle(F.x, 0.2, F.z, 0xffffff, 10, 2.5, 0.35); ringFx(F.x, F.z, 0xbfe8ff, 1.6, 0.5); }
+    return;
+  }
   if (F.phase === 'wait') { F.t -= dt; F.nib -= dt; if (F.nib < 0) { F.nib = 0.8 + Math.random() * 1.6; F.dip = 0.15; } if (F.dip > 0) { F.dip -= dt; y -= 0.12; }
     if (F.t <= 0) { F.phase = 'bite'; F.t = 1.15; plop(true); sparkle(F.x, 0.2, F.z, 0xffffff, 12, 3, 0.4); floatNum(P.pos, '❗', '#ffd54a', 4); } }
   else if (F.phase === 'bite') { y = -0.3 + Math.sin(TIME * 30) * 0.06; F.t -= dt; if (F.t <= 0) endFishing('Too slow! The fish got away.'); }
   else if (F.phase === 'reel') { y = -0.2 + Math.sin(TIME * 18) * 0.08; F.m += F.dir * F.speed * dt; if (F.m > 1) { F.m = 1; F.dir = -1; } if (F.m < 0) { F.m = 0; F.dir = 1; } drawReel(); }
   if (!FISHING) return;
-  F.bob.position.y = y; const p = F.line.geometry.attributes.position; p.setXYZ(0, tip.x, tip.y, tip.z); p.setXYZ(1, F.x, y + 0.2, F.z); p.needsUpdate = true;
+  F.bobPos = new V3(F.x, y, F.z);
 }
 function openFishBook() {
   const n = fishKinds();
-  let h = `<p>Stand on land right next to a lake, river or the sea and ${IS_TOUCH ? 'tap the <b>E</b> button' : 'press <kbd>E</kbd>'}. When the bobber dips, ${IS_TOUCH ? 'tap <b>E</b>' : 'press <kbd>E</kbd> (or Space, or tap)'} fast, then stop the hook in the green part. Some fish only bite at night, some only in the day.</p><p><b>Kinds caught: ${n}/${FISH.length}</b></p><div class="fishgrid">`;
+  let h = `<p>${hasRod() ? '' : '🎣 <b>You need a fishing rod first.</b> Fisher Finn by the water near Willow Village will give you one if you help him. '}Hold your rod (<b>5</b>), stand on land right next to a lake, river or the sea and ${IS_TOUCH ? 'tap the <b>E</b> button' : 'press <kbd>E</kbd>'}. When the bobber dips, ${IS_TOUCH ? 'tap <b>E</b>' : 'press <kbd>E</kbd> (or Space, or tap)'} fast, then stop the hook in the green part. Some fish only bite at night, some only in the day.</p><p><b>Kinds caught: ${n}/${FISH.length}</b></p><div class="fishgrid">`;
   FISH.forEach(f => { const rec = S.fish && S.fish[f.id], R = FISH_RARITY[f.r];
     h += `<div class="fishcard ${rec ? '' : 'unk'}"><div class="fart">${fishArt(f, 84)}</div><b>${rec ? f.name : '???'}</b><span class="fr" style="color:${R.color}">${R.name}</span>`
       + `<em>${rec ? escH(f.desc) : 'Not caught yet.'}</em><span class="tiny">📍 ${WATER_NAME[f.water]} · ${f.time === 'night' ? '🌙' : f.time === 'day' ? '☀️' : '🕐'} ${TIME_NAME[f.time]}</span>`
@@ -5185,7 +5221,7 @@ ACH.push(
 );
 function keepGuideLabelOnScreen() { const gl = $('g-label'); if (!gl || !gl.offsetWidth) return; const m0 = parseFloat(gl.style.marginLeft) || 0, r = gl.getBoundingClientRect(), L = r.left - m0, R = r.right - m0;
   const m = L < 6 ? 6 - L : R > innerWidth - 6 ? innerWidth - 6 - R : 0; if (Math.abs(m - m0) > 0.5) gl.style.marginLeft = m + 'px'; }
-function updateNewStuff(dt) { try { updateNightMonsters(dt); updateTemples(dt); updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt);  } catch (err) { if (!updateNewStuff.warned) { updateNewStuff.warned = true; console.error('Dragon Isle extras:', err); } } }
+function updateNewStuff(dt) { try { updateNightMonsters(dt); updateTemples(dt); updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); updateRod(dt); updateMapLod(); updateFreeze(dt); updatePickups(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt);  } catch (err) { if (!updateNewStuff.warned) { updateNewStuff.warned = true; console.error('Dragon Isle extras:', err); } } }
 
 // =====================================================================
 //  COOLER CAVES + SUNKEN TREASURE GROTTOS (Dec 12)
@@ -5339,7 +5375,7 @@ function addSunkenTreasure(c, cv, rp) {
 //  bite. The reward is the GOLDEN KEY, which opens the giant Golden Chests
 //  hidden on the islands around Dragon Isle.
 // =====================================================================
-const SECRET = { mimics: 6, mimicHp: 5, mimicWindup: 0.75, mimicCd: 1.0, goldWindup: 0.5, goldCd: 0.55, goldHp: 2, oneShot: 99999, mimicGold: 2000, goldGold: 5000 };   // mimics give no XP, just lots of gold
+const SECRET = { mimics: 6, mimicHp: 5, mimicWindup: 0.75, mimicCd: 1.0, goldWindup: 0.7, goldCd: 1.1, goldSpeed: 2.8, goldRest: 0.6, goldHp: 2, oneShot: 99999, mimicGold: 2000, goldGold: 5000 };   // mimics give no XP, just lots of gold
 const SECRET_ISLE = ISLETS.find(il => il.secret);
 const SECRET_CAVE = CAVES.find(c => c.mimic);
 const PIP_LOOK = [0xc8a040, 0xeeeeee, 'straw'];
@@ -5347,7 +5383,7 @@ let GOLD_CHESTS = [];
 function hasGoldKey() { return !!(S && S.goldKey); }
 function buildSecretIsland() {
   const il = SECRET_ISLE; if (!il) return;
-  [[-8, 4, 0xf0e0c0, 0xd6a020], [8, 3, 0xe8f0e0, 0x3fa8c8], [0, 11, 0xf4e4d4, 0xd65d5d]].forEach(([dx, dz, w, r]) => {
+  [[-8, 4, 0xf0e0c0, 0xd6a020], [8, 3, 0xe8f0e0, 0x3fa8c8], [0, 11, 0xf4e4d4, 0xd65d5d], [-15, 13, 0xe8e4f4, 0x7a5ad6], [15, 14, 0xf4ead4, 0x4caf6a]].forEach(([dx, dz, w, r]) => {
     const h = makeHouse(w, r); h.position.set(il.x + dx, LAND, il.z + dz); h.scale.setScalar(0.75); h.rotation.y = Math.atan2(-dx, -dz); worldGroup.add(h); addObstacle(il.x + dx, il.z + dz, 2.4); occluders.push({ o: h, r: 3 }); });
   const px = il.x + 3.5, pz = il.z + 3; const pip = makeVillager(PIP_LOOK); pip.position.set(px, LAND, pz); pip.rotation.y = -0.6; worldGroup.add(pip); addObstacle(px, pz, 0.7);
   const mark = glowSprite(0xffd54a, 1.6, 0.9); mark.position.set(px, LAND + 3, pz); worldGroup.add(mark); SECRET_ISLE.mark = mark;
@@ -5381,6 +5417,7 @@ function makeMimic(e, golden) {
   e.exactDmg = SECRET.oneShot; e.dmg = SECRET.oneShot;                                                   // one bite = game over
   e.fast = golden ? { cd: SECRET.goldCd, windup: SECRET.goldWindup } : { cd: SECRET.mimicCd, windup: SECRET.mimicWindup };
   e.xp = 0; e.mimic = true; e.golden = golden;
+  if (golden) { e.spdMult = SECRET.goldSpeed; e.restAfterBite = SECRET.goldRest; }   // PJ: zooms around super fast, but STOPS to bite (a bit slower bite)
   return e;
 }
 function spawnMimics(c, cv) {
@@ -5395,13 +5432,13 @@ let SECRET_HIDE = null;
 function updateSecretCover() {   // PJ: the secret island only shows on the world map once you have Night Sight ("better sight")
   const hide = mapMode && mapK > 0.05 && !hasPower('dark');
   if (!SECRET_HIDE) {
-    const terrain = worldGroup.children.find(o => o.isMesh && o.geometry && o.geometry.attributes.color && o.geometry.attributes.position.count > 50000);
+    const terrain = TERRAIN_LOW;
     if (!terrain) return;
     const pos = terrain.geometry.attributes.position, col = terrain.geometry.attributes.color, idx = [], c = new THREE.Color(), tmp = new THREE.Color(), zc = new THREE.Color(), zoneCols = ZONES.map(z => new THREE.Color(z.color));
     for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); if (Math.hypot(x - SECRET_ISLE.x, z - SECRET_ISLE.z) < SECRET_ISLE.r + 9) idx.push(i); }
     const orig = idx.map(i => [pos.getY(i), col.getX(i), col.getY(i), col.getZ(i)]);
     const sea = idx.map(i => { terrainColor(pos.getX(i), pos.getZ(i), -5, c, tmp, zc, zoneCols); return [c.r, c.g, c.b]; });
-    const objs = worldGroup.children.filter(o => o !== terrain && o.position && Math.hypot(o.position.x - SECRET_ISLE.x, o.position.z - SECRET_ISLE.z) < SECRET_ISLE.r + 6 && o.visible);
+    const objs = worldGroup.children.filter(o => o !== terrain && !TERRAIN_CHUNKS.includes(o) && o.position && Math.hypot(o.position.x - SECRET_ISLE.x, o.position.z - SECRET_ISLE.z) < SECRET_ISLE.r + 6 && o.visible);
     SECRET_HIDE = { terrain, idx, orig, sea, objs, hidden: false };
   }
   const H = SECRET_HIDE; if (H.hidden === hide) return; H.hidden = hide;
@@ -5429,7 +5466,7 @@ function placeGoldChests() {
     const tries = il.secret ? [[0.95, 9], [2.6, 10], [4.3, 9]] : [[n * 1.3 + 0.7, il.r * 0.55]];
     tries.forEach(([a0, rad]) => { for (let k = 0; k < 16; k++) { const a = a0 + k * 0.4, x = il.x + Math.cos(a) * rad, z = il.z + Math.sin(a) * rad;
       if (heightAt(x, z) < 0.3 || CAVES.some(c => Math.hypot(c.x - x, c.z - z) < 7) || Math.hypot(x - (il.x + 3.5), z - (il.z + 3)) < 4) continue;
-      if (il.secret && [[-8, 4], [8, 3], [0, 11]].some(([dx, dz]) => Math.hypot(il.x + dx - x, il.z + dz - z) < 4.5)) continue;
+      if (il.secret && [[-8, 4], [8, 3], [0, 11], [-15, 13], [15, 14]].some(([dx, dz]) => Math.hypot(il.x + dx - x, il.z + dz - z) < 4.5)) continue;
       spots.push({ x, z }); return; } });
   });
   GOLD_CHESTS = spots.map((s, k) => Object.assign(s, { id: 'gold' + k }));
@@ -5437,7 +5474,7 @@ function placeGoldChests() {
     const m = makeChestMesh(2); m.scale.setScalar(2); m.position.set(g.x, LAND, g.z); m.rotation.y = Math.atan2(-g.x, -g.z); worldGroup.add(m); g.mesh = m;
     const gl = glowSprite(0xffd54a, 6, 0.5); gl.position.set(g.x, LAND + 1.6, g.z); worldGroup.add(gl); g.glow = gl;
     addObstacle(g.x, g.z, 1.5);
-    interact.push({ x: g.x, z: g.z, r: 3.6, where: 'world', show: () => !S.opened.includes(g.id), label: () => hasGoldKey() ? '🔑 Open the Golden Chest' : '🔒 Golden Chest (needs the Golden Key)',
+    interact.push({ x: g.x, z: g.z, r: 3.6, where: 'world', show: () => !S.opened.includes(g.id), label: chestLabel(() => hasGoldKey() ? '🔑 Open the Golden Chest' : '🔒 Golden Chest (needs the Golden Key)', m),
       act: () => { if (!hasGoldKey()) { toastOnce('nokey', 'It\'s locked tight. Who has the Golden Key? Maybe someone on a faraway island...'); return; } chestGuard(() => openGoldChest(g))(); } });
   });
 }
@@ -5566,10 +5603,9 @@ function makeBed(quilt) {
   g.add(at(box(1.5, 0.16, 1.55, quilt), 0, 0.82, 0.42));                            // quilt
   for (let i = 0; i < 3; i++) g.add(at(box(1.52, 0.17, 0.1, 0xffffff), 0, 0.82, -0.15 + i * 0.5));   // quilt stripes
   const pil = ball(0.3, 0xffffff); pil.scale.set(1.9, 0.55, 1); pil.position.set(0, 0.88, -0.85); g.add(pil);
-  // little roof on 4 posts
-  for (const [x, z] of [[-1.05, -1.55], [1.05, -1.55], [-1.05, 1.55], [1.05, 1.55]]) g.add(at(cyl(0.08, 0.08, 2.6, wood, 5), x, 1.3, z));
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.0, 4), mat(0xc0504d)); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 1.45); roof.position.y = 3.0; g.add(roof);
-  const lamp = glowSprite(0xffd890, 1.2, 0.8); lamp.position.set(1.05, 2.3, 1.55); g.add(lamp);
+  // PJ: no red roof over the bed any more, just a little lantern post beside it
+  g.add(at(cyl(0.07, 0.09, 1.5, dk, 6), 1.15, 0.75, -1.25)); g.add(at(box(0.26, 0.3, 0.26, 0xffe2a0), 1.15, 1.62, -1.25)); g.add(at(box(0.32, 0.06, 0.32, dk), 1.15, 1.8, -1.25));
+  const lamp = glowSprite(0xffd890, 1.2, 0.8); lamp.position.set(1.15, 1.62, -1.25); g.add(lamp);
   return g;
 }
 function placeBeds() {
@@ -5639,7 +5675,7 @@ function addCaveGoldChests(c, cv) {
     const m = makeChestMesh(2); m.scale.setScalar(2); m.position.set(p.x, 0, p.z); m.rotation.y = Math.PI; caveGroup.add(m);
     const gl = glowSprite(0xffd54a, 6, 0.55); gl.position.set(p.x, 1.6, p.z); caveGroup.add(gl);
     const ob = { x: p.x, z: p.z, r: 1.5 }; CAVE_OBST.push(ob);
-    interact.push({ x: p.x, z: p.z, r: 3.4, where: 'cave', show: () => !S.opened.includes(id), label: () => hasGoldKey() ? '🔑 Open the Golden Chest' : '🔒 Golden Chest (needs the Golden Key)',
+    interact.push({ x: p.x, z: p.z, r: 3.4, where: 'cave', show: () => !S.opened.includes(id), label: chestLabel(() => hasGoldKey() ? '🔑 Open the Golden Chest' : '🔒 Golden Chest (needs the Golden Key)', m),
       act: () => { if (!hasGoldKey()) { toastOnce('nokey', 'It\'s locked tight. Who has the Golden Key? Maybe someone on a faraway island...'); return; }
         chestGuard(() => { S.opened.push(id); sfx('chest'); m.userData.lid.rotation.x = -1.9; gl.visible = false; celebrate(0xffd54a, true); shake(0.3);
           const gold = 4000 + S.level * 60; banner('GOLDEN CHEST!', '+' + gold.toLocaleString() + ' gold and 2 Legendary treasures!');
@@ -5824,11 +5860,247 @@ function groundText(text, x, z, width, y, opts) {
   ZONES.forEach(zn => { const big = zn.id === 'snow'; groundText(zn.name.toUpperCase(), zn.x, zn.z + (zn.id === 'meadow' ? 14 : 0), big ? 80 : 54, LAND + 0.12, { spacing: 10 }); });
   // the seas: even bigger, light blue letters on the water
   const sea = { fill: 'rgba(230,250,255,.75)', stroke: 'rgba(20,70,120,.35)', spacing: 24 };
+  groundText('WHISPERING THICKET', THICKET.x, THICKET.z, 46, LAND + 0.14, { spacing: 8 });
   groundText('SAPPHIRE SEA', 0, 175, 110, 0.02, sea);
   groundText('WHALE\'S WAY', 195, -10, 95, 0.02, Object.assign({ rot: Math.PI / 2 }, sea));
   groundText('MISTY DEEP', -195, -10, 95, 0.02, Object.assign({ rot: -Math.PI / 2 }, sea));
   groundText('FROZEN STRAIT', 0, -215, 110, 0.02, sea);
 })();
+
+// ---------- FISHER FINN'S QUEST + THE FISHING ROD (Dec 12, PJ) ----------
+// Fishing now needs a rod. Fisher Finn (by the water near Willow Village) asks you to clear
+// the Old Fox Hole, where the foxes ran off with his tackle box. The reward is a fishing rod
+// in your hotbar (key 5). Hold it, walk up to water and press E: you throw the bobber out.
+var ROD_CAVE = 'x2', FINN = null, HELD_ROD = null;
+function hasRod() { return !!(S && S.rod); }
+function finnSpot() {
+  const v = VILLAGES.find(v => v.id === 'willow') || { x: 0, z: 86 };
+  for (let r = 16; r < 60; r += 2) for (let k = 0; k < 40; k++) {
+    const a = k / 40 * Math.PI * 2 + 0.4, x = v.x + Math.cos(a) * r, z = v.z + Math.sin(a) * r;
+    if (heightAt(x, z) < 0.45 || obstacleNear(x, z, 2.2) || !inWorld(x, z)) continue;
+    for (let b = 0; b < 8; b++) { const ba = b / 8 * Math.PI * 2, wx = x + Math.sin(ba) * 3.4, wz = z + Math.cos(ba) * 3.4;
+      if (heightAt(wx, wz) < -0.4 && heightAt(x + Math.sin(ba) * 6, z + Math.cos(ba) * 6) < -0.4) return { x, z, a: ba }; }
+  }
+  return { x: v.x + 10, z: v.z + 10, a: 0 };
+}
+function placeFinn() {
+  if (FINN) return; const sp = finnSpot(); FINN = sp;
+  const g = new THREE.Group(); g.position.set(sp.x, LAND, sp.z); worldGroup.add(g);
+  const finn = makeVillager([0x3f7fb0, 0xf0d0a0, 'straw']); finn.rotation.y = sp.a + Math.PI; g.add(finn);
+  // a little wooden dock out over the water, a bucket of fish and a spare rod
+  const dock = new THREE.Group(); dock.rotation.y = sp.a; g.add(dock);
+  for (let i = 0; i < 6; i++) { const pl = box(2.4, 0.14, 0.62, 0x9a6a3a); pl.position.set(0, 0.02, 1.2 + i * 0.68); pl.rotation.y = (i % 2 ? 0.03 : -0.03); dock.add(pl); }
+  for (const sx of [-1.05, 1.05]) for (const zz of [2.2, 4.6]) { const post = cyl(0.11, 0.13, 1.8, 0x6e4a26, 8); post.position.set(sx, -0.6, zz); dock.add(post); }
+  const bucket = cyl(0.32, 0.26, 0.5, 0x6d8aa0, 14); bucket.position.set(1.2, 0.25, -0.4); g.add(bucket);
+  for (let i = 0; i < 3; i++) { const f = ball(0.12, [0x7fc8ff, 0xffb060, 0x9be08a][i]); f.scale.set(1.8, 0.7, 0.8); f.position.set(1.2 + (i - 1) * 0.12, 0.52, -0.4 + (i % 2) * 0.1); f.rotation.y = i; g.add(f); }
+  const spare = makeRodMesh(); spare.position.set(-1.1, 0.1, -0.2); spare.rotation.set(0.25, 0, -0.35); g.add(spare);
+  addObstacle(sp.x, sp.z, 0.8);
+  const mark = glowSprite(0x7fd8ff, 1.6, 0.9); mark.position.set(sp.x, LAND + 3, sp.z); worldGroup.add(mark); FINN.mark = mark;
+  // a fishy marker above the quest cave while the quest is on
+  const cv = CAVES.find(c => c.id === ROD_CAVE);
+  if (cv) { const cm = glowSprite(0x7fd8ff, 3.2, 0.85); cm.position.set(cv.x, LAND + 4.5, cv.z); worldGroup.add(cm); FINN.caveMark = cm; }
+  interact.push({ x: sp.x, z: sp.z, r: 2.6, where: 'world', label: () => 'Talk to Fisher Finn', act: () => talkFinn() });
+}
+function talkFinn() {
+  const cv = CAVES.find(c => c.id === ROD_CAVE) || { name: 'the Old Fox Hole', min: 5, max: 7 };
+  if (S.rodQ === 'done') { openModal('Fisher Finn', `<p>"How's the rod treating you? Hold it with <b>5</b>, stand by the water and press <b>E</b>. When the bobber dips, pull fast!"</p><p class="note">Some fish only bite at night. Check your Fish Book in the Menu.</p><button class="big" onclick="closeModal()">Thanks, Finn!</button>`); return; }
+  if (S.rodQ === 'found') {
+    S.rodQ = 'done'; S.rod = true; closeModal(); sfx('questComplete'); celebrate(0x7fd8ff, true);
+    banner('FISHING ROD!', 'It\'s in your hotbar. Press 5 to hold it, then E by the water to cast.'); const ba = $('ban-art'); if (ba) { ba.innerHTML = rodArt(90); ba.style.display = ''; }
+    giveGold(150); gainXp(Math.round(SETTINGS.xpBase(Math.max(1, S.level)) * 1.5)); buildHotbar(); saveGame(); return;
+  }
+  if (S.rodQ === 'active') { openModal('Fisher Finn', `<p>"Those foxes are still in the <b>${cv.name}</b> with my tackle box. Beat <b>every</b> monster in there and it's yours to bring back!"</p><button class="big" onclick="closeModal()">On it!</button>`); return; }
+  openModal('Fisher Finn', `<p>"Ahoy! You look like someone who'd love fishing. Trouble is, a pack of sneaky foxes ran off with my tackle box, and my best spare rod is in it!"</p>
+    <div class="card"><div class="art-ic sm">${rodArt(56)}</div><div class="grow"><h3>The Stolen Tackle Box <span class="tiny">Lv ${cv.min || 5}–${cv.max || 7}</span></h3><p>Go into the <b>${cv.name}</b> and defeat <b>every</b> monster inside.</p><p><b>Reward:</b> 🎣 <b>Fishing Rod</b> (goes in your hotbar) · 150 gold</p></div><div><button onclick="acceptFinn()">Accept</button></div></div>`);
+}
+function acceptFinn() { S.rodQ = 'active'; closeModal(); sfx('questStart'); toast('Quest started: The Stolen Tackle Box. Clear out the Old Fox Hole (the glowing blue mark).', true); saveGame(); }
+function rodArt(sz) { return `<svg viewBox="0 0 64 64" width="${sz}" height="${sz}"><path d="M10 56 L50 8" stroke="#1a1420" stroke-width="6" stroke-linecap="round"/><path d="M10 56 L50 8" stroke="#9a6a3a" stroke-width="3.4" stroke-linecap="round"/><path d="M10 56 L19 45" stroke="#e8c890" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="47" r="5" fill="#c8d0d8" stroke="#1a1420" stroke-width="2"/><path d="M50 8 Q58 30 52 44" stroke="#fff" stroke-width="1.4" fill="none"/><circle cx="52" cy="47" r="4.6" fill="#e8352b" stroke="#1a1420" stroke-width="2"/><path d="M47.4 47 h9.2" stroke="#fff" stroke-width="2.4"/></svg>`; }
+// the rod itself (points up the +y axis like the sword)
+function makeRodMesh() {
+  const g = new THREE.Group();
+  const grip = cyl(0.07, 0.08, 0.55, 0xe8c890, 10); grip.position.y = 0.05; g.add(grip);
+  const butt = ball(0.09, 0x3a2a1a); butt.position.y = -0.24; g.add(butt);
+  const reel = cyl(0.13, 0.13, 0.08, 0xc8d0d8, 14); reel.rotation.z = Math.PI / 2; reel.position.set(0.12, 0.12, 0); g.add(reel);
+  const knob = ball(0.04, 0x222222); knob.position.set(0.2, 0.2, 0); g.add(knob);
+  const blank = cyl(0.018, 0.05, 2.3, 0x9a5a2a, 8); blank.position.y = 1.45; g.add(blank);
+  for (let i = 0; i < 4; i++) { const rg = new THREE.Mesh(new THREE.TorusGeometry(0.05 - i * 0.007, 0.012, 6, 12), mat(0xd8dde4)); rg.position.set(0, 0.75 + i * 0.5, 0.045); g.add(rg); }
+  const tip = new THREE.Object3D(); tip.position.y = 2.6; g.add(tip); g.userData.tip = tip;
+  return g;
+}
+let rodLine = null, rodBob = null;
+function makeBobber() {
+  const bob = new THREE.Group(); const top = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshLambertMaterial({ color: 0xe8352b, emissive: 0x5a0a06 })); top.position.y = 0.09;
+  const bot = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x333333 })); bot.position.y = -0.06;
+  const stick = cyl(0.02, 0.02, 0.18, 0x222222, 6); stick.position.y = 0.3; bob.add(top, bot, stick); return bob;
+}
+function ensureHeldRod() {
+  const u = P.mesh && P.mesh.userData; if (!u || !u.swordHolder) return null;
+  if (!HELD_ROD || HELD_ROD.parent !== u.swordHolder) {
+    HELD_ROD = new THREE.Group(); HELD_ROD.rotation.x = -0.35; HELD_ROD.add(makeRodMesh()); HELD_ROD.visible = false; u.swordHolder.add(HELD_ROD);
+    rodLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); rodLine.frustumCulled = false; rodLine.visible = false; scene.add(rodLine);
+    rodBob = makeBobber(); rodBob.visible = false; scene.add(rodBob);
+  }
+  return HELD_ROD;
+}
+function setRod(on, quiet) {
+  if (on && !hasRod()) { toastOnce('norod', 'You don\'t have a fishing rod yet. Fisher Finn near Willow Village might help!'); return; }
+  if (on && P.flying) { toastOnce('flyrod', 'Land first (F) to fish.'); return; }
+  if (!on && FISHING) endFishing();
+  P.rodOn = !!on; ensureHeldRod(); buildHotbar();
+  if (on && !quiet) { sfx('swing'); toastOnce('rodtip', '🎣 Rod out! Stand next to water and press ' + (IS_TOUCH ? 'E' : 'E') + ' to cast. Attacking puts it away.'); }
+}
+function toggleRod() { setRod(!P.rodOn); }
+const HOLD_ROD_IT = { where: 'world', x: 0, z: 0, r: 99, label: () => '🎣 Take out your fishing rod (5)', act: () => setRod(true) };
+function updateRod(dt) {
+  if (!S) return; document.body.classList.toggle('incave', WHERE !== 'world');
+  if (!FINN && WHERE === 'world' && worldGroup && worldGroup.children.length > 50) placeFinn();
+  if (FINN) { const showFinn = S.rodQ !== 'done'; if (FINN.mark) { FINN.mark.visible = showFinn && !mapMode; FINN.mark.position.y = LAND + 3 + Math.sin(TIME * 2.5) * 0.2; }
+    if (FINN.caveMark) { FINN.caveMark.visible = S.rodQ === 'active'; FINN.caveMark.material.opacity = 0.6 + Math.sin(TIME * 3) * 0.25; } }
+  // finished the cave?
+  if (S.rodQ === 'active' && WHERE === 'cave' && CAVE && CAVE.def && CAVE.def.id === ROD_CAVE && caveEnemies.length && caveEnemies.every(e => !e.alive)) {
+    S.rodQ = 'found'; sfx('questComplete'); celebrate(0x7fd8ff, false); banner('TACKLE BOX FOUND!', 'Bring it back to Fisher Finn near Willow Village.'); const ba = $('ban-art'); if (ba) { ba.innerHTML = rodArt(90); ba.style.display = ''; } saveGame(); }
+  if (P.rodOn && (P.flying || P.dead || !hasRod())) setRod(false, true);
+  const r = ensureHeldRod(); if (!r) return;
+  const u = P.mesh.userData; if (u.sword) u.sword.visible = !P.rodOn; r.visible = !!P.rodOn;
+  const F = FISHING, tipObj = r.children[0].userData.tip;
+  if (!P.rodOn) { rodLine.visible = rodBob.visible = false; return; }
+  // rod swing: pulled back, then whipped forward to throw the bobber
+  let ang = -0.35;
+  if (F && F.phase === 'cast') { const k = 1 - F.castT / F.castLen; ang = k < 0.4 ? lerp(-0.35, -1.55, smooth(0, 0.4, k)) : k < 0.62 ? lerp(-1.55, 0.55, smooth(0.4, 0.62, k)) : lerp(0.55, 0.15, smooth(0.62, 1, k)); }
+  else if (F) ang = 0.15 + (F.phase === 'reel' ? Math.sin(TIME * 18) * 0.08 : F.phase === 'bite' ? Math.sin(TIME * 30) * 0.06 : 0);
+  r.rotation.x = ang;
+  P.mesh.updateMatrixWorld(true); const tip = new V3(); tipObj.getWorldPosition(tip);
+  const lp = rodLine.geometry.attributes.position; rodLine.visible = rodBob.visible = true;
+  if (F) { rodBob.position.copy(F.bobPos || tip); }
+  else { rodBob.position.set(tip.x, tip.y - 1.0 + Math.sin(TIME * 2) * 0.03, tip.z); }
+  lp.setXYZ(0, tip.x, tip.y, tip.z); lp.setXYZ(1, rodBob.position.x, rodBob.position.y + 0.3, rodBob.position.z); lp.needsUpdate = true;
+}
+
+// ---------- LESS LAG (Dec 12, PJ) ----------
+// 1) The ground is cut into pieces, so only the pieces you can see get drawn.
+// 2) The world map uses a lighter copy of the ground and hides tiny things (grass, flowers, fence posts...).
+// 3) Things that never move (houses, fences, rocks...) stop being re-measured every frame.
+function chunkTerrain(geo, material, group, gx, gy) {
+  const pos = geo.attributes.position, nrm = geo.attributes.normal, col = geo.attributes.color, W = gx + 1, T = 25;
+  for (let cy = 0; cy < gy; cy += T) for (let cx = 0; cx < gx; cx += T) {
+    const ex = Math.min(gx, cx + T), ey = Math.min(gy, cy + T), w = ex - cx + 1, h = ey - cy + 1, n = w * h;
+    const P3 = new Float32Array(n * 3), N3 = new Float32Array(n * 3), C3 = new Float32Array(n * 3);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const src = (cy + j) * W + (cx + i), d = (j * w + i) * 3;
+      P3[d] = pos.getX(src); P3[d + 1] = pos.getY(src); P3[d + 2] = pos.getZ(src); N3[d] = nrm.getX(src); N3[d + 1] = nrm.getY(src); N3[d + 2] = nrm.getZ(src); C3[d] = col.getX(src); C3[d + 1] = col.getY(src); C3[d + 2] = col.getZ(src); }
+    const idx = [];
+    for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i, b = (j + 1) * w + i, c = (j + 1) * w + i + 1, d = j * w + i + 1; idx.push(a, b, d, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N3, 3)); g.setAttribute('color', new THREE.BufferAttribute(C3, 3));
+    g.setIndex(idx); g.computeBoundingSphere(); g.computeBoundingBox();
+    const m = new THREE.Mesh(g, material); m.userData.chunk = { x0: P3[0], z0: P3[2] }; group.add(m); TERRAIN_CHUNKS.push(m);
+  }
+}
+function buildLowTerrain(group, material, S, gx, gy) {
+  const geo = new THREE.PlaneGeometry(S, S + 200, gx, gy); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -100);
+  const p = geo.attributes.position, cols = new Float32Array(p.count * 3), c = new THREE.Color(), zc = new THREE.Color(), tmp = new THREE.Color(), zoneCols = ZONES.map(z => new THREE.Color(z.color));
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), h = heightAt(x, z); p.setY(i, h); terrainColor(x, z, h, c, tmp, zc, zoneCols); cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; }
+  geo.computeVertexNormals(); geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const m = new THREE.Mesh(geo, material); m.visible = false; group.add(m); TERRAIN_LOW = m; return m;
+}
+function collectMapSmall() {
+  MAP_SMALL = []; const sph = new THREE.Sphere(), sc = new V3();
+  const walk = o => { for (const ch of o.children) {
+    if (ch.userData && (ch.userData.parts || ch.userData.pickup)) continue;   // monsters and pickups are hidden separately
+    if (ch.userData && ch.userData.g) { if (ch !== P.mesh) MAP_SMALL.push(ch); continue; }   // villagers are too small to see on the map
+    if (ch.isInstancedMesh) { if (!ch.geometry.boundingSphere) ch.geometry.computeBoundingSphere(); if (ch.geometry.boundingSphere.radius < 0.7) MAP_SMALL.push(ch); continue; }
+    if (ch.isMesh && !TERRAIN_CHUNKS.includes(ch) && ch !== TERRAIN_LOW) { if (!ch.geometry.boundingSphere) ch.geometry.computeBoundingSphere(); ch.getWorldScale(sc); if (ch.geometry.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z) < 2) { MAP_SMALL.push(ch); continue; } }
+    walk(ch); } };
+  walk(worldGroup);
+}
+function updateMapLod() {
+  const want = mapMode && mapK > 0.35 && WHERE === 'world';
+  if (want === mapLodOn) return; mapLodOn = want;
+  if (TERRAIN_LOW) { TERRAIN_LOW.visible = want; for (const c of TERRAIN_CHUNKS) c.visible = !want; }
+  if (!MAP_SMALL) collectMapSmall();
+  if (want) for (const L of [worldEnemies, questEnemies, arenaEnemies]) for (const e of L) if (e.mesh) e.mesh.visible = false;   // the monster loop shows them again after the map
+  for (const o of MAP_SMALL) { if (want) { o.userData.mapWasVisible = o.visible; o.visible = false; } else if (o.userData.mapWasVisible !== undefined) { o.visible = o.userData.mapWasVisible; delete o.userData.mapWasVisible; } }
+}
+// --- freezing things that never move ---
+var FROZEN = null, frozenAt = 0, frozenScan = 0;
+function snapT(o) { const p = o.position, q = o.quaternion, s = o.scale; return [p.x, p.y, p.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z]; }
+function sameT(o, t) { const p = o.position, q = o.quaternion, s = o.scale; return p.x === t[0] && p.y === t[1] && p.z === t[2] && q.x === t[3] && q.y === t[4] && q.z === t[5] && q.w === t[6] && s.x === t[7] && s.y === t[8] && s.z === t[9]; }
+function skipHiddenMatrices() {   // hidden things (far-away monsters, the world while you're in a cave...) aren't re-measured each frame
+  for (const ch of scene.children) ch.matrixWorldAutoUpdate = ch.visible;
+  if (worldGroup.visible) for (const ch of worldGroup.children) ch.matrixWorldAutoUpdate = ch.visible;
+}
+function updateFreeze(dt) {
+  skipHiddenMatrices();
+  if (WHERE !== 'world' || !worldGroup) return;
+  const now = performance.now() / 1000; if (!frozenAt) frozenAt = now; const age = now - frozenAt;
+  if (!FROZEN && age > 1) {   // first look: remember where everything is
+    FROZEN = { cand: [], list: [] };
+    const walk = o => { for (const ch of o.children) { const ud = ch.userData; if (ud && Object.keys(ud).some(k => k !== 'chunk' && k !== 'secretWasVisible' && k !== 'mapWasVisible')) continue; if (ch.isSprite || ch.isLine || ch.isPoints) continue; FROZEN.cand.push([ch, snapT(ch)]); walk(ch); } };
+    walk(worldGroup); return;
+  }
+  if (FROZEN && FROZEN.cand && age > 4) {   // 3 seconds later: whatever didn't move gets frozen
+    for (const [o, t] of FROZEN.cand) if (sameT(o, t) && o.parent) { o.updateMatrix(); o.matrixAutoUpdate = false; FROZEN.list.push([o, t]); }
+    FROZEN.cand = null; return;
+  }
+  if (FROZEN && FROZEN.list.length) {   // safety net: if code moves a frozen thing later, it wakes up again
+    const L = FROZEN.list, n = Math.min(L.length, 1500);
+    for (let k = 0; k < n; k++) { frozenScan = (frozenScan + 1) % L.length; const it = L[frozenScan]; if (!it) continue; const [o, t] = it;
+      if (!sameT(o, t)) { o.matrixAutoUpdate = true; L[frozenScan] = L[L.length - 1]; L.pop(); if (!L.length) break; } }
+  }
+}
+
+// ---------- XP ORBS + GOLD LYING AROUND (Dec 12, PJ) ----------
+// Little blue XP orbs and shiny gold coins sit around the land. Walk over them to collect.
+// They come back after a few minutes.
+var PICKUPS = null;
+function pickupChime(gold) { if (!sndOK() || !SND.on.sfx) return; const t = SND.ctx.currentTime + 0.01; tone(gold ? 1320 : 990, t, 0.09, { type: 'triangle', vol: 0.12 }); tone(gold ? 1760 : 1480, t + 0.07, 0.12, { type: 'triangle', vol: 0.1 }); }
+function makeXpOrb() {
+  const g = new THREE.Group(); g.userData.pickup = true;
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), new THREE.MeshPhongMaterial({ color: 0x3fa8ff, emissive: 0x1a5aff, emissiveIntensity: 0.9, shininess: 120, transparent: true, opacity: 0.92 }));
+  const inner = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), new THREE.MeshBasicMaterial({ color: 0xe8f8ff }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.035, 6, 28), new THREE.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); ring.rotation.x = 1.2;
+  const halo = glowSprite(0x4fb0ff, 2.0, 0.75);
+  g.add(core, inner, ring, halo); g.userData.spin = ring; return g;
+}
+function makeGoldPickup() {
+  const g = new THREE.Group(); g.userData.pickup = true; const gold = new THREE.MeshPhongMaterial({ color: 0xffc92e, emissive: 0x7a4a00, emissiveIntensity: 0.5, shininess: 140, specular: 0xfff2b0 });
+  const coin = new THREE.Group();
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.09, 20), gold); face.rotation.x = Math.PI / 2; coin.add(face);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.045, 6, 20), gold); coin.add(rim);
+  const star = new THREE.Mesh(new THREE.CircleGeometry(0.17, 5), new THREE.MeshPhongMaterial({ color: 0xe8a010, emissive: 0x6a3a00, shininess: 120 })); star.position.z = 0.05; star.rotation.z = Math.PI / 2; coin.add(star);
+  const star2 = star.clone(); star2.position.z = -0.05; star2.rotation.y = Math.PI; coin.add(star2);
+  // a tiny stack of coins underneath
+  for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.07, 16), gold); c.position.set((i - 1) * 0.12, -0.62 + i * 0.075, (i % 2) * 0.08); g.add(c); }
+  const halo = glowSprite(0xffd54a, 2.0, 0.75);
+  coin.position.y = 0.15; coin.scale.setScalar(1.45); g.add(coin, halo); g.userData.spin = coin; return g;
+}
+function placePickups() {
+  PICKUPS = []; const rng = mulberry32(777);
+  const want = { xp: 70, gold: 70 };
+  for (const kind of ['xp', 'gold']) { let n = 0;
+    for (let tries = 0; tries < 6000 && n < want[kind]; tries++) {
+      const x = (rng() - 0.5) * 300, z = (rng() - 0.5) * 300 - (rng() < 0.15 ? 150 : 0);
+      if (!inWorld(x, z)) continue; const h = heightAt(x, z);
+      if (h < 0.5 || h > 16 || obstacleNear(x, z, 1.4) || nearPlace(x, z, 0) || arenaAt(x, z, 3)) continue;
+      if (PICKUPS.some(p => Math.hypot(p.x - x, p.z - z) < 9)) continue;
+      const m = kind === 'xp' ? makeXpOrb() : makeGoldPickup(); m.position.set(x, h + 0.9, z); m.visible = false; worldGroup.add(m);
+      PICKUPS.push({ kind, x, z, y: h + 0.9, m, ph: rng() * 6, back: 0 }); n++;
+    } }
+}
+function updatePickups(dt) {
+  if (WHERE !== 'world' || !S || S.tut < 5) { if (PICKUPS) for (const p of PICKUPS) p.m.visible = false; return; }
+  if (!PICKUPS) placePickups();
+  const now = performance.now() / 1000;
+  for (const p of PICKUPS) {
+    if (p.back > now) { p.m.visible = false; continue; }
+    const dx = p.x - P.pos.x, dz = p.z - P.pos.z, d2 = dx * dx + dz * dz;
+    const show = d2 < 70 * 70 && !mapMode; p.m.visible = show; if (!show) continue;
+    p.m.position.y = p.y + Math.sin(TIME * 2.4 + p.ph) * 0.18; p.m.userData.spin.rotation[p.kind === 'xp' ? 'z' : 'y'] += dt * (p.kind === 'xp' ? 1.6 : 2.8);
+    if (d2 < 2.0 * 2.0 && !P.dead && !P.flying) {   // collected!
+      p.back = now + 240 + Math.random() * 120; p.m.visible = false; pickupChime(p.kind === 'gold');
+      if (p.kind === 'xp') { const n = Math.max(3, Math.round(SETTINGS.xpBase(Math.max(1, S.level)) * 0.06)); gainXp(n); sparkle(p.x, p.y, p.z, 0x7fd0ff, 14, 3, 0.5); }
+      else { const n = Math.round(6 + S.level * 2.5 + Math.random() * 8); giveGold(n); floatNum(P.pos, '+' + n + ' gold', '#ffd54a'); sparkle(p.x, p.y, p.z, 0xffd54a, 14, 3, 0.5); }
+    }
+  }
+}
 
 // ---------- per-frame ----------
 function updateExtras(dt) { if (!playing || !S) return; updateNewStuff(dt); updateGuide(); updateTimer(dt); checkAch(dt); checkVisits(dt); }
