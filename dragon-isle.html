@@ -2061,9 +2061,12 @@ const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 230);
 const hemi = new THREE.HemisphereLight(0xe8f6ff, 0x5f8a4a, 0.82); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d0, 0.95); sun.position.set(40, 80, 50); scene.add(sun);
 const torch = new THREE.PointLight(0xffc07a, 0, 34, 1); scene.add(torch);
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h);   // also resets the canvas size on screen when the device turns camera.aspect = w / h;
-  // phone held upright: widen the view so you still see as much to the left and right as on a square screen (not cramped)
-  const a = w / h, baseV = 50 * Math.PI / 180; camera.fov = a >= 1 ? 50 : Math.min(78, 2 * Math.atan(Math.tan(baseV / 2) / a) * 180 / Math.PI);
+let VIEW_FIT = 1;
+function resize() {
+  const w = innerWidth, h = innerHeight, a = w / h;
+  renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';   // always fill the screen
+  camera.aspect = a; camera.fov = 50;   // (a bug here left the old shape and STRETCHED the picture; fixed Dec 12)
+  VIEW_FIT = a >= 1 ? 1 : Math.min(1.8, Math.pow(1 / a, 0.75));   // phone upright: camera moves back a little instead of a stretchy wide lens
   camera.updateProjectionMatrix();
   try { if (TOUCH.on) { TOUCH.on = false; TOUCH.id = null; const k = document.getElementById('joy-knob'); if (k) k.style.transform = ''; }   // rotating mid-drag: let go of the joystick
   if (mapLabels && mapMode) updateMapLabels(); } catch (e) { /* still starting up */ }
@@ -3194,7 +3197,7 @@ try { Object.assign(USERSET, JSON.parse(localStorage.getItem('dragonisle_setting
 function applySettings() {
   try { localStorage.setItem('dragonisle_settings', JSON.stringify(USERSET)); } catch (e) {}
   const low = USERSET.gfx === 'low';
-  renderer.setPixelRatio(low ? 0.65 : Math.min(window.devicePixelRatio || 1, 1.25)); renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(low ? 0.65 : Math.min(window.devicePixelRatio || 1, 1.25)); renderer.setSize(innerWidth, innerHeight, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
   SMALL_DECOR.forEach(m => m.visible = !low);
   if (pollen) pollen.forEach(p => p.sp.visible = !low);
   BASE_FAR = low ? 150 : 230; curFar = -1;
@@ -4392,7 +4395,7 @@ function loop(now) {
     const k = 1 - Math.exp(-dt * CAM.follow);
     camFocus.x += (P.pos.x + camLead.x - camFocus.x) * k; camFocus.z += (P.pos.z + camLead.z - camFocus.z) * k;
     camFocus.y += (P.pos.y + CAM.height - camFocus.y) * (1 - Math.exp(-dt * 2.5));   // slower up/down so bumps don't jiggle the view
-    const d = (WHERE === 'cave' ? CAM.caveDist : CAM.dist) * camZoom;
+    const d = (WHERE === 'cave' ? CAM.caveDist : CAM.dist) * camZoom * VIEW_FIT;
     camera.position.set(camFocus.x, camFocus.y + Math.sin(CAM.pitch) * d, camFocus.z + Math.cos(CAM.pitch) * d);
     if (shakeT > 0) { shakeT -= dt; const a = shakeT * shakeT; camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; }
     if (mapK > 0.001) mapCamera(); else { camera.lookAt(camFocus); setFar(0); }
