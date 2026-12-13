@@ -651,14 +651,14 @@ QUESTS.push(
   SHORT('s19', 'b4', 'Ash Wraiths', 62, 'ash', 'wraith', 'Ash Wraith', 0x6a6a6a, 1.9, 4, 'Gray wraiths drift through the ashes, chilling everything they touch.'),
   SHORT('s20', 'b4', 'Lava Golem', 70, 'ash', 'golem', 'Lava Golem', 0xff5a1f, 1.9, 3, 'A golem made of hot rock is melting the road.'),
   SHORT('s21', 'b4', 'Burning Bones', 80, 'ash', 'skeleton', 'Burning Bones', 0xff7a3d, 2.0, 5, 'A flaming skeleton army marches near the Peak.'),
-  // ---- THE FALLEN STAR (Glimmerhold, Lv 97–100): the only way to get the Starfall Sword ----
-  SHORT('star1', 'b3', 'The Night the Sky Cracked', 97, 'crystal', 'wisp', 'Shard Wisp', 0xfff0a0, 2.2, 5, 'Last night a star fell on the Crystal Hills with a BOOM that shook every window in Glimmerhold. Now wisps made of starlight are zapping anyone who goes near the crater.',
+  // ---- THE FALLEN STAR (Glimmerhold, Lv 122–125; was 97–100, PJ Dec 12): the only way to get the Starfall Sword (now Lv 3) ----
+  SHORT('star1', 'b3', 'The Night the Sky Cracked', 122, 'crystal', 'wisp', 'Shard Wisp', 0xfff0a0, 2.2, 5, 'Last night a star fell on the Crystal Hills with a BOOM that shook every window in Glimmerhold. Now wisps made of starlight are zapping anyone who goes near the crater.',
     { story: 'star', ch: 1, thanks: 'At the edge of the crater you find a burned piece of gold metal with tiny writing on it: <i>"STARFALL. Forged in the sky, for the hero who saves the island."</i> It is part of a sword handle! But where is the rest?' }),
-  SHORT('star2', 'b3', 'The Starsmith', 98, 'crystal', 'golem', 'Starsteel Golem', 0xd8c070, 2.4, 3, 'Only one smith ever worked with star metal: Old Master Corwin of Glimmerhold. A golem made of fallen starsteel has trapped him inside his own forge.',
+  SHORT('star2', 'b3', 'The Starsmith', 123, 'crystal', 'golem', 'Starsteel Golem', 0xd8c070, 2.4, 3, 'Only one smith ever worked with star metal: Old Master Corwin of Glimmerhold. A golem made of fallen starsteel has trapped him inside his own forge.',
     { story: 'star', ch: 2, after: 'star1', rescue: { name: 'Master Corwin', village: 'glimmer', look: [0x8a5a2a, 0xe8e8e8, 'helm'] }, thanks: 'That metal is starsteel! The Starfall Sword was broken into pieces long ago, so no villain could ever use it. Last night its blade fell back from the sky. But the Star Crystal that makes it shine was stolen by phantoms that hide from the light.' }),
-  SHORT('star3', 'b3', 'Phantoms of the Eclipse', 99, 'crystal', 'wraith', 'Eclipse Phantom', 0x1a1030, 2.4, 5, 'Eclipse Phantoms hate starlight. They stole the Star Crystal and are trying to put out its light forever. Get it back before it goes dark!',
+  SHORT('star3', 'b3', 'Phantoms of the Eclipse', 124, 'crystal', 'wraith', 'Eclipse Phantom', 0x1a1030, 2.4, 5, 'Eclipse Phantoms hate starlight. They stole the Star Crystal and are trying to put out its light forever. Get it back before it goes dark!',
     { story: 'star', ch: 3, after: 'star2', thanks: 'You grab the Star Crystal and it blazes so bright that the phantoms melt away. Master Corwin\'s voice rings out: "Bring the handle and the crystal to the crater. But be warned: the sword has a guardian. Only a true hero may lift it."' }),
-  SHORT('star4', 'b3', 'The Starfall Sword', 100, 'crystal', 'golem', 'The Star Guardian', 0xffe066, 3.0, 5, 'A giant made of starlight stands over the crater, holding the broken Starfall Sword. It will only give the sword to someone who can beat it. This is a <b>level 100</b> fight. Bring your best gear and lots of potions!',
+  SHORT('star4', 'b3', 'The Starfall Sword', 125, 'crystal', 'golem', 'The Star Guardian', 0xffe066, 3.0, 5, 'A giant made of starlight stands over the crater, holding the broken Starfall Sword. It will only give the sword to someone who can beat it. This is a <b>level 100</b> fight. Bring your best gear and lots of potions!',
     { story: 'star', ch: 4, after: 'star3', minionType: 'wisp', weapon: 6, thanks: 'The Star Guardian kneels and holds out the sword. The handle, the blade and the Star Crystal snap together in a flash of light. <b>The Starfall Sword</b> is yours: the strongest blade on Dragon Isle!' }),
   // ---- POWER STORIES: each power is a 4-chapter story. Every chapter unlocks the next one. ----
   SHORT('abWater1', 'b2', 'Ice in Summer', 25, 'high', 'slime', 'Frostbite Slime', 0xa8e8ff, 1.9, 3, 'It is the middle of summer, but the big Highland lake froze solid overnight. The fishers saw icy slimes crawling out of the water at dawn. Find out where they came from.',
@@ -3866,7 +3866,8 @@ function questKill(e) {
   setTimeout(() => {
     gainXp(SETTINGS.xpBase(q.level) * SETTINGS.questXpMult); giveGold(questGold(q));
     if (q.final) chestReward(6, 'any', 3);
-    if (q.weapon != null) { giveWeapon(q.weapon, 1); setTimeout(() => showChapter(q, true), 1600); }
+    if (q.weapon != null) { giveWeapon(q.weapon, 3);   // the Starfall Sword comes at Lv 3 (PJ)
+    setTimeout(() => showChapter(q, true), 1600); }
     if (q.ability) givePower(q);
     saveGame(); if (q.rescue) showRescue(q); else if (q.story && !q.ability && q.weapon == null) showChapter(q);
   }, 900);
@@ -4010,7 +4011,7 @@ function openBoard(b) {
     const st = questState(q); const xp = Math.round(SETTINGS.xpBase(q.level) * SETTINGS.questXpMult);
     const need = questAfter(q).filter(id => !S.questsDone.includes(id)).map(id => '"' + QUESTS.find(x => x.id === id).name + '"').join(' and ');
     const btn = st === 'done' ? '<span class="done">✔ Done</span>' : st === 'active' ? `<button class="red" onclick="dropQuest()">Drop</button>` : st === 'locked' ? '<span class="tiny">🔒 Locked</span>' : `<button onclick="acceptQuest(QUESTS.find(q=>q.id==='${q.id}'))">Accept</button>`;
-    const body = st === 'locked' ? `<p><i>This note is too smudged to read... Finish ${need} first.</i></p>` : `<p>${q.desc}</p><p>${q.rescue ? '<b>Rescue:</b> ' + q.rescue.name + ' &nbsp; ' : ''}<b>Reward:</b> ${COIN}<b class="goldtxt">${questGold(q).toLocaleString()}</b> gold + ${xp.toLocaleString()} XP${q.final ? ' + a Legendary reward' : ''}${q.id === 'carmelo' ? ' + ???' : ''}${q.ability ? ' + the power of ' + POWERS[q.ability][0].toLowerCase() : ''}${q.weapon != null ? ' + <b>the Starfall Sword</b>' : ''}</p>`;
+    const body = st === 'locked' ? `<p><i>This note is too smudged to read... Finish ${need} first.</i></p>` : `<p>${q.desc}</p><p>${q.rescue ? '<b>Rescue:</b> ' + q.rescue.name + ' &nbsp; ' : ''}<b>Reward:</b> ${COIN}<b class="goldtxt">${questGold(q).toLocaleString()}</b> gold + ${xp.toLocaleString()} XP${q.final ? ' + a Legendary reward' : ''}${q.id === 'carmelo' ? ' + ???' : ''}${q.ability ? ' + the power of ' + POWERS[q.ability][0].toLowerCase() : ''}${q.weapon != null ? ' + <b>the Starfall Sword (Lv 3)</b>' : ''}</p>`;
     h += `<div class="card ${st === 'done' || st === 'locked' ? 'locked' : ''}"><div class="art-ic sm ${st === 'locked' ? 'shadow' : ''}">${enemyArt(q.leader.type, q.leader.color)}</div><div class="grow">${q.story && st !== 'locked' ? `<div class="chap">📖 ${STORIES[q.story]} · Chapter ${q.ch} of 4</div>` : ''}<h3>${st === 'locked' ? '???' : q.name}${q.rescue ? ' <span class="tiny" style="color:#7b3fd6">★ story</span>' : ''}${q.ability ? ' <span class="tiny" style="color:#0a8ab0">★ story · new power: ' + POWERS[q.ability][0].toLowerCase() + '</span>' : ''} <span class="tiny">Lv ${q.level}</span>${q.level >= S.level + 5 && st !== 'done' ? ' <span class="tiny" style="color:#c0392b">☠ very dangerous</span>' : ''}</h3>${body}</div><div>${btn}</div></div>`;
   });
   openModal(b.name, h);
@@ -4792,7 +4793,7 @@ function rollCredits() {
 function endEnding() {
   ENDING = false; fwOn = false; $('ending').classList.add('hide'); $('hud').classList.remove('hide'); $('end-stage').innerHTML = '';
   const cv = $('fw'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
-  toast('The island is safe! Keep exploring, finish quests and try the Lv 100 Starfall quest and Malvoran.', true); saveGame();
+  toast('The island is safe! Keep exploring, finish quests and try the Lv 125 Starfall quest and Malvoran.', true); saveGame();
 }
 
 // ---------- FAST TRAVEL between villages you've visited (from any Healing Crystal) ----------
