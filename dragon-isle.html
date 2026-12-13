@@ -6074,15 +6074,15 @@ function makeGoldPickup() {
 }
 function placePickups() {
   PICKUPS = []; const rng = mulberry32(777);
-  const want = { xp: 70, gold: 70 };
+  const want = { xp: 30, gold: 30 };   // PJ: fewer of them (was 70 each)
   for (const kind of ['xp', 'gold']) { let n = 0;
     for (let tries = 0; tries < 6000 && n < want[kind]; tries++) {
       const x = (rng() - 0.5) * 300, z = (rng() - 0.5) * 300 - (rng() < 0.15 ? 150 : 0);
       if (!inWorld(x, z)) continue; const h = heightAt(x, z);
       if (h < 0.5 || h > 16 || obstacleNear(x, z, 1.4) || nearPlace(x, z, 0) || arenaAt(x, z, 3)) continue;
-      if (PICKUPS.some(p => Math.hypot(p.x - x, p.z - z) < 9)) continue;
-      const m = kind === 'xp' ? makeXpOrb() : makeGoldPickup(); m.position.set(x, h + 0.9, z); m.visible = false; worldGroup.add(m);
-      PICKUPS.push({ kind, x, z, y: h + 0.9, m, ph: rng() * 6, back: 0 }); n++;
+      if (PICKUPS.some(p => Math.hypot(p.x - x, p.z - z) < 18)) continue;
+      const m = kind === 'xp' ? makeXpOrb() : makeGoldPickup(); m.scale.setScalar(1.45); m.rotation.y = rng() * 6.28; m.position.set(x, h + 1.15, z); m.visible = false; worldGroup.add(m);
+      PICKUPS.push({ kind, x, z, y: h + 1.15, m, ph: rng() * 6, back: 0 }); n++;
     } }
 }
 function updatePickups(dt) {
@@ -6093,7 +6093,7 @@ function updatePickups(dt) {
     if (p.back > now) { p.m.visible = false; continue; }
     const dx = p.x - P.pos.x, dz = p.z - P.pos.z, d2 = dx * dx + dz * dz;
     const show = d2 < 70 * 70 && !mapMode; p.m.visible = show; if (!show) continue;
-    p.m.position.y = p.y + Math.sin(TIME * 2.4 + p.ph) * 0.18; p.m.userData.spin.rotation[p.kind === 'xp' ? 'z' : 'y'] += dt * (p.kind === 'xp' ? 1.6 : 2.8);
+    p.m.position.y = p.y + Math.sin(TIME * 2.4 + p.ph) * 0.18; /* PJ: they don't spin any more, just bob gently */
     if (d2 < 2.0 * 2.0 && !P.dead && !P.flying) {   // collected!
       p.back = now + 240 + Math.random() * 120; p.m.visible = false; pickupChime(p.kind === 'gold');
       if (p.kind === 'xp') { const n = Math.max(3, Math.round(SETTINGS.xpBase(Math.max(1, S.level)) * 0.06)); gainXp(n); sparkle(p.x, p.y, p.z, 0x7fd0ff, 14, 3, 0.5); }
