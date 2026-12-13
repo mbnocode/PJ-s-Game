@@ -6862,7 +6862,7 @@ function pvpStartMatch() {
 }
 function pvpStartRound() {
   PVP.round++; PVP.roundOver = false; PVP.countT = 3.2; P.pvpDown = false; PVP.foe.down = false;
-  P.maxMana = 200; P.hp = P.maxHp; P.mana = 200; P.armor = P.maxArmor; P.slowT = 0; P.blocking = false; P.shieldBrokenT = 0; P.pos.copy(PVP.spawn);   // PJ: everyone gets 200 mana P.face = PVP.spawn.z < 0 ? 0 : Math.PI;
+  recalcStats(); P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor;   // PJ: everyone fights with their own normal health and mana P.slowT = 0; P.blocking = false; P.shieldBrokenT = 0; P.pos.copy(PVP.spawn); P.face = PVP.spawn.z < 0 ? 0 : Math.PI;
   PVP.foe.pos.copy(PVP.foeSpawn); PVP.foe.tgt.copy(PVP.foeSpawn); clearHazards(); enemyShots.length = 0;
   banner('ROUND ' + PVP.round, escH(USER) + '  vs  ' + escH(PVP.foeInfo.name));
 }
