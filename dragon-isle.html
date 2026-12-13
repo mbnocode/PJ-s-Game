@@ -133,11 +133,8 @@ body.touchmode, body.touchmode canvas { touch-action: none; overscroll-behavior:
   body.touchmode #banner h1, body.touchmode #banner .t { font-size: 34px; }
   body.touchmode .modal .panel, body.touchmode #modal .panel { width: 96vw; max-height: 86vh; }
   /* Dec 12 phone fixes: nothing on top of the stats panel, the minimap or the touch buttons */
-  body.touchmode #runtimer { left: 14px; right: auto; top: 118px; font-size: 13px; text-align: left; }
-  body.touchmode #clock { left: 14px; right: auto; top: 100px; width: auto; text-align: left; font-size: 12px; }
   body.touchmode .toast { font-size: 14px; max-width: 80vw; }
   body.touchmode .toast.big { font-size: 18px; }
-  body.touchmode #reel { bottom: auto; top: 44px; width: min(420px, 58vw); padding: 6px 10px 8px; }
   body.touchmode #reel .reel-t { font-size: 12px; margin-bottom: 5px; }
   body.touchmode #reel-bar { height: 30px; }
   body.touchmode #maplabels .ml.cave:not(.done) { font-size: 0; width: 9px; height: 9px; padding: 0; border-width: 2px; }
@@ -145,18 +142,51 @@ body.touchmode, body.touchmode canvas { touch-action: none; overscroll-behavior:
   body.touchmode #maplabels .ml { font-size: 10px; }
   body.touchmode #maplabels .mapcount { top: 44px; font-size: 11px; white-space: normal; max-width: 70vw; text-align: center; }
 }
-@media (orientation: portrait) and (max-width: 600px) {
-  body.touchmode #corner { top: 132px; left: auto; right: 10px; flex-direction: column; align-items: flex-end; gap: 6px; }
-  body.touchmode #prompt { top: auto; bottom: 280px; }
-  body.touchmode #reel { top: 280px; width: 90vw; }
-  body.touchmode #toasts { top: 270px; }
-  body.touchmode #dialog { bottom: 290px; }
-  body.touchmode #maplabels .mapcount { top: 160px; left: 14px; transform: none; text-align: left; max-width: 58vw; }
+
+body.touchmode .panel { max-height: 96vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+/* ===== Dec 12: phones and tablets in ANY direction (turn the device and nothing is cramped) ===== */
+body.touchmode #t-use { bottom: 206px; }
+body.touchmode.reeling #prompt { display: none; }
+body.touchmode #corner { bottom: auto; top: 8px; left: 50%; transform: translateX(-50%); flex-direction: row; gap: 10px; }
+body.touchmode #runtimer { left: 14px; right: auto; top: 196px; text-align: left; }
+body.touchmode #toasts { max-width: calc(100vw - 600px); }
+body.touchmode #reel { top: auto; bottom: 84px; width: min(420px, calc(100vw - 420px)); }
+@media (max-width: 900px), (max-height: 520px) {
+  body.touchmode #clock { left: 14px; right: auto; top: 132px; width: auto; text-align: left; font-size: 12px; }
+  body.touchmode #runtimer { top: 150px; font-size: 13px; }
+}
+/* sideways phone */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.touchmode #corner { left: 222px; transform: none; }
+  body.touchmode #toasts { top: auto; bottom: 140px; max-width: calc(100vw - 470px); }
+  body.touchmode.reeling #runtimer { display: none; }
+  body.touchmode #reel { top: 44px; bottom: auto; width: min(380px, calc(100vw - 400px)); padding: 5px 8px 6px; }
+  body.touchmode #runtimer { top: 131px; left: 150px; font-size: 12px; }
+  body.touchmode #reel .reel-t { font-size: 11px; margin-bottom: 4px; } body.touchmode #reel-bar { height: 24px; } body.touchmode #reel-dots { margin-top: 4px; }
+  body.touchmode #dialog { top: 44px; bottom: auto; width: calc(100vw - 400px); font-size: 13px; padding: 8px 12px; }
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  body.touchmode #mini { width: 82px; height: 82px; }
+  body.touchmode #stats { transform: scale(.64); }
+  body.touchmode #clock { top: 118px; } body.touchmode #runtimer { top: 116px; }
+  body.touchmode #zoom { right: 102px; }
+}
+/* upright phone or tablet */
+@media (orientation: portrait) {
+  body.touchmode #corner { top: 132px; left: auto; right: 10px; transform: none; flex-direction: column; align-items: flex-end; gap: 6px; }
+  body.touchmode #prompt { top: auto; bottom: 270px; }
+  body.touchmode #reel { top: 180px; bottom: auto; left: 14px; transform: none; width: calc(100vw - 150px); padding: 5px 8px 6px; }
+  body.touchmode #reel .reel-t { font-size: 11px; margin-bottom: 4px; } body.touchmode #reel-bar { height: 24px; } body.touchmode #reel-dots { margin-top: 4px; }
+  body.touchmode #toasts { top: 270px; max-width: 86vw; }
+  body.touchmode #dialog { bottom: 316px; font-size: 13px; }
+  body.touchmode #maplabels .mapcount { top: 180px; left: 14px; transform: none; text-align: left; max-width: calc(100vw - 150px); }
   body.touchmode .card.restcard { flex-wrap: wrap; }
   body.touchmode .card.restcard .grow { flex-basis: 70%; }
 }
-
-body.touchmode .panel { max-height: 96vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+@media (orientation: portrait) and (max-width: 380px) {
+  body.touchmode #stats { transform: scale(.66); }
+  body.touchmode #clock { top: 122px; } body.touchmode #runtimer { top: 140px; }
+}
 body.touch-big #joy { transform: scale(1.25); transform-origin: bottom left; } body.touch-big .tb { transform: scale(1.22); }
 body.touch-small #joy { transform: scale(0.8); transform-origin: bottom left; } body.touch-small .tb { transform: scale(0.82); }
 .tabs { display: flex; gap: 6px; margin: 6px 0 10px; } .setbtns { display: flex; gap: 6px; align-items: center; }
@@ -1992,8 +2022,18 @@ const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 230);
 const hemi = new THREE.HemisphereLight(0xe8f6ff, 0x5f8a4a, 0.82); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d0, 0.95); sun.position.set(40, 80, 50); scene.add(sun);
 const torch = new THREE.PointLight(0xffc07a, 0, 34, 1); scene.add(torch);
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h);   // also resets the canvas size on screen when the device turns camera.aspect = w / h;
+  // phone held upright: widen the view so you still see as much to the left and right as on a square screen (not cramped)
+  const a = w / h, baseV = 50 * Math.PI / 180; camera.fov = a >= 1 ? 50 : Math.min(78, 2 * Math.atan(Math.tan(baseV / 2) / a) * 180 / Math.PI);
+  camera.updateProjectionMatrix();
+  try { if (TOUCH.on) { TOUCH.on = false; TOUCH.id = null; const k = document.getElementById('joy-knob'); if (k) k.style.transform = ''; }   // rotating mid-drag: let go of the joystick
+  if (mapLabels && mapMode) updateMapLabels(); } catch (e) { /* still starting up */ }
+}
 addEventListener('resize', resize); resize();
+// rotating a phone: some phones report the new size a moment late, so check again
+const resizeSoon = () => { resize(); setTimeout(resize, 150); setTimeout(resize, 500); };
+addEventListener('orientationchange', resizeSoon); if (window.visualViewport) visualViewport.addEventListener('resize', resizeSoon);
+if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', resizeSoon);
 // Cat Quest-style camera: fixed angle from above, never rotates, glides smoothly after the hero
 // and leans a little ahead in the direction you're walking.
 const CAM = { pitch: 48 * Math.PI / 180, dist: 25, caveDist: 20, follow: 5, height: 2.2, lead: 0.3, maxLead: 2.5 };
@@ -4909,7 +4949,7 @@ function startFishing() {
   if (!S.fishTip) { S.fishTip = 1; toast(IS_TOUCH ? '🎣 Wait for the bobber to dip, then tap E fast!' : '🎣 Wait for the bobber to dip, then press E (or Space, or tap) fast!', true); }
 }
 function endFishing(msg) {
-  if (!FISHING) return; const f = FISHING; FISHING = null; worldGroup.remove(f.g); disposeTree(f.g); $('reel').classList.add('hide'); if (msg) toast(msg);
+  if (!FISHING) return; const f = FISHING; FISHING = null; worldGroup.remove(f.g); disposeTree(f.g); $('reel').classList.add('hide'); document.body.classList.remove('reeling'); if (msg) toast(msg);
 }
 function fishAction() {
   const F = FISHING; if (!F) return false;
@@ -4917,7 +4957,7 @@ function fishAction() {
   if (F.phase === 'bite') {
     F.fish = pickFish(F.water); const R = FISH_RARITY[F.fish.r];
     F.phase = 'reel'; F.m = 0; F.dir = 1; F.speed = 0.8 * R.speed; F.hits = 0; F.need = R.hits; F.miss = 0; F.zone = R.zone; F.c = 0.25 + Math.random() * 0.5;
-    $('reel').classList.remove('hide'); drawReel(); plop(true); return true;
+    $('reel').classList.remove('hide'); document.body.classList.add('reeling'); drawReel(); plop(true); return true;
   }
   if (F.phase === 'reel') {
     if (Math.abs(F.m - F.c) <= F.zone / 2) {
@@ -5055,7 +5095,9 @@ ACH.push(
   ['cavesall', '🗺️', 'Spelunker', 'Complete every cave on the island.', () => cavesDone() >= CAVE_LIST().length],
   ['ngplus', '♾️', 'Here We Go Again', 'Start New Game+.', () => (S.ng || 0) >= 1],
 );
-function updateNewStuff(dt) { updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
+function keepGuideLabelOnScreen() { const gl = $('g-label'); if (!gl || !gl.offsetWidth) return; const m0 = parseFloat(gl.style.marginLeft) || 0, r = gl.getBoundingClientRect(), L = r.left - m0, R = r.right - m0;
+  const m = L < 6 ? 6 - L : R > innerWidth - 6 ? innerWidth - 6 - R : 0; if (Math.abs(m - m0) > 0.5) gl.style.marginLeft = m + 'px'; }
+function updateNewStuff(dt) { keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt); }
 
 // =====================================================================
 //  COOLER CAVES + SUNKEN TREASURE GROTTOS (Dec 12)
