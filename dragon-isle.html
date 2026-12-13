@@ -2813,7 +2813,7 @@ function buildVillage(v) {
     if (!villageFree(v, x, z, taken)) continue;
     const M = MAGES[v.id], mg = makeMage(M); mg.position.set(x, 0, z); mg.rotation.y = Math.atan2(v.x - x, v.z - z); worldGroup.add(mg);
     const rune = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.35, 32), new THREE.MeshBasicMaterial({ color: M.gem, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide })); rune.rotation.x = -Math.PI / 2; rune.position.set(x, 0.07, z); worldGroup.add(rune);
-    addObstacle(x, z, 0.8); taken.push([x, z, 3]);
+    addObstacle(x, z, 0.8); taken.push([x, z, 3]); placeTemple(M.gem, x, z, v.x, v.z);   // an astral temple behind the mage
     interact.push({ x, z, r: 3, where: 'world', label: () => 'Talk to ' + M.name, act: () => enterAstral(v.id) });
     break;
   }
@@ -5181,7 +5181,7 @@ ACH.push(
 );
 function keepGuideLabelOnScreen() { const gl = $('g-label'); if (!gl || !gl.offsetWidth) return; const m0 = parseFloat(gl.style.marginLeft) || 0, r = gl.getBoundingClientRect(), L = r.left - m0, R = r.right - m0;
   const m = L < 6 ? 6 - L : R > innerWidth - 6 ? innerWidth - 6 - R : 0; if (Math.abs(m - m0) > 0.5) gl.style.marginLeft = m + 'px'; }
-function updateNewStuff(dt) { try { updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt);  } catch (err) { if (!updateNewStuff.warned) { updateNewStuff.warned = true; console.error('Dragon Isle extras:', err); } } }
+function updateNewStuff(dt) { try { updateTemples(dt); updateSnowfall(dt); if (WHERE === 'world') updateCaveGoldIcons(dt); if (CAVE_WATER_TEX && WHERE === 'cave') { CAVE_WATER_TEX.offset.x += dt * 0.015; CAVE_WATER_TEX.offset.y += dt * 0.01; } updateShrines(dt); keepGuideLabelOnScreen(); updateQuestBossLooks(dt); updateSecret(dt); updateDayNight(dt); updateFishing(dt); if (WHERE === 'cave' && !modalOpen) updateCaveFx(dt); if (WHERE === 'world') updateBoardMarks(dt);  } catch (err) { if (!updateNewStuff.warned) { updateNewStuff.warned = true; console.error('Dragon Isle extras:', err); } } }
 
 // =====================================================================
 //  COOLER CAVES + SUNKEN TREASURE GROTTOS (Dec 12)
@@ -5706,6 +5706,58 @@ function buildCaveFloor(c, cv) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
   caveGroup.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })));
+}
+
+// ---------- ASTRAL TEMPLES behind the village mages (Dec 12, PJ: "wizards behind astral temples that look really cool") ----------
+// A star-stone dais, an arc of marble columns with glowing tops, a swirling star portal behind the
+// mage, a tilted spinning rune halo, orbiting crystal shards, a constellation dome and a beam of light.
+function makeAstralTemple(gem) {
+  const FX = window.TEMPLE_FX || (window.TEMPLE_FX = []), g = new THREE.Group(), stone = 0x2c3160, trim = 0xe8c04a, marble = 0xe8ecff;
+  g.add(at(cyl(3.4, 3.6, 0.3, stone, 16), 0, 0.15, 0), at(cyl(3.0, 3.1, 0.3, 0x3a4078, 16), 0, 0.45, 0));
+  { const tr = new THREE.Mesh(new THREE.TorusGeometry(3.05, 0.07, 6, 48), mat(trim)); tr.rotation.x = Math.PI / 2; tr.position.y = 0.6; g.add(tr); const st = new THREE.Mesh(new THREE.CircleGeometry(2.9, 40), new THREE.MeshBasicMaterial({ color: gem, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false })); st.rotation.x = -Math.PI / 2; st.position.y = 0.66; g.add(st); }
+  for (let i = 0; i < 7; i++) {   // columns in a half-circle behind the mage (the open side faces the village)
+    const a = Math.PI * (0.05 + i / 6 * 0.9) + Math.PI, x = Math.cos(a) * 2.6, z = Math.sin(a) * 2.6, h = 4.2 + (i === 3 ? 0.8 : 0);
+    g.add(at(cyl(0.22, 0.26, h, marble, 8), x, 0.6 + h / 2, z), at(cyl(0.34, 0.34, 0.18, trim, 8), x, 0.7, z), at(cyl(0.36, 0.3, 0.22, trim, 8), x, 0.6 + h, z));
+    const cap = glow(new THREE.OctahedronGeometry(0.2), gem); cap.position.set(x, 0.95 + h, z); g.add(cap); FX.push({ o: cap, kind: 'bob', y: 0.95 + h, ph: i });
+  }
+  // the star portal: a disc full of stars and a swirl of color
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'), col = new THREE.Color(gem);
+  const gr = x.createRadialGradient(128, 128, 10, 128, 128, 128); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.18, '#' + col.clone().lerp(new THREE.Color(0xffffff), 0.4).getHexString()); gr.addColorStop(0.55, '#1a1450'); gr.addColorStop(1, '#05041a');
+  x.fillStyle = gr; x.fillRect(0, 0, 256, 256); const r = mulberry32(gem);
+  for (let i = 0; i < 140; i++) { const px = r() * 256, py = r() * 256, s = r() * 1.8 + 0.3; x.fillStyle = 'rgba(255,255,255,' + (0.4 + r() * 0.6) + ')'; x.fillRect(px, py, s, s); }
+  x.strokeStyle = '#' + col.getHexString(); x.globalAlpha = 0.5; x.lineWidth = 3; for (let k = 0; k < 4; k++) { x.beginPath(); for (let t = 0; t < 6; t += 0.05) { const rr = 10 + t * 18, a = t + k * Math.PI / 2; x.lineTo(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr); } x.stroke(); }
+  const tex = new THREE.CanvasTexture(cv); tex.center.set(0.5, 0.5);
+  const portal = new THREE.Mesh(new THREE.CircleGeometry(1.9, 40), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })); portal.position.set(0, 3.0, -2.35); g.add(portal); FX.push({ o: tex, kind: 'swirl' });
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.12, 8, 40), new THREE.MeshLambertMaterial({ color: trim, emissive: 0x3a2a00 })); rim.position.copy(portal.position); g.add(rim);
+  const pg = glowSprite(gem, 6, 0.5); pg.position.set(0, 3.0, -2.2); g.add(pg); FX.push({ o: pg, kind: 'pulse', ph: 0 });
+  // tilted spinning rune halo + orbiting crystal shards
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.05, 6, 48), new THREE.MeshBasicMaterial({ color: gem })); halo.position.y = 5.6; halo.rotation.x = Math.PI / 2 - 0.35; g.add(halo); FX.push({ o: halo, kind: 'spin' });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, d = glow(new THREE.BoxGeometry(0.14, 0.14, 0.14), gem); d.position.set(Math.cos(a) * 2, 0, Math.sin(a) * 2); d.rotation.set(0.7, a, 0.7); halo.add(d); }
+  const orb = new THREE.Group(); orb.position.y = 2.2; for (let i = 0; i < 4; i++) { const sh = glow(new THREE.OctahedronGeometry(0.22), i % 2 ? 0xffffff : gem); sh.scale.y = 1.8; sh.position.set(Math.cos(i * 1.57) * 3.3, Math.sin(i * 2.3) * 0.5, Math.sin(i * 1.57) * 3.3); orb.add(sh); } g.add(orb); FX.push({ o: orb, kind: 'orbit' });
+  // constellation dome: a see-through half-sphere of glowing lines
+  const dome = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(3.4, 1)), new THREE.LineBasicMaterial({ color: gem, transparent: true, opacity: 0.22 })); dome.position.y = 0.6; dome.scale.y = 1.35; g.add(dome); FX.push({ o: dome, kind: 'dome' });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.6, 14, 12, 1, true), new THREE.MeshBasicMaterial({ color: gem, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 9; g.add(beam);
+  return g;
+}
+function updateTemples(dt) {
+  const FX = window.TEMPLE_FX; if (!FX) return;
+  for (const f of FX) {
+    if (f.kind === 'swirl') f.o.rotation += dt * 0.25;
+    else if (f.kind === 'spin') f.o.rotation.z += dt * 0.5;
+    else if (f.kind === 'orbit') f.o.rotation.y += dt * 0.6;
+    else if (f.kind === 'dome') f.o.rotation.y -= dt * 0.08;
+    else if (f.kind === 'bob') f.o.position.y = f.y + Math.sin(TIME * 2 + f.ph) * 0.08;
+    else if (f.kind === 'pulse') f.o.material.opacity = 0.42 + Math.sin(TIME * 1.8) * 0.12;
+  }
+}
+function placeTemple(gem, mx, mz, cx, cz) {   // behind the mage (on the side away from the village center)
+  const d = Math.hypot(mx - cx, mz - cz) || 1, ux = (mx - cx) / d, uz = (mz - cz) / d;
+  for (const back of [1.6, 1.2, 2.2]) { const tx = mx + ux * back, tz = mz + uz * back;
+    if (obstacleNear(tx + ux * 1.5, tz + uz * 1.5, 1.6)) continue;
+    const t = makeAstralTemple(gem); t.position.set(tx, 0, tz); t.rotation.y = Math.atan2(-ux, -uz); worldGroup.add(t); (window.TEMPLES || (window.TEMPLES = [])).push({ x: tx, z: tz, ux, uz });
+    for (let i = 0; i < 7; i++) { const a = Math.PI * (0.05 + i / 6 * 0.9) + Math.PI, lx = Math.cos(a) * 2.6, lz = Math.sin(a) * 2.6, c = Math.cos(t.rotation.y), s = Math.sin(t.rotation.y); addObstacle(tx + lx * c + lz * s, tz - lx * s + lz * c, 0.4); }
+    return t; }
+  return null;
 }
 
 // ---------- per-frame ----------
