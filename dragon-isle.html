@@ -6735,14 +6735,14 @@ function heroRunAnim(u, dt) {
   if (free) { u.armL.rotation.x = -sw * 0.8; u.arm.rotation.x = sw * 0.45; } // arms swing opposite the legs
 }
 // ---------- MULTIPLAYER ARENA (Dec 13, PJ) ----------
-// Menu → ⚔ Multiplayer Arena. One player HOSTS and gets a 5-letter game code; the other JOINS with that code.
+// Menu → ⚔ Multiplayer Arena. One player HOSTS and gets a 4-number game code; the other JOINS with that code.
 // Both knights are taken to a colosseum and fight, best of 3 rounds. Real gear and level count.
 // The two games talk through Supabase Realtime "broadcast" (the same public key as the saves; no tables needed).
 // Each game is the boss of its own knight: you send where you are, and when YOUR sword or spell hits the
 // other knight you send a "hit"; their game takes the damage. Getting knocked out here never kills your save.
 var PVP = null;
 const PVP_ID = Math.random().toString(36).slice(2, 10), PVP_DMG = 0.25, PVP_WIN = 2;   // a hit worth 1/5 of a same-level monster's health takes 10% of the other knight's
-function pvpCode() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += L[Math.floor(Math.random() * L.length)]; return c; }
+function pvpCode() { return String(1000 + Math.floor(Math.random() * 9000)); }   // PJ: 4 numbers
 function pvpMe() { return { id: PVP_ID, name: USER || 'Knight', lv: S.level, w: S.weapon, gear: S.gear }; }
 function pvpStatus(t) { const el = $('pvp-status'); if (el) el.innerHTML = t; }
 function pvpNet(code, onMsg, onReady, onFail) {
@@ -6768,7 +6768,7 @@ function openPvp() {
   if (WHERE !== 'world' || ARENA || S.tut < 5 || P.dead) { closeModal(); toast('Start a battle from the open world (not in a cave, arena or the tutorial).'); return; }
   openModal('⚔ Multiplayer Arena', `<p>Battle a friend! One of you <b>hosts</b> and gets a game code. The other <b>joins</b> by typing that code. First to win <b>2 rounds</b> wins!</p>
     <div class="card"><div class="tvicon">🏰</div><div class="grow"><h3>Host a battle</h3><p>You get a code to tell your friend.</p></div><button onclick="pvpHost()">Host</button></div>
-    <div class="card"><div class="tvicon">🔑</div><div class="grow"><h3>Join a battle</h3><p>Type your friend's code:</p><input id="pvp-code" maxlength="5" placeholder="CODE" autocomplete="off" style="text-transform:uppercase;font:800 22px system-ui;letter-spacing:.25em;width:160px;padding:6px 10px;border-radius:10px;border:2px solid #c8b896"></div><button onclick="pvpJoin()">Join</button></div>
+    <div class="card"><div class="tvicon">🔑</div><div class="grow"><h3>Join a battle</h3><p>Type your friend's code:</p><input id="pvp-code" maxlength="4" placeholder="0000" inputmode="numeric" pattern="[0-9]*" autocomplete="off" style="font:800 24px system-ui;letter-spacing:.3em;width:130px;padding:6px 10px;border-radius:10px;border:2px solid #c8b896"></div><button onclick="pvpJoin()">Join</button></div>
     <p class="note">Your real gear, spells and level count, so the stronger knight has the edge. Losing a battle never costs you anything, not even on Hardcore. The winner gets some gold.</p>`);
   setTimeout(() => { const i = $('pvp-code'); if (i) i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') pvpJoin(); }); }, 50);
 }
@@ -6778,7 +6778,7 @@ function pvpHost() {
   PVP.net = pvpNet(code, pvpMsg, () => pvpStatus('⏳ Waiting for your friend to join...'), err => pvpStatus('❌ ' + err));
 }
 function pvpJoin() {
-  const code = (($('pvp-code') || {}).value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length < 5) { toast('Type the 5-letter code your friend sees.'); return; }
+  const code = (($('pvp-code') || {}).value || '').replace(/[^0-9]/g, ''); if (code.length !== 4) { toast('Type the 4-number code your friend sees.'); return; }
   pvpCancel(true); PVP = { code, role: 'guest', state: 'joining', score: [0, 0], round: 0 };
   openModal('⚔ Joining a battle', `<p>Looking for game <b>${code}</b>...</p><p id="pvp-status">Connecting...</p><button class="big ghost" onclick="pvpCancel()">Cancel</button>`, true);
   PVP.net = pvpNet(code, pvpMsg, () => { pvpStatus('🚪 Knocking on the arena door...'); PVP.net.send('join', pvpMe());
