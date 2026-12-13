@@ -2696,7 +2696,7 @@ function generateCave(cv) {
       return null;
     };
     if (two) { golds.push({ cell: branches[branches.length - 1].map(v => v + 1), kind: 'open' }); const sp = secretSpot(); if (sp) golds.push({ cell: sp, kind: 'secret', guarded: true }); }
-    else if (gr() < chance) { const sp = gr() < 0.3 ? null : secretSpot(); golds.push(sp ? { cell: sp, kind: 'secret' } : { cell: branches[Math.floor(gr() * branches.length)].map(v => v + 1), kind: 'open' }); }
+    else if (gr() < chance) { const sp = gr() < 0.2 ? null : secretSpot(); golds.push(sp ? { cell: sp, kind: 'secret' } : { cell: branches[Math.floor(gr() * branches.length)].map(v => v + 1), kind: 'open' }); }   // 1 in 5 golden chests are out in the open
   }
   return { W, H, CELL, grid, main, room, branches, golds, start: main[0] };
 }
@@ -2711,9 +2711,7 @@ function buildCave(cv) {
     else { let near = false; for (let a = -1; a <= 1 && !near; a++) for (let b = -1; b <= 1; b++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < c.W && jj < c.H && c.grid[jj * c.W + ii]) { near = true; break; } } if (near) walls.push([i, j]); }
   }
   const theme = new THREE.Color(cv.theme), d = new THREE.Object3D(), col = new THREE.Color();
-  const fm = new THREE.InstancedMesh(new THREE.BoxGeometry(c.CELL, 0.4, c.CELL), new THREE.MeshLambertMaterial(), floors.length);
-  floors.forEach(([i, j], k) => { const p = cellPos(c, i, j); d.position.set(p.x, -0.2, p.z); d.scale.set(1, 1, 1); d.rotation.set(0, 0, 0); d.updateMatrix(); fm.setMatrixAt(k, d.matrix); col.copy(theme).multiplyScalar(0.75 + hash2(i, j) * 0.2); fm.setColorAt(k, col); });
-  caveGroup.add(fm);
+  buildCaveFloor(c, cv);   // smooth, natural ground (no more square tiles)
   buildCaveWater(c, cv, shallows);   // dark water all around the paths + the shallow walkable water paths
   const rng = mulberry32(99);
   // exit portal
@@ -5677,6 +5675,27 @@ function updateSnowfall(dt) {
     f.y -= f.v * dt; if (f.y < 0) { f.y = 20 + Math.random() * 4; f.x = (Math.random() - 0.5) * 60; f.z = (Math.random() - 0.5) * 50; }
     f.sp.position.set(P.pos.x + f.x + Math.sin(TIME * 0.8 + f.ph) * 1.2, LAND + f.y, P.pos.z + f.z); }
   if (on && !S.frostSeen) { S.frostSeen = true; sfx('power'); banner('FROSTPEAK ISLE', 'A frozen island with 2 villages, 3 ice caves and Lv 78–100 monsters. Bundle up!'); saveGame(); }
+}
+
+// natural cave ground (Dec 12, PJ: "the terrain in caves is blocky"): one smooth mesh with rounded,
+// wobbly edges that slope down into the water, instead of square tiles
+function buildCaveFloor(c, cv) {
+  const W = c.W * c.CELL, H = c.H * c.CELL, R = 0.75, nx = Math.round(W / R), nz = Math.round(H / R);
+  const geo = new THREE.PlaneGeometry(W, H, nx, nz); geo.rotateX(-Math.PI / 2); geo.translate(c.ox + W / 2, 0, c.oz + H / 2);
+  const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), theme = new THREE.Color(cv.theme), col = new THREE.Color(), dark = theme.clone().multiplyScalar(0.45);
+  const cellVal = (i, j) => (i >= 0 && j >= 0 && i < c.W && j < c.H && c.grid[j * c.W + i] === 1) ? 1 : 0;
+  for (let k = 0; k < pos.count; k++) {
+    const x = pos.getX(k), z = pos.getZ(k), u = (x - c.ox) / c.CELL - 0.5, v = (z - c.oz) / c.CELL - 0.5, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j;
+    const su = fu * fu * (3 - 2 * fu), sv = fv * fv * (3 - 2 * fv);   // smooth blend between cells = rounded corners
+    let f = lerp(lerp(cellVal(i, j), cellVal(i + 1, j), su), lerp(cellVal(i, j + 1), cellVal(i + 1, j + 1), su), sv);
+    f += (fbm(x * 0.18 + 5, z * 0.18) - 0.5) * 0.35;                  // wobbly, natural edges
+    const t = smooth(0.32, 0.55, f), bump = (fbm(x * 0.35, z * 0.35 + 11) - 0.5) * 0.18;
+    pos.setY(k, lerp(-0.75, 0, t) + bump * t);
+    col.copy(theme).multiplyScalar(0.72 + fbm(x * 0.12 + 20, z * 0.12) * 0.35); col.lerp(dark, 1 - smooth(0.35, 0.75, f));   // darker, wet-looking edges
+    cols[k * 3] = col.r; cols[k * 3 + 1] = col.g; cols[k * 3 + 2] = col.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
+  caveGroup.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })));
 }
 
 // ---------- per-frame ----------
