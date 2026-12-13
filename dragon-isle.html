@@ -6787,7 +6787,7 @@ function pvpJoin() {
     err => pvpStatus('❌ ' + err));
 }
 function pvpCancel(quiet) {
-  if (PVP) { PVP.leaving = true; clearInterval(PVP.joinTry); clearTimeout(PVP.joinTimeout); if (PVP.net) { PVP.net.send('bye', { from: PVP_ID }); PVP.net.close(); } }
+  if (PVP) { PVP.leaving = true; clearInterval(PVP.joinTry); clearInterval(PVP.ping); clearTimeout(PVP.joinTimeout); if (PVP.net) { PVP.net.send('bye', { from: PVP_ID }); PVP.net.close(); } }
   PVP = null; if (!quiet) { modalLock = false; closeModal(); }
 }
 // ---- messages from the other game ----
@@ -6801,11 +6801,13 @@ function pvpMsg(ev, p) {
   }
   if (ev === 'start' && PVP.role === 'guest' && p.to === PVP_ID && PVP.state === 'joining') { PVP.foeInfo = p; clearInterval(PVP.joinTry); clearTimeout(PVP.joinTimeout); pvpStartMatch(); return; }
   if (p.from && p.from !== foeId) return;   // somebody else using the same code
+  if (PVP.foe && (p.from === foeId || p.id === foeId)) PVP.foe.lastMsg = performance.now();
   if (ev === 'st' && PVP.foe) { const f = PVP.foe; f.tgt.set(p.x, 0, p.z); f.face = p.f; f.mv = p.mv; f.sw = p.sw; f.dg = p.dg; f.bk = p.bk; f.hp = p.hp; f.maxHp = p.mhp; f.armor = p.ar; f.maxArmor = p.mar; f.lastMsg = performance.now(); if (!f.seen) { f.seen = true; f.pos.copy(f.tgt); } }
   else if (ev === 'hit' && p.to === PVP_ID) pvpTakeHit(Math.max(1, Math.round(Math.min(0.6, +p.frac || 0) * P.maxHp * PVP_DMG)));
   else if (ev === 'ko' && PVP.state === 'fight' && !PVP.roundOver && PVP.round === p.round) pvpRoundEnd(true);
   else if (ev === 'fx' && PVP.foe) sparkle(PVP.foe.pos.x, 1.4, PVP.foe.pos.z, p.c || 0xffffff, 16, 4, 0.5);
   else if (ev === 'rematch') { PVP.foeRematch = true; if (PVP.myRematch) pvpNewMatch(); else toast('⚔ ' + PVP.foeInfo.name + ' wants a rematch!', true); }
+  else if (ev === 'ping' && PVP.foe) { if (p.hidden && !PVP.foe.hidden) toast('⏸ ' + PVP.foe.name + ' switched to another tab or window. Their knight is frozen until they come back.', true); PVP.foe.hidden = !!p.hidden; }
   else if (ev === 'bye') pvpGone(escH(PVP.foeInfo ? PVP.foeInfo.name : 'Your friend') + ' left the battle.');
 }
 // ---- the colosseum ----
@@ -6845,7 +6847,8 @@ function pvpMakeFoe(info, x, z) {
     mesh, bar: { visible: false }, alive: true, hp: 1, maxHp: 1, armor: 0, maxArmor: 0, state: 'chase', atkCd: 0, slowT: 0, pop: 0, lastMsg: performance.now() };
 }
 function pvpStartMatch() {
-  modalLock = false; closeModal(); PVP.state = 'fight'; PVP.src = { boss: true, name: PVP.foeInfo.name }; PVP.before = { hp: P.hp, mana: P.mana };
+  modalLock = false; closeModal(); PVP.state = 'fight';
+  clearInterval(PVP.ping); PVP.ping = setInterval(() => { if (PVP && PVP.state === 'fight' && PVP.net) PVP.net.send('ping', { from: PVP_ID, hidden: document.hidden ? 1 : 0 }); }, 1000); PVP.src = { boss: true, name: PVP.foeInfo.name }; PVP.before = { hp: P.hp, mana: P.mana };
   if (P.flying) landNow(true); if (FISHING) endFishing(); if (P.rodOn) setRod(false, true);
   const ret = P.pos.clone();
   fadeThen(() => {
@@ -6915,7 +6918,7 @@ function pvpTick(dt) {
   const hb = $('pvp-foehp'); if (hb) { hb.style.width = Math.max(0, Math.min(100, f.hp / Math.max(1, f.maxHp) * 100)) + '%'; }
   const nm = $('pvp-foename'); if (nm) nm.textContent = f.name + ' · Lv ' + f.level;
   const sc = $('pvp-score'); if (sc) sc.textContent = PVP.score[0] + ' – ' + PVP.score[1];
-  if (performance.now() - f.lastMsg > 12000 && !PVP.over) pvpGone(escH(f.name) + ' stopped answering. Maybe their internet dropped.');
+  if (performance.now() - f.lastMsg > 25000 && !PVP.over) pvpGone(escH(f.name) + ' stopped answering for 25 seconds, so the battle ended. Maybe their internet dropped, or their game was closed.<br><span class="note">Testing on one computer? Put the two windows side by side instead of using two tabs.</span>');
 }
 
 // ---------- SHIELD BLOCK (Dec 13, PJ) ----------
