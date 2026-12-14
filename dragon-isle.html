@@ -6743,7 +6743,7 @@ function heroRunAnim(u, dt) {
 // Each game is the boss of its own knight: you send where you are, and when YOUR sword or spell hits the
 // other knight you send a "hit"; their game takes the damage. Getting knocked out here never kills your save.
 var PVP = null;
-const PVP_ID = Math.random().toString(36).slice(2, 10), PVP_DMG = 1 / 3, PVP_WIN = 2;   // PJ: arena hits do your real damage ÷ 3
+const PVP_ID = Math.random().toString(36).slice(2, 10), PVP_DMG = 1 / 3, PVP_WIN = 2, PVP_VER = 4;   // PJ: arena hits do your real damage ÷ 3
 function pvpCode() { return String(1000 + Math.floor(Math.random() * 9000)); }   // PJ: 4 numbers
 function pvpMe() { return { id: PVP_ID, name: USER || 'Knight', lv: S.level, w: S.weapon, gear: S.gear }; }
 function pvpStatus(t) { const el = $('pvp-status'); if (el) el.innerHTML = t; }
@@ -6804,8 +6804,8 @@ function pvpMsg(ev, p) {
   if (ev === 'start' && PVP.role === 'guest' && p.to === PVP_ID && PVP.state === 'joining') { PVP.foeInfo = p; clearInterval(PVP.joinTry); clearTimeout(PVP.joinTimeout); pvpStartMatch(); return; }
   if (p.from && p.from !== foeId) return;   // somebody else using the same code
   if (PVP.foe && (p.from === foeId || p.id === foeId)) PVP.foe.lastMsg = performance.now();
-  if (ev === 'st' && PVP.foe) { const f = PVP.foe; f.tgt.set(p.x, 0, p.z); f.face = p.f; f.mv = p.mv; f.sw = p.sw; f.dg = p.dg; f.bk = p.bk; f.hp = p.hp; f.maxHp = p.mhp; f.armor = p.ar; f.maxArmor = p.mar; f.lastMsg = performance.now(); if (!f.seen) { f.seen = true; f.pos.copy(f.tgt); } }
-  else if (ev === 'hit' && p.to === PVP_ID) pvpTakeHit(Math.max(1, Math.round(+p.n || 0)));
+  if (ev === 'st' && PVP.foe) { if ((+p.v || 0) !== PVP_VER && !PVP.verWarned) { PVP.verWarned = true; toast((+p.v || 0) < PVP_VER ? '⚠ ' + PVP.foeInfo.name + ' has an older version of the game. They should reload the page!' : '⚠ ' + PVP.foeInfo.name + ' has a newer version of the game. Reload your page!', true); } const f = PVP.foe; f.tgt.set(p.x, 0, p.z); f.face = p.f; f.mv = p.mv; f.sw = p.sw; f.dg = p.dg; f.bk = p.bk; f.hp = p.hp; f.maxHp = p.mhp; f.armor = p.ar; f.maxArmor = p.mar; f.lastMsg = performance.now(); if (!f.seen) { f.seen = true; f.pos.copy(f.tgt); } }
+  else if (ev === 'hit' && p.to === PVP_ID) pvpTakeHit(Math.max(1, Math.round(p.n != null ? +p.n : Math.min(0.6, +p.frac || 0) * P.maxHp * 0.25)));
   else if (ev === 'ko' && PVP.state === 'fight' && !PVP.roundOver && PVP.round === p.round) pvpRoundEnd(true);
   else if (ev === 'fx' && PVP.foe) sparkle(PVP.foe.pos.x, 1.4, PVP.foe.pos.z, p.c || 0xffffff, 16, 4, 0.5);
   else if (ev === 'rematch') { PVP.foeRematch = true; if (PVP.myRematch) pvpNewMatch(); else toast('⚔ ' + PVP.foeInfo.name + ' wants a rematch!', true); }
@@ -6871,7 +6871,7 @@ function pvpStartRound() {
 function pvpHit(e, dmg, color) {
   if (!PVP || PVP.state !== 'fight' || PVP.roundOver || PVP.countT > 0 || P.pvpDown || e.down) return;
   // PJ: a hit does your real damage, divided by 3 (their shield still soaks it first)
-  const n = Math.max(1, Math.round(dmg * PVP_DMG)); PVP.net.send('hit', { from: PVP_ID, to: PVP.foeInfo.id, n });
+  const n = Math.max(1, Math.round(dmg * PVP_DMG)); PVP.net.send('hit', { from: PVP_ID, to: PVP.foeInfo.id, n, frac: Math.min(0.6, n / Math.max(1, e.maxHp || 1)) });
   sfx('hit'); floatNum(e.pos, n, color || '#ffffff', 2.6); e.pop = 1; sparkle(e.pos.x, 1.3, e.pos.z, 0xffffff, 6, 3, 0.3);
 }
 function pvpTakeHit(n) { if (!PVP || PVP.state !== 'fight' || PVP.roundOver || PVP.countT > 0 || P.pvpDown) return; hurtPlayer(n, PVP.src); }
@@ -6904,7 +6904,7 @@ function pvpTick(dt) {
   if (P.pvpDown && PVP.downPos) P.pos.copy(PVP.downPos);
   // send my state ~12 times a second
   PVP.sendT = (PVP.sendT || 0) - dt;
-  if (PVP.sendT <= 0) { PVP.sendT = 1 / 12; PVP.net.send('st', { from: PVP_ID, x: +P.pos.x.toFixed(2), z: +P.pos.z.toFixed(2), f: +P.face.toFixed(2), mv: P.moving ? 1 : 0, sw: P.swingT > 0 ? 1 : 0, dg: P.dodgeT > 0 ? 1 : 0, bk: P.blocking ? 1 : 0, hp: Math.round(P.hp), mhp: Math.round(P.maxHp), ar: Math.round(P.armor), mar: Math.round(P.maxArmor) }); }
+  if (PVP.sendT <= 0) { PVP.sendT = 1 / 12; PVP.net.send('st', { v: PVP_VER, from: PVP_ID, x: +P.pos.x.toFixed(2), z: +P.pos.z.toFixed(2), f: +P.face.toFixed(2), mv: P.moving ? 1 : 0, sw: P.swingT > 0 ? 1 : 0, dg: P.dodgeT > 0 ? 1 : 0, bk: P.blocking ? 1 : 0, hp: Math.round(P.hp), mhp: Math.round(P.maxHp), ar: Math.round(P.armor), mar: Math.round(P.maxArmor) }); }
   // move + animate the other knight
   f.pos.lerp(f.tgt, 1 - Math.exp(-dt * 14)); f.mesh.position.set(f.pos.x, 0, f.pos.z); u.g.rotation.y = f.face;
   const t = TIME * 8.5, sw = Math.sin(t);
