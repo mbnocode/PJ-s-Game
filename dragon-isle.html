@@ -2662,12 +2662,12 @@ function refreshChests() {
 // ---------- Player ----------
 const P = { armor: 0, maxArmor: 0, arcana: 0, maxArcana: 0, pos: new V3(), face: 0, hp: 200, mana: 50, maxHp: 200, maxMana: 50, atkT: 0, swingT: 0, dodgeT: 0, dodgeCd: 0, dodgeDir: new V3(), lastHurt: -99, spellCd: {}, mesh: makeHero(), dead: false, moving: false, slowT: 0 };
 scene.add(P.mesh);
-function recalcStats() { const L = S.level, g = gearTotals(); P.maxArcana = g.arcana; P.guard = g.guard; P.maxArmor = (g.armor + 20 * elixir('arm')) * 2; P.maxHp = SETTINGS.player.startHealth + SETTINGS.player.healthPerLevel * (L - 1) + g.hp + 25 * elixir('hp'); if (window.pvpHpX) P.maxHp *= window.pvpHpX; P.maxMana = SETTINGS.player.startMana + SETTINGS.player.manaPerLevel * (L - 1) + g.mana + 15 * elixir('mp');   // Dec 13 (PJ): armor is your shield now, gear armor counts double
+function recalcStats() { const L = S.level, g = gearTotals(); P.maxArcana = g.arcana; P.guard = g.guard; P.maxArmor = (g.armor + 20 * elixir('arm')) * 2; P.maxHp = SETTINGS.player.startHealth + SETTINGS.player.healthPerLevel * (L - 1) + g.hp + 25 * elixir('hp'); P.maxHp = Math.round(P.maxHp * ngPlayer().hp); if (window.pvpHpX) P.maxHp *= window.pvpHpX; P.maxMana = SETTINGS.player.startMana + SETTINGS.player.manaPerLevel * (L - 1) + g.mana + 15 * elixir('mp');   // Dec 13 (PJ): armor is your shield now, gear armor counts double
   P.hp = Math.min(P.hp, P.maxHp); P.mana = Math.min(P.mana, P.maxMana); P.armor = Math.min(P.armor, P.maxArmor); }
 function elixir(k) { return (S && S.elix && S.elix[k]) || 0; }
 function berserkMult() { return P.berserkT > 0 ? 2 : 1; }
-function swordDamage() { const w = gearTotals().atk; return w * (1 + SETTINGS.player.damagePerLevel * (S.level - 1)) * arcanaMult() * (1 + 0.04 * elixir('pow')) * berserkMult(); }
-function spellPower(id) { const sp = SETTINGS.spells[id], lv = S.spells[id] || 1; return berserkMult() * (1 + 0.04 * elixir('pow')) * sp.power * (1 + SETTINGS.spellUpgradePower * (lv - 1)) * (1 + SETTINGS.spellPlayerScale * (S.level - 1)) * arcanaMult(); }
+function swordDamage() { const w = gearTotals().atk; return w * (1 + SETTINGS.player.damagePerLevel * (S.level - 1)) * arcanaMult() * (1 + 0.04 * elixir('pow')) * berserkMult() * ngPlayer().dmg; }
+function spellPower(id) { const sp = SETTINGS.spells[id], lv = S.spells[id] || 1; return berserkMult() * (1 + 0.04 * elixir('pow')) * sp.power * (1 + SETTINGS.spellUpgradePower * (lv - 1)) * (1 + SETTINGS.spellPlayerScale * (S.level - 1)) * arcanaMult() * ngPlayer().dmg; }
 
 // ---------- Where are we: world or cave ----------
 let WHERE = 'world', CAVE = null; // CAVE = {def, grid, W, H, CELL, ox, oz, startX, startZ}
@@ -2694,6 +2694,9 @@ const CAVE_OBST = [];
 // ---------- Monsters ----------
 const hardMult = () => { const b = S && S.hc ? SETTINGS.hardcore : S && S.hard ? SETTINGS.hard : { enemyHealth: 1, enemyDamage: 1 }; const ng = (S && S.ng) || 0; if (!ng) return b;   // New Game+: tougher every round
   return Object.assign({}, b, { enemyHealth: b.enemyHealth * (1 + NG.health * ng), enemyDamage: b.enemyDamage * (1 + NG.damage * ng) }); };
+// Dec 13 (PJ): New Game+ makes YOU stronger (+50% health and damage each round) and dragons MUCH stronger (2x health, 1.5x damage each round)
+function ngPlayer() { const ng = (typeof S !== 'undefined' && S && S.ng) || 0; return { hp: 1 + 0.5 * ng, dmg: 1 + 0.5 * ng }; }
+function dragonMult() { const b = S && S.hc ? SETTINGS.hardcore : S && S.hard ? SETTINGS.hard : { enemyHealth: 1, enemyDamage: 1 }; const ng = (S && S.ng) || 0; return { enemyHealth: b.enemyHealth * Math.pow(2, ng), enemyDamage: b.enemyDamage * Math.pow(1.5, ng) }; }
 const modeName = sv => sv && sv.hc ? 'Hardcore' : sv && sv.hard ? 'Hard Mode' : 'Normal';
 function createEnemy(type, level, x, z, o) {
   o = o || {};
@@ -2811,7 +2814,7 @@ function updateEnemyInner(e, dt) {
 function createDragon(cvDef, x, z, group) {
   const b = cvDef.boss; const scaleByLevel = { 15: 0.8, 35: 0.88, 50: 0.97, 65: 1.05, 75: 1.2, 100: 1.3 };   // a bit smaller (PJ)
   const mesh = makeDragon(b.color, b.belly); const sc = scaleByLevel[b.level] || 1.2; mesh.scale.setScalar(sc);
-  const hm = hardMult();
+  const hm = dragonMult();
   const e = { boss: b, cave: cvDef, type: 'dragon', name: b.name, level: b.level, scale: sc, r: 2.4 * sc, mesh, bar: { visible: false },
     maxHp: Math.round(SETTINGS.enemy.health(b.level) * (b.final ? SETTINGS.boss.finalHealthMult : SETTINGS.boss.healthMult) * hm.enemyHealth),
     dmg: SETTINGS.enemy.damage(b.level) * SETTINGS.boss.damageMult * hm.enemyDamage, xp: SETTINGS.enemy.xp(b.level) * SETTINGS.boss.xpMult,
