@@ -353,6 +353,8 @@ body.dead canvas { filter: grayscale(.85) brightness(.55) blur(1.5px); transitio
 .c-title { font-size: 46px; font-weight: 900; color: #ffd23a; margin: 18px 0; text-shadow: 0 0 20px rgba(255,200,40,.6); } .c-h { font-size: 13px; text-transform: uppercase; letter-spacing: 2px; opacity: .7; margin-top: 22px; }
 .c-name { font-size: 28px; font-weight: 800; } .c-small { font-size: 17px; } .c-gap { height: 80px; }
 #end-done { margin-top: 12px; }
+#hotbar .slot { pointer-events: auto; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }   /* Dec 13 (PJ): tap spells, potions, rod and fish on phones */
+#hotbar .slot:active { filter: brightness(1.35); }
 @media (max-width: 400px) { body.touchmode #hotbar { transform: translateX(-50%) scale(.53); } }   /* smallest phones held upright: room for the rod + fish buttons */
 @media (max-width: 600px) { #pvp-hud .pvp-top { top: 140px; transform: translateX(-50%) scale(.85); transform-origin: top center; } #pvp-hud .pvp-foe { min-width: 130px; } #pvp-count { font-size: 72px; } }   /* phones held upright: battle bar under the stats */
 </style></head>
@@ -4541,7 +4543,7 @@ function buildHotbar() {
   if (hasRod()) h += `<div class="slot rodslot${P.rodOn ? ' on' : ''}" data-act="rod"><span class="k">5</span><div><div class="rodic">${rodArt(26)}</div>${P.rodOn ? 'Holding' : 'Rod'}</div></div>`;
   if (hasRod() || cookedCount() || rawCount()) h += `<div class="slot fishslot" data-act="fish"><span class="k">6</span><div><div class="rodic">🍖</div>Fish</div><span class="n">×${cookedCount()}</span></div>`;
   $('hotbar').innerHTML = h;
-  [...$('hotbar').children].forEach((el, i) => el.onclick = () => { if (!playing || modalOpen) return; const act = el.dataset.act; if (act === 'rod') return toggleRod(); if (act === 'fish') return eatFish(); if (i < 4) castSlot(i); else if (i === 4) usePotion('hp'); else if (i === 5) usePotion('mp'); else if (i === 6) dodge(); });
+  [...$('hotbar').children].forEach((el, i) => { el.addEventListener('touchstart', e => { e.preventDefault(); el.onclick(); }, { passive: false }); el.onclick = () => { if (!playing || modalOpen) return; const act = el.dataset.act; if (act === 'rod') return toggleRod(); if (act === 'fish') return eatFish(); if (i < 4) castSlot(i); else if (i === 4) usePotion('hp'); else if (i === 5) usePotion('mp'); else if (i === 6) dodge(); }; });
 }
 let hudT = 0, lastZone = null;
 // PJ: no words on the world map; place names show up in the world instead, as a big title when you walk into a new area
@@ -6741,7 +6743,7 @@ function heroRunAnim(u, dt) {
 // Each game is the boss of its own knight: you send where you are, and when YOUR sword or spell hits the
 // other knight you send a "hit"; their game takes the damage. Getting knocked out here never kills your save.
 var PVP = null;
-const PVP_ID = Math.random().toString(36).slice(2, 10), PVP_DMG = 0.25, PVP_WIN = 2;   // a hit worth 1/5 of a same-level monster's health takes 10% of the other knight's
+const PVP_ID = Math.random().toString(36).slice(2, 10), PVP_DMG = 0.25 / 3, PVP_WIN = 2;   // a hit worth 1/5 of a same-level monster's health takes 10% of the other knight's
 function pvpCode() { return String(1000 + Math.floor(Math.random() * 9000)); }   // PJ: 4 numbers
 function pvpMe() { return { id: PVP_ID, name: USER || 'Knight', lv: S.level, w: S.weapon, gear: S.gear }; }
 function pvpStatus(t) { const el = $('pvp-status'); if (el) el.innerHTML = t; }
