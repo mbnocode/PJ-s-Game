@@ -6743,7 +6743,7 @@ function heroRunAnim(u, dt) {
 // Each game is the boss of its own knight: you send where you are, and when YOUR sword or spell hits the
 // other knight you send a "hit"; their game takes the damage. Getting knocked out here never kills your save.
 var PVP = null;
-const PVP_ID = Math.random().toString(36).slice(2, 10), PVP_DMG = 0.25 / 3, PVP_WIN = 2;   // a hit worth 1/5 of a same-level monster's health takes 10% of the other knight's
+const PVP_ID = Math.random().toString(36).slice(2, 10), PVP_DMG = 1 / 3, PVP_WIN = 2;   // PJ: arena hits do your real damage ÷ 3
 function pvpCode() { return String(1000 + Math.floor(Math.random() * 9000)); }   // PJ: 4 numbers
 function pvpMe() { return { id: PVP_ID, name: USER || 'Knight', lv: S.level, w: S.weapon, gear: S.gear }; }
 function pvpStatus(t) { const el = $('pvp-status'); if (el) el.innerHTML = t; }
@@ -6805,7 +6805,7 @@ function pvpMsg(ev, p) {
   if (p.from && p.from !== foeId) return;   // somebody else using the same code
   if (PVP.foe && (p.from === foeId || p.id === foeId)) PVP.foe.lastMsg = performance.now();
   if (ev === 'st' && PVP.foe) { const f = PVP.foe; f.tgt.set(p.x, 0, p.z); f.face = p.f; f.mv = p.mv; f.sw = p.sw; f.dg = p.dg; f.bk = p.bk; f.hp = p.hp; f.maxHp = p.mhp; f.armor = p.ar; f.maxArmor = p.mar; f.lastMsg = performance.now(); if (!f.seen) { f.seen = true; f.pos.copy(f.tgt); } }
-  else if (ev === 'hit' && p.to === PVP_ID) pvpTakeHit(Math.max(1, Math.round(Math.min(0.6, +p.frac || 0) * P.maxHp * PVP_DMG)));
+  else if (ev === 'hit' && p.to === PVP_ID) pvpTakeHit(Math.max(1, Math.round(+p.n || 0)));
   else if (ev === 'ko' && PVP.state === 'fight' && !PVP.roundOver && PVP.round === p.round) pvpRoundEnd(true);
   else if (ev === 'fx' && PVP.foe) sparkle(PVP.foe.pos.x, 1.4, PVP.foe.pos.z, p.c || 0xffffff, 16, 4, 0.5);
   else if (ev === 'rematch') { PVP.foeRematch = true; if (PVP.myRematch) pvpNewMatch(); else toast('⚔ ' + PVP.foeInfo.name + ' wants a rematch!', true); }
@@ -6870,9 +6870,8 @@ function pvpStartRound() {
 }
 function pvpHit(e, dmg, color) {
   if (!PVP || PVP.state !== 'fight' || PVP.roundOver || PVP.countT > 0 || P.pvpDown || e.down) return;
-  // how strong was this hit for MY level? (a fraction of a same-level monster's health). Their game turns that into damage on THEIR health.
-  const frac = Math.min(0.6, dmg / SETTINGS.enemy.health(Math.max(1, S.level))); PVP.net.send('hit', { from: PVP_ID, to: PVP.foeInfo.id, frac });
-  const n = Math.max(1, Math.round(frac * Math.max(1, e.maxHp) * PVP_DMG));
+  // PJ: a hit does your real damage, divided by 3 (their shield still soaks it first)
+  const n = Math.max(1, Math.round(dmg * PVP_DMG)); PVP.net.send('hit', { from: PVP_ID, to: PVP.foeInfo.id, n });
   sfx('hit'); floatNum(e.pos, n, color || '#ffffff', 2.6); e.pop = 1; sparkle(e.pos.x, 1.3, e.pos.z, 0xffffff, 6, 3, 0.3);
 }
 function pvpTakeHit(n) { if (!PVP || PVP.state !== 'fight' || PVP.roundOver || PVP.countT > 0 || P.pvpDown) return; hurtPlayer(n, PVP.src); }
