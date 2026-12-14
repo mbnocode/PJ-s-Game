@@ -2662,7 +2662,7 @@ function refreshChests() {
 // ---------- Player ----------
 const P = { armor: 0, maxArmor: 0, arcana: 0, maxArcana: 0, pos: new V3(), face: 0, hp: 200, mana: 50, maxHp: 200, maxMana: 50, atkT: 0, swingT: 0, dodgeT: 0, dodgeCd: 0, dodgeDir: new V3(), lastHurt: -99, spellCd: {}, mesh: makeHero(), dead: false, moving: false, slowT: 0 };
 scene.add(P.mesh);
-function recalcStats() { const L = S.level, g = gearTotals(); P.maxArcana = g.arcana; P.guard = g.guard; P.maxArmor = (g.armor + 20 * elixir('arm')) * 2; P.maxHp = SETTINGS.player.startHealth + SETTINGS.player.healthPerLevel * (L - 1) + g.hp + 25 * elixir('hp'); P.maxMana = SETTINGS.player.startMana + SETTINGS.player.manaPerLevel * (L - 1) + g.mana + 15 * elixir('mp');   // Dec 13 (PJ): armor is your shield now, gear armor counts double
+function recalcStats() { const L = S.level, g = gearTotals(); P.maxArcana = g.arcana; P.guard = g.guard; P.maxArmor = (g.armor + 20 * elixir('arm')) * 2; P.maxHp = SETTINGS.player.startHealth + SETTINGS.player.healthPerLevel * (L - 1) + g.hp + 25 * elixir('hp'); if (window.pvpHpX) P.maxHp *= window.pvpHpX; P.maxMana = SETTINGS.player.startMana + SETTINGS.player.manaPerLevel * (L - 1) + g.mana + 15 * elixir('mp');   // Dec 13 (PJ): armor is your shield now, gear armor counts double
   P.hp = Math.min(P.hp, P.maxHp); P.mana = Math.min(P.mana, P.maxMana); P.armor = Math.min(P.armor, P.maxArmor); }
 function elixir(k) { return (S && S.elix && S.elix[k]) || 0; }
 function berserkMult() { return P.berserkT > 0 ? 2 : 1; }
@@ -6864,7 +6864,8 @@ function pvpStartMatch() {
 }
 function pvpStartRound() {
   PVP.round++; PVP.roundOver = false; PVP.countT = 3.2; P.pvpDown = false; PVP.foe.down = false;
-  recalcStats(); P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; P.slowT = 0; P.blocking = false; P.shieldBrokenT = 0; P.pos.copy(PVP.spawn); P.face = PVP.spawn.z < 0 ? 0 : Math.PI;   // PJ: everyone fights with their own normal health and mana
+  window.pvpHpX = 2; recalcStats(); P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; P.slowT = 0;   // PJ: double health in the arena
+  P.blocking = false; P.shieldBrokenT = 0; P.pos.copy(PVP.spawn); P.face = PVP.spawn.z < 0 ? 0 : Math.PI;   // PJ: everyone fights with their own normal health and mana
   PVP.foe.pos.copy(PVP.foeSpawn); PVP.foe.tgt.copy(PVP.foeSpawn); clearHazards(); enemyShots.length = 0;
   banner('ROUND ' + PVP.round, escH(USER) + '  vs  ' + escH(PVP.foeInfo.name));
 }
@@ -6892,7 +6893,7 @@ function pvpMatchEnd(iWon) {
 function pvpAskRematch() { if (!PVP) return; PVP.myRematch = true; PVP.net.send('rematch', { from: PVP_ID }); if (PVP.foeRematch) pvpNewMatch(); else { const b = $('modal-body'); if (b) b.insertAdjacentHTML('beforeend', '<p id="pvp-status">⏳ Waiting for ' + escH(PVP.foeInfo.name) + ' to say yes...</p>'); } }
 function pvpNewMatch() { modalLock = false; closeModal(); PVP.score = [0, 0]; PVP.round = 0; PVP.over = false; PVP.myRematch = PVP.foeRematch = false; pvpStartRound(); }
 function pvpLeave() { if (!PVP) return; pvpCancel(true); pvpExitArena(); modalLock = false; closeModal(); }
-function pvpExitArena() { $('pvp-hud').classList.add('hide'); P.pvpDown = false; recalcStats(); if (WHERE === 'astral' && ASTRAL && ASTRAL.pvp) { exitAstral(); P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; } }
+function pvpExitArena() { $('pvp-hud').classList.add('hide'); P.pvpDown = false; window.pvpHpX = 1; recalcStats(); if (WHERE === 'astral' && ASTRAL && ASTRAL.pvp) { exitAstral(); P.hp = P.maxHp; P.mana = P.maxMana; P.armor = P.maxArmor; } }
 function pvpGone(msg) { const inArena = WHERE === 'astral' && ASTRAL && ASTRAL.pvp; pvpCancel(true); if (inArena) pvpExitArena(); modalLock = false; openModal('⚔ Multiplayer Arena', '<p>' + msg + '</p><button class="big" onclick="closeModal()">OK</button>'); }
 function pvpTick(dt) {
   if (!PVP || PVP.state !== 'fight' || !PVP.foe || WHERE !== 'astral') return;
