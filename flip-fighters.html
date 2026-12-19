@@ -175,7 +175,9 @@ function angDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= 
 
 /* ---------------- TUNE: all the game numbers ---------------- */
 const TUNE = {
-  moveSpeed: 7, airControl: 0.85, gravity: 28,
+  moveSpeed: 9.1,   // (1.3× the first speed)
+  tapBoost: 0.4,    // each click / Space while training skips 0.4 s of the rep timer
+  airControl: 0.85, gravity: 28,
   jumpMin: 8, jumpMax: 17, chargeTime: 0.8,      // hold Shift up to 0.8 s for the biggest jump
   flipTime: 0.6,                                  // seconds for one flip (slower = easier to see)
   flipBoost: { front: 0.30, back: 0.25, side: 0.20 }, // damage boost per landed flip
@@ -1013,7 +1015,7 @@ addEventListener('keydown', e => {
   if (rebinding) { e.preventDefault(); rebinding(k); return; }
   if (e.target && e.target.tagName === 'INPUT') return;
   if (k === ' ' || k === 'tab') e.preventDefault();
-  if (TRAIN) { if (k === 'escape' || k === 'e' || 'wasd'.includes(k) && k.length === 1) stopTraining(); return; }
+  if (TRAIN) { if (k === ' ') { e.preventDefault(); if (!e.repeat) trainTap(); return; } if (k === 'escape' || k === 'e' || 'wasd'.includes(k) && k.length === 1) stopTraining(); return; }
   if (k === 'escape') { if (modalOpen()) closeModal(); else if (MODE === 'gym' || MODE === 'arena') openMenu(); return; }
   if (!canPlay()) return;
   if (KEYS[k]) return;   // (held key repeating)
@@ -1030,6 +1032,7 @@ addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; if (ME.c
 
 /* mouse / touchpad aiming */
 cv.addEventListener('mousedown', e => {
+  if (TRAIN) { trainTap(); return; }
   if (!canPlay()) return;
   if (!locked && cv.requestPointerLock) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { dragLook = true; }); } catch (er) { dragLook = true; } }
   if (locked && e.button === 0) pressAttack('punch');
@@ -1340,6 +1343,7 @@ function renderTrain() {
     <div class="meter" style="height:16px"><div class="zone" id="t-bar" style="left:0;width:0"></div></div>
     <div style="font-weight:800">🔁 Training by itself: <b>+${fmt(Math.round(w * petMult(S) * worldTrainMult()))}</b> every ${TUNE.repTime}s${T.idx > 0 || petMult(S) > 1 || worldTrainMult() > 1 ? ` <span class="note">(${fmt(TUNE.weights[T.idx])} kg${T.idx ? ' × ⬆' + (1 + TUNE.levelBonus * T.idx).toFixed(2).replace(/\.?0+$/, '') + ' level' : ''}${petMult(S) > 1 ? ' × 🐾' + petMult(S).toFixed(2) + ' pets' : ''}${TUNE.worldTrain[S.world || 1] > 1 ? ' × 🌍' + TUNE.worldTrain[S.world || 1] + ' world' : ''}${rebirthMult(S) > 1 ? ' × ♻' + fmt(rebirthMult(S)) + ' rebirth' : ''})</span>` : ''}</div>
     <div class="note">${statName}: <b id="t-stat">${fmt(S[T.stat])}</b> · this session +<b id="t-gain">${fmt(T.gained)}</b> · reps <b id="t-reps">${T.reps}</b>${next ? ` · next weight (${fmt(next)} kg) at ${fmt(TUNE.unlockAt * next)}` : ' · heaviest weight!'}</div>
+    <div style="font-weight:800;color:#fff36b">👆 Click the game (or press Space) to train faster!</div>
     <div class="note">Walk away (WASD) or press Esc to stop. Tip: keep Punch, Arms and Back even for the balance bonus.</div>`;
 }
 function pickWeight(i) { if (i <= maxWeightIdx(TRAIN.stat)) { TRAIN.idx = i; renderTrain(); } }
@@ -1353,6 +1357,13 @@ function doRep() {
   if (after > before) { toast('🔓 New weight: ' + fmt(TUNE.weights[after]) + ' kg!'); if (T.idx === before) T.idx = after; renderTrain(); }
   else { $('t-stat').textContent = fmt(S[T.stat]); $('t-gain').textContent = fmt(T.gained); $('t-reps').textContent = T.reps; }
   if (T.reps % 5 === 0) saveGame();
+}
+function trainTap() {   // clicking (or Space) makes the reps go faster
+  const T = TRAIN; if (!T) return;
+  T.t -= TUNE.tapBoost; T.taps = (T.taps || 0) + 1; T.anim = Math.max(T.anim, 0.25);
+  if (T.st.id === 'bag') bagVel += 0.8;
+  burst(ME.pos.clone().setY(1.6), 0xfff36b, 2, 2, 0.06, 4, 0.25);
+  if (T.t <= 0) { T.t += TUNE.repTime; doRep(); }
 }
 function stopTraining() { if (!TRAIN) return; TRAIN = null; $('train').classList.add('hide'); ME.model.userData.body.position.set(0, 1.05, 0); ME.model.userData.body.rotation.set(0, 0, 0); ME.pos.y = 0; saveGame(); }
 // keeps training on a timer too, so it still counts when the tab is in the background (about once a second there)
