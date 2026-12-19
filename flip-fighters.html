@@ -185,8 +185,8 @@ const TUNE = {
   baseHealth: 100, healthPerStrength: 0.2,
   weights: [5, 10, 20, 35, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 25000, 50000, 100000],
   levelBonus: 0.25,                               // each weight level adds +25% per rep on top of the weight (level 10 = ×3.5)
-  unlockAt: 20,                                   // next weight unlocks when that stat ≥ 20 × the new weight
-  repTime: 1.5,
+  unlockAt: 25,                                   // next weight unlocks when that stat ≥ 25 × the new weight
+  repTime: 2,                                     // training is automatic: one rep every 2 s
   worldTrain: [1, 1, 2, 4],                       // World 2 machines give 2× training, World 3 give 4×
   rebirthNeed: 200000, rebirthGrow: 5,            // first rebirth at 200K strength, each next one needs 5× more
   rebirthBonus: 1,                                // each rebirth = +100% training forever
@@ -218,19 +218,19 @@ const BOSSES = [
   { id: 'titan', world: 1,   name: 'Thunder Titan',   em: '⛈', hp: 2200000, dmg: 1500, rec: 150000,  wins: 25,  color: 0x6a5acd, arena: 0xb59cff, note: 'A giant. Jump over its shockwaves and stay out of the lightning!' },
   { id: 'shadow', world: 1,  name: 'Shadow Champ',    em: '🥷', hp: 9000000, dmg: 5000, rec: 600000, wins: 50, color: 0x2a2236, arena: 0xff5ad1, note: 'Super fast. It teleports behind you — watch your back.' },
   // ---- WORLD 2: Volcano World (unlocks after Shadow Champ). Same tricks, much tougher, new looks ----
-  { id: 'golem',   world: 2, model: 'sam',    tint: 0xff5a1a, scale: 1.3,  name: 'Magma Golem',     em: '🪨', hp: 75000000,     dmg: 83000,     rec: 5000000,      wins: 80, color: 0x5a2a1a, arena: 0xff4a1a, note: 'A walking lava rock. Jump its bounce shockwave!' },
-  { id: 'firebird',world: 2, model: 'sky',    tint: 0xff8a1a, scale: 1.25, name: 'Phoenix Sentinel',em: '🔥', hp: 450000000,    dmg: 500000,    rec: 30000000,     wins: 130, color: 0xff8a1a, arena: 0xffa21a, note: 'Fire shield: only hits from the AIR work!' },
-  { id: 'obsidian',world: 2, model: 'turtle', tint: 0x2a1a3a, scale: 1.3,  name: 'Obsidian Turtle', em: '🐢', hp: 2250000000,   dmg: 2500000,   rec: 150000000,    wins: 200, color: 0x2a1a3a, arena: 0xb84aff, note: 'Super armor! Heavy attacks and flip boosts break it.' },
-  { id: 'inferno', world: 2, model: 'bull',   tint: 0xffd21a, scale: 1.3,  name: 'Inferno Bull',    em: '🐂', hp: 10500000000,  dmg: 11700000,  rec: 700000000,    wins: 320, color: 0xffd21a, arena: 0xff2a1a, note: 'Faster charges! Make it hit the wall.' },
-  { id: 'volcano', world: 2, model: 'titan',  tint: 0xff3a1a, scale: 1.25, name: 'Volcano Titan',   em: '🌋', hp: 45000000000,  dmg: 50000000,  rec: 3000000000,   wins: 500, color: 0xff3a1a, arena: 0xff6a1a, note: 'Lava shockwaves and fire storms. Keep jumping!' },
-  { id: 'shadowking', world: 2, model: 'shadow', tint: 0xff1a4a, scale: 1.2, name: 'Shadow King', em: '👑', hp: 225000000000, dmg: 250000000, rec: 15000000000, wins: 800, color: 0x1a0a14, arena: 0xff1a4a, note: 'The final boss of Volcano World. Faster than anything.' },
+  { id: 'golem',   world: 2, ai: 'sam', look: 'golem', special: 'puddles', fx: 0xff5a1a, name: 'Magma Golem', em: '🪨', hp: 75000000,     dmg: 83000,     rec: 5000000,      wins: 80, color: 0x5a2a1a, arena: 0xff4a1a, note: 'A rock giant full of lava. Drops LAVA PUDDLES — get out of them!' },
+  { id: 'firebird',world: 2, ai: 'sky', look: 'firebird', special: 'shots', fx: 0xff8a1a, name: 'Phoenix', em: '🔥', hp: 450000000,    dmg: 500000,    rec: 30000000,     wins: 130, color: 0xff8a1a, arena: 0xffa21a, note: 'A blazing firebird. Only hits from the AIR work. Dodge its fireballs!' },
+  { id: 'obsidian',world: 2, ai: 'turtle', look: 'obsidian', special: 'shots', fx: 0xb84aff, name: 'Obsidian Crab', em: '🦀', hp: 2250000000,   dmg: 2500000,   rec: 150000000,    wins: 200, color: 0x2a1a3a, arena: 0xb84aff, note: 'Huge armored crab. Heavy hits break its armor. It shoots bubbles and spins!' },
+  { id: 'inferno', world: 2, ai: 'bull', look: 'inferno', special: 'trail', fx: 0xffa21a, name: 'Lava Rhino', em: '🦏', hp: 10500000000,  dmg: 11700000,  rec: 700000000,    wins: 320, color: 0xffd21a, arena: 0xff2a1a, note: 'Charges and leaves a trail of FIRE. Make it crash into the wall.' },
+  { id: 'volcano', world: 2, ai: 'titan', look: 'volcano', special: 'pull', fx: 0xff3a1a, name: 'Living Volcano', em: '🌋', hp: 45000000000,  dmg: 50000000,  rec: 3000000000,   wins: 500, color: 0xff3a1a, arena: 0xff6a1a, note: 'A walking volcano. It SUCKS you in, erupts shockwaves and rains rocks.' },
+  { id: 'shadowking', world: 2, ai: 'shadow', look: 'shadowking', special: 'shots', fx: 0xff1a4a, name: 'Flame Ninja King', em: '👑', hp: 225000000000, dmg: 250000000, rec: 15000000000, wins: 800, color: 0x1a0a14, arena: 0xff1a4a, note: 'Fast flame swords, teleports and fire slashes. The Volcano World final boss.' },
   // ---- WORLD 3: Galaxy World (unlocks after the Shadow King) ----
-  { id: 'meteor',  world: 3, model: 'sam',    tint: 0x8a5aff, scale: 1.45, name: 'Meteor Brute',    em: '☄', hp: 1.2e12,  dmg: 1.35e9,  rec: 8e10,   wins: 1200,  color: 0x2a1a5a, arena: 0x8a5aff, note: 'A space rock with fists. Jump the bounce wave!' },
-  { id: 'starhawk',world: 3, model: 'sky',    tint: 0x5affff, scale: 1.4,  name: 'Star Hawk',       em: '🌠', hp: 6e12,    dmg: 6.7e9,   rec: 4e11,   wins: 1900,  color: 0x5affff, arena: 0x3ad8ff, note: 'Star shield: only hits from the AIR work!' },
-  { id: 'crystal', world: 3, model: 'turtle', tint: 0xff8aff, scale: 1.45, name: 'Crystal Turtle',  em: '💎', hp: 3e13,    dmg: 3.3e10,  rec: 2e12,   wins: 3000,  color: 0xff8aff, arena: 0xff5aff, note: 'Crystal armor! Heavy attacks and flip boosts break it.' },
-  { id: 'comet',   world: 3, model: 'bull',   tint: 0x5a8aff, scale: 1.45, name: 'Comet Bull',      em: '🐂', hp: 1.5e14,  dmg: 1.7e11,  rec: 1e13,   wins: 4500, color: 0x5a8aff, arena: 0x5a6aff, note: 'Charges at light speed! Dodge and make it hit the wall.' },
-  { id: 'nebula',  world: 3, model: 'titan',  tint: 0xb48aff, scale: 1.4,  name: 'Nebula Titan',    em: '🌌', hp: 7.5e14,  dmg: 8.3e11,  rec: 5e13,   wins: 7000, color: 0xb48aff, arena: 0xc77dff, note: 'Space quakes and star storms. Keep moving!' },
-  { id: 'voidlord',world: 3, model: 'shadow', tint: 0x111133, scale: 1.3,  name: 'Void Emperor',    em: '🕳', hp: 3.75e15, dmg: 4.2e12,  rec: 2.5e14, wins: 12000, color: 0x0a0a1a, arena: 0x6a3aff, note: 'The final boss of the whole game. Good luck!' },
+  { id: 'meteor',  world: 3, ai: 'sam', look: 'meteor', special: 'pull', fx: 0x8a5aff, name: 'Moon Smasher', em: '🌑', hp: 1.2e12,  dmg: 1.35e9,  rec: 8e10,   wins: 1200,  color: 0x2a1a5a, arena: 0x8a5aff, note: 'A rock with moons spinning around it. Its GRAVITY pulls you in!' },
+  { id: 'starhawk',world: 3, ai: 'sky', look: 'starhawk', special: 'shots', fx: 0x5affff, name: 'Star Ray', em: '🌠', hp: 6e12,    dmg: 6.7e9,   rec: 4e11,   wins: 1900,  color: 0x5affff, arena: 0x3ad8ff, note: 'A giant space manta. Only AIR hits work. Dodge its star lasers!' },
+  { id: 'crystal', world: 3, ai: 'turtle', look: 'crystal', special: 'webs', fx: 0xff8aff, name: 'Crystal Spider', em: '🕷', hp: 3e13,    dmg: 3.3e10,  rec: 2e12,   wins: 3000,  color: 0xff8aff, arena: 0xff5aff, note: 'Crystal armor and sticky WEBS that slow you down.' },
+  { id: 'comet',   world: 3, ai: 'bull', look: 'comet', special: 'trail', fx: 0x5a8aff, name: 'Comet Shark', em: '🦈', hp: 1.5e14,  dmg: 1.7e11,  rec: 1e13,   wins: 4500, color: 0x5a8aff, arena: 0x5a6aff, note: 'Swims through space at crazy speed and leaves ice trails.' },
+  { id: 'nebula',  world: 3, ai: 'titan', look: 'nebula', special: 'shots', fx: 0xb48aff, name: 'Nebula Jellyfish', em: '🪼', hp: 7.5e14,  dmg: 8.3e11,  rec: 5e13,   wins: 7000, color: 0xb48aff, arena: 0xc77dff, note: 'A giant glowing jellyfish. Shockwaves, star storms and zaps.' },
+  { id: 'voidlord',world: 3, ai: 'shadow', look: 'voidlord', special: 'pull', fx: 0x6a3aff, name: 'Void Emperor', em: '🕳', hp: 3.75e15, dmg: 4.2e12,  rec: 2.5e14, wins: 12000, color: 0x0a0a1a, arena: 0x6a3aff, note: 'The final boss of the whole game: a black hole with eyes. It pulls you in!' },
 ];
 
 /* pets: rarity gives the TRAINING multiplier (each rep gives weight × pet multiplier). Golden (merge 3 of the same) doubles the bonus */
@@ -262,6 +262,7 @@ const PETS = {
   nebfox:  { name: 'Nebula Fox',   em: '🦊', rar: 'Epic',      body: 0x8a5aff, ears: 'point', tail: 1, glow: 0xff8aff },
   cosmodragon:{ name: 'Cosmic Dragon', em: '🐉', rar: 'Legendary', body: 0x3a2aa0, horn: 0x5affff, wings: 1, fly: 1, tail: 1, glow: 0x5affff, big: 1 },
   voidcat: { name: 'Void Cat',     em: '🐈‍⬛', rar: 'Mythic',   body: 0x111122, ears: 'point', tail: 1, glow: 0xb48aff, fly: 1 },
+  magmaserpent: { name: 'Magma Serpent', em: '🐍', rar: 'Legendary', body: 0x3a1a1a, eyesTop: 1, tail: 1, glow: 0xff5a1a, horn: 0xffa21a },
   galaxy:  { name: 'Galaxy Whale', em: '🐋', rar: 'Mythic',    body: 0x3a2aa0, fly: 1, tail: 1, glow: 0xff5ad1, big: 1 },
 };
 const EGGS = [
@@ -273,6 +274,7 @@ const EGGS = [
   { id: 'dragon', world: 2, name: 'Dragon Egg', em: '🐲', power: 200, cost: 1500, needBoss: 9,  color: 0x8a1a2a, spots: 0xffd21a, pool: { embercat: 35, lavagolem: 30, dragon: 20, phoenix: 10, inferno: 5 } },
   { id: 'star',   world: 3, name: 'Star Egg',   em: '⭐', power: 700,  cost: 6000,  needBoss: -1, color: 0x2a2a8a, spots: 0xfff36b, pool: { starcat: 35, nebfox: 30, alien: 20, cosmodragon: 10, galaxy: 5 } },
   { id: 'void',   world: 3, name: 'Void Egg',   em: '🕳', power: 2500, cost: 25000, needBoss: 14, color: 0x0a0a1a, spots: 0x8a5aff, pool: { nebfox: 35, cosmodragon: 30, galaxy: 20, inferno: 10, voidcat: 5 } },
+  { id: 'phoenixegg', world: 2, name: 'Phoenix Egg', em: '🪺', power: 450, cost: 5000, needBoss: 10, color: 0xffa21a, spots: 0xff2a1a, pool: { lavagolem: 30, dragon: 25, magmaserpent: 20, phoenix: 15, inferno: 10 } },
 ];
 /* World 3 mutations: rarity decides the multiplier on the pet's bonus */
 const MUTATIONS = [
@@ -512,6 +514,7 @@ function makePet(t, gold, pet) {
 function makeBoss(id) {
   const B = BOSSES.find(b => b.id === id), g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
   const U = { inner, parts: {} };
+  if (BOSS_LOOKS[id]) { BOSS_LOOKS[id](inner, U); U.custom = true; g.traverse(m => { if (m.isMesh && m.castShadow !== false && m !== U.parts.shield) m.castShadow = true; }); g.userData = U; return g; }
   const angry = mat(0xff2a2a, { emissive: 0xff2a2a, emissiveIntensity: 1.2 });
   if (id === 'sam') {
     const bag = capsule(0.85, 1.5, mat(0xc8a06a, { roughness: 0.9 }), 0, 1.75, 0); inner.add(bag);
@@ -582,7 +585,7 @@ function updateParticles(dt) {
 }
 /* rings (shockwaves, warnings) */
 const RINGS = [];
-for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); RINGS.push({ m, t: 0 }); }
+for (let i = 0; i < 28; i++) { const m = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); RINGS.push({ m, t: 0 }); }
 function ring(x, z, color, r0, r1, dur, opts) {
   const R = RINGS.find(r => !r.m.visible) || RINGS[0]; R.m.visible = true; R.m.material.color.setHex(color); R.m.position.set(x, 0.06, z);
   Object.assign(R, { t: 0, r0, r1, dur, fill: opts && opts.fill, onEnd: opts && opts.onEnd, op: (opts && opts.op) || 0.8, tick: opts && opts.tick });
@@ -607,6 +610,159 @@ function updateNums(dt) {
     n.p.y += dt * 1.6; _v.copy(n.p).project(camera); if (_v.z > 1) { n.d.style.display = 'none'; continue; }
     n.d.style.display = 'block'; n.d.style.left = ((_v.x + 1) / 2 * innerWidth) + 'px'; n.d.style.top = ((1 - _v.y) / 2 * innerHeight) + 'px'; n.d.style.opacity = Math.min(1, n.t * 2); }
 }
+/* =====================================================================
+   UNIQUE BOSS MODELS for World 2 and World 3 (each one looks different)
+   Each builder fills U: radius, height, parts and anim(B, dt, state, k)
+   ===================================================================== */
+const glowM = (c, i) => mat(c, { emissive: c, emissiveIntensity: i === undefined ? 1.2 : i });
+const eyePair = (parent, x, y, z, r, c) => [-1, 1].forEach(k => parent.add(mesh(GEO.sphere, glowM(c || 0xffd21a, 2), r, r, r * 0.6, x * k, y, z, false)));
+function limb(parent, x, y, z, r, len, m) { const g = new THREE.Group(); g.position.set(x, y, z); g.add(capsule(r, len, m, 0, -len / 2 - r * 0.5, 0)); parent.add(g); return g; }
+const BOSS_LOOKS = {
+  golem(inner, U) {   // Magma Golem: lava-cracked rock giant
+    const rock = mat(0x56463f, { flatShading: true, roughness: 0.95 }), lava = glowM(0xff5a1a, 1.6);
+    inner.add(mesh(GEO.lowSphere, rock, 1.5, 1.7, 1.2, 0, 2.6, 0));
+    for (let i = 0; i < 9; i++) { const a = i * 0.7; const c = mesh(GEO.box, lava, 0.12, 0.7 + (i % 3) * 0.3, 0.12, Math.sin(a) * 1.47, 2.2 + (i % 4) * 0.3, Math.cos(a) * 1.18, false); c.rotation.z = (i % 2 ? 0.5 : -0.4); inner.add(c); }
+    const head = mesh(GEO.lowSphere, rock, 0.65, 0.6, 0.6, 0, 4.4, 0.2); inner.add(head); eyePair(inner, 0.25, 4.45, 0.75, 0.12, 0xff8a1a);
+    inner.add(mesh(GEO.box, lava, 0.5, 0.08, 0.1, 0, 4.15, 0.75, false));
+    U.parts.armL = limb(inner, -1.6, 3.4, 0, 0.42, 1.3, rock); U.parts.armR = limb(inner, 1.6, 3.4, 0, 0.42, 1.3, rock);
+    [U.parts.armL, U.parts.armR].forEach(a => a.add(mesh(GEO.lowSphere, rock, 0.75, 0.75, 0.75, 0, -2.3, 0.1)));
+    [-0.7, 0.7].forEach(x => inner.add(capsule(0.45, 0.6, rock, x, 0.7, 0)));
+    U.radius = 1.6; U.height = 5;
+    U.anim = (B, dt, s, k) => { const sw = s === 'chase' ? Math.sin(now * 5) * 0.4 : 0; U.parts.armL.rotation.x = s === 'smash' || s === 'special' ? -2.7 * k : sw; U.parts.armR.rotation.x = s === 'smash' || s === 'special' ? -2.7 * k : -sw; lava.emissiveIntensity = 1.1 + Math.sin(now * 4) * 0.4; };
+  },
+  firebird(inner, U) {   // Phoenix: blazing bird with a fire shield
+    const body = glowM(0xff7a1a, 0.6), gold = glowM(0xffd21a, 0.9), red = glowM(0xff2a1a, 0.7);
+    inner.add(mesh(GEO.sphere, body, 0.9, 0.85, 1.2, 0, 2.4, 0));
+    const head = new THREE.Group(); head.position.set(0, 3.3, 0.9); inner.add(head); head.add(mesh(GEO.sphere, body, 0.5)); eyePair(head, 0.2, 0.1, 0.4, 0.08, 0xffffff);
+    const beak = mesh(GEO.cone, gold, 0.14, 0.45, 0.14, 0, -0.05, 0.6); beak.rotation.x = Math.PI / 2; head.add(beak);
+    for (let i = 0; i < 4; i++) { const c = mesh(GEO.cone, i % 2 ? gold : red, 0.08, 0.6, 0.08, (i - 1.5) * 0.12, 0.6, -0.1); c.rotation.x = -0.4; head.add(c); }
+    for (let i = 0; i < 5; i++) { const t = mesh(GEO.cone, [red, gold, body][i % 3], 0.18, 2.2, 0.08, (i - 2) * 0.3, 2.1, -1.8); t.rotation.x = -1.9 + Math.abs(i - 2) * 0.05; t.rotation.z = (i - 2) * 0.15; inner.add(t); }
+    U.parts.wings = [-1, 1].map(k => { const w = new THREE.Group(); w.position.set(0.7 * k, 2.6, 0); for (let i = 0; i < 4; i++) { const f = mesh(GEO.cone, [gold, body, red, gold][i], 0.25, 2.4 - i * 0.3, 0.06, k * (0.9 + i * 0.5), -i * 0.05, -i * 0.15); f.rotation.z = -k * Math.PI / 2; w.add(f); } inner.add(w); return w; });
+    [-0.3, 0.3].forEach(x => inner.add(mesh(GEO.cyl, gold, 0.06, 1.2, 0.06, x, 1.2, 0)));
+    U.parts.shield = mesh(GEO.sphere, new THREE.MeshStandardMaterial({ color: 0xff8a1a, transparent: true, opacity: 0.2, emissive: 0xff5a1a, emissiveIntensity: 0.8, depthWrite: false }), 2.5, 2.5, 2.5, 0, 2.3, 0, false); inner.add(U.parts.shield); U.parts.shield.userData.keep = 1;
+    U.radius = 1.3; U.height = 3.9;
+    U.anim = (B, dt, s) => { U.parts.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(now * (s === 'rise' ? 16 : 7)) * 0.45); U.parts.shield.material.opacity = 0.16 + Math.sin(now * 5) * 0.05; if (Math.random() < 0.3) burst(new THREE.Vector3(B.model.position.x + rnd(-1, 1), B.model.position.y + inner.position.y + 2.4 + rnd(0, 1), B.model.position.z + rnd(-1, 1)), Math.random() < 0.5 ? 0xff7a1a : 0xffd21a, 1, 1.5, 0.1, -3, 0.5); };
+  },
+  obsidian(inner, U) {   // Obsidian Crab: armored crab with giant claws
+    const shell = mat(0x2e2440, { metalness: 0.5, roughness: 0.25 }), leg = mat(0x3e2e4e, { roughness: 0.4 }), crys = glowM(0xb84aff, 0.9);
+    inner.add(mesh(GEO.sphere, shell, 2.0, 0.85, 1.5, 0, 1.6, 0));
+    U.parts.armor = [];
+    for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), crys); c.scale.set(0.7, 1.6, 0.7); c.position.set((i - 3) * 0.5, 2.4 + (i % 2) * 0.1, (i % 3 - 1) * 0.45); c.rotation.z = (i - 3) * 0.12; inner.add(c); U.parts.armor.push(c); }
+    [-0.4, 0.4].forEach(x => { inner.add(mesh(GEO.cyl, leg, 0.06, 0.6, 0.06, x, 2.4, 1.3)); inner.add(mesh(GEO.sphere, glowM(0xff5ad1, 2), 0.13, 0.13, 0.13, x, 2.75, 1.3, false)); });
+    U.parts.legs = [];
+    for (let i = 0; i < 6; i++) { const k = i < 3 ? -1 : 1, z = (i % 3 - 1) * 0.9; const l = new THREE.Group(); l.position.set(1.7 * k, 1.4, z); const a = capsule(0.13, 1.4, leg, 0.6 * k, -0.4, 0); a.rotation.z = k * 1.0; l.add(a); inner.add(l); U.parts.legs.push(l); }
+    U.parts.claws = [-1, 1].map(k => { const c = new THREE.Group(); c.position.set(1.4 * k, 1.8, 1.6); const arm = capsule(0.22, 0.9, shell, 0, 0, 0.3); arm.rotation.x = Math.PI / 2; c.add(arm);
+      const top = mesh(GEO.cone, shell, 0.35, 1.2, 0.25, 0, 0.25, 1.4); top.rotation.x = Math.PI / 2 + 0.25; c.add(top); const bot = mesh(GEO.cone, shell, 0.3, 1.0, 0.22, 0, -0.2, 1.35); bot.rotation.x = Math.PI / 2 - 0.3; c.add(bot); c.userData.top = top; c.userData.bot = bot; inner.add(c); return c; });
+    U.radius = 2.0; U.height = 2.8;
+    U.anim = (B, dt, s, k) => { U.parts.legs.forEach((l, i) => l.rotation.x = s === 'chase' ? Math.sin(now * 12 + i) * 0.35 : 0); const snap = s === 'bite' || s === 'special' ? Math.sin(k * Math.PI) : Math.max(0, Math.sin(now * 3)) * 0.3; U.parts.claws.forEach(c => { c.userData.top.rotation.x = Math.PI / 2 + 0.25 + snap * 0.4; c.userData.bot.rotation.x = Math.PI / 2 - 0.3 - snap * 0.4; c.rotation.y = s === 'bite' ? 0 : Math.sin(now * 2) * 0.1; }); };
+  },
+  inferno(inner, U) {   // Lava Rhino: armored rhino with a glowing horn
+    const hide = mat(0x6a5e5a, { roughness: 0.8, flatShading: true }), plate = mat(0x3a3236, { metalness: 0.5, roughness: 0.4 }), lava = glowM(0xffa21a, 1.8);
+    const b = capsule(1.0, 1.9, hide, 0, 1.7, 0); b.rotation.x = Math.PI / 2; inner.add(b);
+    for (let i = 0; i < 4; i++) { const p = mesh(GEO.box, plate, 1.9, 0.25, 0.6, 0, 2.55, -0.9 + i * 0.6); p.rotation.x = 0.1; inner.add(p); inner.add(mesh(GEO.box, lava, 1.92, 0.05, 0.05, 0, 2.45, -0.62 + i * 0.6, false)); }
+    const head = new THREE.Group(); head.position.set(0, 1.8, 2.0); inner.add(head); U.parts.head = head;
+    head.add(mesh(GEO.sphere, hide, 0.7, 0.6, 0.9)); const horn = mesh(GEO.cone, lava, 0.25, 1.2, 0.25, 0, 0.45, 0.75); horn.rotation.x = 0.6; head.add(horn); const h2 = mesh(GEO.cone, plate, 0.15, 0.5, 0.15, 0, 0.55, 0.2); h2.rotation.x = 0.3; head.add(h2);
+    eyePair(head, 0.4, 0.15, 0.55, 0.08, 0xffa21a); [-1, 1].forEach(k => { const e = mesh(GEO.cone, hide, 0.12, 0.3, 0.08, 0.5 * k, 0.55, -0.2); head.add(e); });
+    U.parts.legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]) => { const l = capsule(0.32, 0.6, hide, 0.65 * x, 0.6, 1.05 * z); inner.add(l); return l; });
+    U.radius = 1.6; U.height = 3.0;
+    U.anim = (B, dt, s, k) => { const run = s === 'charge' ? 3 : 1; U.parts.legs.forEach((l, i) => l.rotation.x = Math.sin(now * 6 * run + i * 1.6) * (s === 'chase' || s === 'charge' ? 0.5 : 0)); U.parts.head.rotation.x = s === 'paw' ? 0.4 * k : s === 'toss' ? -0.8 * k : 0; };
+  },
+  volcano(inner, U) {   // Living Volcano: a walking mountain that erupts
+    const rock = mat(0x8a5e40, { flatShading: true, roughness: 0.95 }), dark = mat(0x4a3a32, { flatShading: true }), lava = glowM(0xff4a1a, 1.8);
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 2.6, 4.2, 9, 1, true), rock); cone.position.y = 3.0; cone.castShadow = true; inner.add(cone);
+    inner.add(mesh(GEO.cyl, lava, 0.85, 0.15, 0.85, 0, 5.05, 0, false));
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, st = mesh(GEO.box, lava, 0.12, 2.0, 0.06, Math.sin(a) * 1.55, 3.9, Math.cos(a) * 1.55, false); st.lookAt(0, 3.9, 0); st.rotateX(-0.45); inner.add(st); }
+    eyePair(inner, 0.6, 3.6, 1.65, 0.18, 0xffd21a); inner.add(mesh(GEO.box, lava, 0.9, 0.12, 0.12, 0, 3.1, 1.85, false));
+    U.parts.armL = limb(inner, -2.2, 3.4, 0, 0.45, 1.4, dark); U.parts.armR = limb(inner, 2.2, 3.4, 0, 0.45, 1.4, dark);
+    [U.parts.armL, U.parts.armR].forEach(a => a.add(mesh(GEO.lowSphere, dark, 0.8, 0.8, 0.8, 0, -2.4, 0)));
+    [-1, 1].forEach(x => inner.add(capsule(0.55, 0.4, dark, x, 0.65, 0)));
+    U.radius = 2.4; U.height = 5.6;
+    U.anim = (B, dt, s, k) => { const sw = s === 'chase' ? Math.sin(now * 4) * 0.35 : 0; U.parts.armL.rotation.x = s === 'smash' ? -2.6 * k : sw; U.parts.armR.rotation.x = s === 'smash' ? -2.6 * k : -sw;
+      if (Math.random() < (s === 'storm' || s === 'stomp' || s === 'special' ? 0.8 : 0.15)) burst(new THREE.Vector3(B.pos.x + rnd(-0.4, 0.4), 5.4, B.pos.z + rnd(-0.4, 0.4)), Math.random() < 0.6 ? 0xff5a1a : 0x555555, 1, 5, 0.18, 6, 1.0); };
+  },
+  shadowking(inner, U) {   // Flame Ninja King: crown, cape and two flame swords
+    const f = makeFighter({ skin: '#3a1018', shirt: '#2a0a10', glove: '#ff4a1a', pants: 0x1a0608, mask: 0x120408, eyeMat: glowM(0xffa21a, 2.5) });
+    f.scale.setScalar(1.35); inner.add(f); U.fighter = f;
+    const P = f.userData.P, gold = mat(0xffd21a, { metalness: 0.8, roughness: 0.25 });
+    for (let i = 0; i < 5; i++) P.head.add(mesh(GEO.cone, gold, 0.05, 0.2, 0.05, Math.sin(i / 5 * 6.28) * 0.2, 0.32, Math.cos(i / 5 * 6.28) * 0.2, false));
+    P.head.add(mesh(GEO.cyl, gold, 0.24, 0.06, 0.24, 0, 0.22, 0, false));
+    const cape = mesh(GEO.box, mat(0x8a0a1a, { side: THREE.DoubleSide }), 0.75, 1.1, 0.04, 0, -0.35, -0.33); cape.rotation.x = 0.15; P.torso.add(cape); U.parts.cape = cape;
+    [P.armL, P.armR].forEach(a => { const sw = mesh(GEO.box, glowM(0xff5a1a, 1.8), 0.07, 0.07, 1.4, 0, -0.68, 0.7, false); a.add(sw); });
+    U.radius = 0.8; U.height = 2.9;
+    U.anim = (B, dt, s) => { U.parts.cape.rotation.x = 0.15 + (s === 'chase' ? 0.4 + Math.sin(now * 10) * 0.08 : 0.05); };
+  },
+  meteor(inner, U) {   // Moon Smasher: a giant cratered rock with moons
+    const rock = mat(0x5a5470, { flatShading: true, roughness: 0.9 }), crater = mat(0x3a3450, { flatShading: true }), glow = glowM(0x8a5aff, 1.4);
+    inner.add(mesh(GEO.lowSphere, rock, 1.9, 1.8, 1.8, 0, 2.6, 0));
+    for (let i = 0; i < 8; i++) { const a = i * 1.3, y = 1.8 + (i % 4) * 0.45; inner.add(mesh(GEO.sphere, crater, 0.35, 0.35, 0.15, Math.sin(a) * 1.75, y, Math.cos(a) * 1.7, false)); }
+    eyePair(inner, 0.55, 3.0, 1.65, 0.16, 0xb48aff); inner.add(mesh(GEO.box, glow, 0.9, 0.12, 0.1, 0, 2.4, 1.75, false));
+    U.parts.armL = limb(inner, -2.0, 3.0, 0, 0.35, 0.9, rock); U.parts.armR = limb(inner, 2.0, 3.0, 0, 0.35, 0.9, rock);
+    [U.parts.armL, U.parts.armR].forEach(a => a.add(mesh(GEO.lowSphere, glow, 0.6, 0.6, 0.6, 0, -1.7, 0)));
+    U.parts.moons = new THREE.Group(); U.parts.moons.position.y = 2.8; inner.add(U.parts.moons);
+    [0xcfd8e8, 0xff8a5a, 0x5affff].forEach((c, i) => { const m = mesh(GEO.lowSphere, mat(c, { emissive: c, emissiveIntensity: 0.3, flatShading: true }), 0.35, 0.35, 0.35, Math.cos(i * 2.1) * 3, (i - 1) * 0.6, Math.sin(i * 2.1) * 3); U.parts.moons.add(m); });
+    [-0.8, 0.8].forEach(x => inner.add(capsule(0.4, 0.4, rock, x, 0.6, 0)));
+    U.radius = 1.9; U.height = 4.4;
+    U.anim = (B, dt, s, k) => { U.parts.moons.rotation.y += dt * (s === 'special' ? 6 : 1.2); U.parts.moons.rotation.z = Math.sin(now) * 0.2; const sw = s === 'chase' ? Math.sin(now * 5) * 0.4 : 0; U.parts.armL.rotation.x = s === 'smash' ? -2.6 * k : sw; U.parts.armR.rotation.x = s === 'smash' ? -2.6 * k : -sw; };
+  },
+  starhawk(inner, U) {   // Star Ray: a giant flying space manta
+    const skin = mat(0x3a5ab0, { roughness: 0.4 }), belly = mat(0x9fd8ff), glow = glowM(0x5affff, 1.6);
+    inner.add(mesh(GEO.sphere, skin, 1.1, 0.4, 1.6, 0, 2.6, 0)); inner.add(mesh(GEO.sphere, belly, 1.0, 0.3, 1.4, 0, 2.5, 0));
+    U.parts.wings = [-1, 1].map(k => { const w = new THREE.Group(); w.position.set(0.9 * k, 2.6, 0); const m = mesh(GEO.sphere, skin, 1.8, 0.12, 1.1, 1.5 * k, 0, -0.2); w.add(m); for (let i = 0; i < 5; i++) w.add(mesh(GEO.sphere, glow, 0.07, 0.07, 0.07, (0.8 + i * 0.5) * k, 0.12, -0.2 + (i % 2) * 0.4, false)); inner.add(w); return w; });
+    [-1, 1].forEach(k => { const h = mesh(GEO.cone, skin, 0.15, 0.7, 0.15, 0.45 * k, 2.6, 1.65); h.rotation.x = Math.PI / 2; inner.add(h); });
+    eyePair(inner, 0.5, 2.75, 1.3, 0.1, 0x5affff);
+    const tail = mesh(GEO.cone, skin, 0.08, 3.2, 0.08, 0, 2.6, -2.9); tail.rotation.x = -Math.PI / 2; inner.add(tail); inner.add(mesh(GEO.sphere, glow, 0.15, 0.15, 0.15, 0, 2.6, -4.4, false));
+    U.parts.shield = mesh(GEO.sphere, new THREE.MeshStandardMaterial({ color: 0x5affff, transparent: true, opacity: 0.18, emissive: 0x3ad8ff, emissiveIntensity: 0.7, depthWrite: false }), 3.0, 1.6, 3.0, 0, 2.6, 0, false); inner.add(U.parts.shield); U.parts.shield.userData.keep = 1;
+    U.radius = 1.6; U.height = 3.4;
+    U.anim = (B, dt, s) => { U.parts.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(now * (s === 'rise' ? 7 : 3)) * 0.35); };
+  },
+  crystal(inner, U) {   // Crystal Spider: crystal body, eight legs, many eyes
+    const body = mat(0x3a1a4a, { metalness: 0.4, roughness: 0.3 }), crys = mat(0xff8aff, { emissive: 0xff5aff, emissiveIntensity: 0.6, flatShading: true, roughness: 0.15 }), leg = mat(0x2a1234);
+    inner.add(mesh(GEO.sphere, body, 0.9, 0.7, 1.0, 0, 1.7, 0.8)); inner.add(mesh(GEO.sphere, body, 1.3, 1.1, 1.5, 0, 2.1, -1.1));
+    for (let i = 0; i < 8; i++) { const r = i < 4 ? 0.12 : 0.07; inner.add(mesh(GEO.sphere, glowM(0xff5aff, 2), r, r, r, ((i % 4) - 1.5) * 0.22, 1.95 + (i < 4 ? 0 : 0.2), 1.65, false)); }
+    U.parts.armor = [];
+    for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), crys); c.scale.set(0.6, 1.7, 0.6); c.position.set((i % 3 - 1) * 0.6, 3.1, -1.4 + Math.floor(i / 3) * 0.7); c.rotation.z = (i % 3 - 1) * 0.35; inner.add(c); U.parts.armor.push(c); }
+    U.parts.legs = [];
+    for (let i = 0; i < 8; i++) { const k = i < 4 ? -1 : 1, z = 1.0 - (i % 4) * 0.7; const l = new THREE.Group(); l.position.set(0.7 * k, 1.9, z); const up = capsule(0.1, 1.1, leg, 0.6 * k, 0.4, 0); up.rotation.z = -k * 0.9; l.add(up); const lo = capsule(0.08, 1.5, crys, 1.4 * k, -0.5, 0); lo.rotation.z = k * 0.35; l.add(lo); inner.add(l); U.parts.legs.push(l); }
+    U.radius = 1.8; U.height = 3.4;
+    U.anim = (B, dt, s) => { U.parts.legs.forEach((l, i) => { l.rotation.x = s === 'chase' ? Math.sin(now * 14 + i * 0.8) * 0.3 : 0; l.rotation.z = s === 'special' ? Math.sin(now * 20 + i) * 0.1 : 0; }); };
+  },
+  comet(inner, U) {   // Comet Shark: a space shark with an icy comet tail
+    const skin = mat(0x3a5aaa, { roughness: 0.35 }), belly = mat(0xe8f0ff), glow = glowM(0x8ad8ff, 1.4);
+    inner.add(mesh(GEO.sphere, skin, 1.0, 1.0, 2.4, 0, 1.8, 0)); inner.add(mesh(GEO.sphere, belly, 0.85, 0.75, 2.2, 0, 1.55, 0.1));
+    const fin = mesh(GEO.cone, skin, 0.5, 1.4, 0.12, 0, 3.0, -0.2); fin.rotation.x = -0.3; inner.add(fin);
+    [-1, 1].forEach(k => { const s = mesh(GEO.cone, skin, 0.4, 1.2, 0.1, 1.0 * k, 1.4, 0.4); s.rotation.z = k * 1.9; inner.add(s); });
+    U.parts.tail = new THREE.Group(); U.parts.tail.position.set(0, 1.8, -2.2); inner.add(U.parts.tail);
+    const tf = mesh(GEO.cone, skin, 0.5, 1.4, 0.12, 0, 0.5, -0.4); tf.rotation.x = -0.9; U.parts.tail.add(tf); const tf2 = mesh(GEO.cone, skin, 0.4, 1.0, 0.12, 0, -0.4, -0.3); tf2.rotation.x = -2.3; U.parts.tail.add(tf2);
+    const trail = mesh(GEO.cone, new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.35, depthWrite: false }), 0.9, 4, 0.9, 0, 0, -2.6, false); trail.rotation.x = -Math.PI / 2; U.parts.tail.add(trail);
+    eyePair(inner, 0.55, 2.0, 2.0, 0.1, 0xffffff);
+    for (let i = 0; i < 7; i++) { const t = mesh(GEO.cone, mat(0xffffff), 0.05, 0.14, 0.05, (i - 3) * 0.13, 1.35, 2.25, false); t.rotation.x = Math.PI; inner.add(t); }
+    U.radius = 1.4; U.height = 3.0;
+    U.anim = (B, dt, s) => { U.parts.tail.rotation.y = Math.sin(now * (s === 'charge' ? 18 : 6)) * 0.35; inner.position.y += 0.5 + Math.sin(now * 2) * 0.15; };
+  },
+  nebula(inner, U) {   // Nebula Jellyfish: a huge glowing floating jellyfish
+    const bell = new THREE.MeshStandardMaterial({ color: 0xb48aff, transparent: true, opacity: 0.55, emissive: 0x8a5aff, emissiveIntensity: 0.8, roughness: 0.2, depthWrite: false });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(2.4, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), bell); dome.position.y = 5.2; inner.add(dome); U.parts.dome = dome; dome.userData.keep = 1;
+    inner.add(mesh(GEO.sphere, glowM(0xff8aff, 2), 0.9, 0.7, 0.9, 0, 5.6, 0, false));
+    for (let i = 0; i < 12; i++) inner.add(mesh(GEO.sphere, glowM([0x5affff, 0xfff36b, 0xff8aff][i % 3], 2), 0.09, 0.09, 0.09, Math.sin(i * 0.52) * 2.2, 5.3, Math.cos(i * 0.52) * 2.2, false));
+    eyePair(inner, 0.7, 6.0, 1.9, 0.18, 0xffffff);
+    U.parts.tent = [];
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, t = new THREE.Group(); t.position.set(Math.sin(a) * 1.5, 5.1, Math.cos(a) * 1.5); for (let j = 0; j < 7; j++) t.add(mesh(GEO.sphere, glowM(0xc77dff, 0.9), 0.18 - j * 0.015, 0.25, 0.18 - j * 0.015, 0, -0.55 * j, 0, false)); inner.add(t); U.parts.tent.push(t); }
+    U.radius = 2.2; U.height = 6.8;
+    U.anim = (B, dt, s) => { const p = 1 + Math.sin(now * 3) * 0.06; U.parts.dome.scale.set(p, 2 - p, p); U.parts.tent.forEach((t, i) => { t.rotation.x = Math.sin(now * 2 + i) * 0.25; t.rotation.z = Math.cos(now * 2.3 + i) * 0.25; }); inner.position.y += Math.sin(now * 1.5) * 0.3 + 0.3; };
+  },
+  voidlord(inner, U) {   // Void Emperor: a black hole with eyes and floating fists
+    const core = new THREE.MeshBasicMaterial({ color: 0x000000 }), glow = glowM(0x8a5aff, 2);
+    inner.add(mesh(GEO.sphere, core, 1.4, 1.4, 1.4, 0, 3.2, 0, false));
+    U.parts.disk = new THREE.Group(); U.parts.disk.position.y = 3.2; inner.add(U.parts.disk);
+    [2.0, 2.4, 2.8].forEach((r, i) => { const t = mesh(GEO.torus, glowM([0x8a5aff, 0xff5ad1, 0x5affff][i], 1.6), r, r, r * 2, 0, 0, 0, false); t.rotation.x = Math.PI / 2 + 0.25; U.parts.disk.add(t); });
+    for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.35, y = 3.3 + (i % 2) * 0.35; const e = new THREE.Group(); e.position.set(Math.sin(a) * 1.35, y, Math.cos(a) * 1.35); e.add(mesh(GEO.sphere, mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.4 }), 0.17, 0.17, 0.1, 0, 0, 0, false)); e.add(mesh(GEO.sphere, glow, 0.08, 0.08, 0.06, 0, 0, 0.07, false)); inner.add(e); }
+    U.parts.hands = [-1, 1].map(k => { const h = new THREE.Group(); h.position.set(2.4 * k, 2.6, 0.6); h.add(mesh(GEO.sphere, mat(0x14102a, { emissive: 0x6a3aff, emissiveIntensity: 0.6 }), 0.6, 0.55, 0.6)); for (let i = 0; i < 4; i++) h.add(mesh(GEO.sphere, mat(0x14102a), 0.16, 0.16, 0.2, (i - 1.5) * 0.24, 0.35, 0.4)); inner.add(h); return h; });
+    U.radius = 1.6; U.height = 4.8;
+    U.anim = (B, dt, s, k) => { U.parts.disk.rotation.y += dt * (s === 'special' ? 5 : 1.2); inner.position.y += Math.sin(now * 1.7) * 0.25 + 0.2;
+      U.parts.hands.forEach((h, i) => { const punch = (s === 'combo' || s === 'smash') && (B.combo || 0) % 2 === i; h.position.z = 0.6 + (punch ? 1.8 * Math.sin(k * Math.PI) : Math.sin(now * 2 + i) * 0.2); h.position.y = 2.6 + Math.sin(now * 2.4 + i * 2) * 0.25; });
+      if (Math.random() < 0.25) burst(new THREE.Vector3(B.model.position.x + rnd(-2.5, 2.5), 3.2 + rnd(-0.5, 0.5), B.model.position.z + rnd(-2.5, 2.5)), 0x8a5aff, 1, 0.8, 0.08, -1, 0.6); };
+  },
+};
 /* =====================================================================
    WORLD: the gym (home base) and the arena
    ===================================================================== */
@@ -986,7 +1142,7 @@ function updateMe(dt) {
   _f.set(Math.sin(camYaw), 0, Math.cos(camYaw)); _r.set(-Math.cos(camYaw), 0, Math.sin(camYaw));
   const mv = new THREE.Vector3().addScaledVector(_f, iz).addScaledVector(_r, ix);
   const moving = mv.lengthSq() > 0.01; if (moving) mv.normalize();
-  let speed = TUNE.moveSpeed * (M.onGround ? 1 : TUNE.airControl) * (M.charging ? 0.45 : 1) * (M.stumble > 0 ? 0.2 : 1) * (M.atk && M.onGround ? 0.5 : 1);
+  let speed = TUNE.moveSpeed * (M.onGround ? 1 : TUNE.airControl) * (M.charging ? 0.45 : 1) * (M.stumble > 0 ? 0.2 : 1) * (M.slowT > 0 ? 0.45 : 1) * (M.atk && M.onGround ? 0.5 : 1);
   M.pos.addScaledVector(mv, speed * dt);
   M.pos.addScaledVector(M.knock, dt); M.knock.multiplyScalar(Math.pow(0.002, dt));
   // facing: in the arena you always face where you aim; in the gym you face where you walk
@@ -1385,7 +1541,7 @@ $('b-keys').onclick = openKeys; $('b-menu').onclick = openMenu;
    ===================================================================== */
 let BOSS = null;
 function makeBossEntity(i, coop) {
-  const def = BOSSES[i], kind = def.model || def.id, model = makeBoss(kind); arena.add(model);
+  const def = BOSSES[i], kind = def.ai || def.model || def.id, model = makeBoss(def.look || kind); arena.add(model);
   if (def.tint) model.traverse(m => { if (m.isMesh && m.material && m.material.color && m !== model.userData.parts.shield) { m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(def.tint), 0.55); if (m.material.emissive) { m.material.emissive.setHex(def.tint); m.material.emissiveIntensity = Math.max(m.material.emissiveIntensity, 0.15); } } });
   if (def.scale) { model.scale.setScalar(def.scale); model.userData.radius *= def.scale; model.userData.height *= def.scale; }
   const U = model.userData, hp = Math.round(def.hp * (coop ? TUNE.coopBossHealth : 1));
@@ -1461,12 +1617,13 @@ function updateBoss(B, dt) {
   const dx = T.pos.x - B.pos.x, dz = T.pos.z - B.pos.z, dist = Math.hypot(dx, dz), face = Math.atan2(dx, dz);
   const reach = B.radius + 1.6 + (id === 'titan' ? 1.8 : 0);
   if (B.stun > 0) { B.stun -= dt; B.state = 'stun'; if (B.stun <= 0) B.state = 'chase'; poseBoss(B, dt); return; }
-  B.cd -= dt; B.tele -= dt;
+  B.cd -= dt; B.tele -= dt; if (B.spCd !== undefined) B.spCd -= dt; else B.spCd = 3;
   const st = B.state;
   if (st === 'idle' || st === 'chase') {
     B.state = 'chase'; B.yaw += angDiff(B.yaw, face) * Math.min(1, dt * 5);
     if (dist > reach * 0.9) { B.pos.x += Math.sin(B.yaw) * B.speed * dt; B.pos.z += Math.cos(B.yaw) * B.speed * dt; }
-    if (B.cd <= 0) {
+    if (B.cd <= 0 && B.def.special && B.def.special !== 'trail' && (B.spCd = (B.spCd === undefined ? 3 : B.spCd)) <= 0) { begin(B, 'special', 0.9); B.spCd = rnd(5, 8); }
+    else if (B.cd <= 0) {
       const r = Math.random();
       if (id === 'sam') { if (r < 0.3) begin(B, 'bounce', 0.9); else if (dist < reach + 0.5) begin(B, 'smash', 0.7); }
       else if (id === 'sky') { if (r < 0.35) begin(B, 'rise', 1.1); else if (dist < reach + 0.5) begin(B, 'swipe', 0.6); }
@@ -1490,6 +1647,8 @@ function updateBoss(B, dt) {
     if (s === 'shellspin') { B.cd = 1.4; }
     if (s === 'paw') { B.state = 'charge'; B.t = 0; B.wind = 3; B.chargeDir = B.yaw; B.hitOnce = false; sfx('whoosh'); }
     if (s === 'charge') { B.cd = 1.0; }
+    if (s === 'special') doSpecial(B, T);
+    if (s === 'pulling') { begin(B, 'smash', 0.35); }
     if (s === 'vanish') { const a = rnd(0, 6.28); const behind = Math.atan2(-Math.sin(T.pos.y * 0 + ME.yaw), -Math.cos(ME.yaw));
       burst(B.pos.clone().setY(1.2), 0x6a3a8a, 14, 5, 0.18, 0, 0.6);
       const ty = T.me ? ME.yaw : FOE.yaw; B.pos.set(T.pos.x - Math.sin(ty) * 2, 0, T.pos.z - Math.cos(ty) * 2); collide(B.pos, B.radius);
@@ -1500,6 +1659,8 @@ function updateBoss(B, dt) {
     // during special moves
     if (B.state === 'shellspin') { B.yaw += angDiff(B.yaw, face) * Math.min(1, dt * 2.2); B.pos.x += Math.sin(B.yaw) * 7 * dt; B.pos.z += Math.cos(B.yaw) * 7 * dt;
       if (!B.hitOnce && dist < B.radius + 0.7 && T.pos.y < 1.4) { B.hitOnce = true; strikePlayers(B, B.pos.x, B.pos.z, B.radius + 0.8, 7, 0, B.def.dmg, { knock: 14, up: 7 }); } }
+    if (B.state === 'charge' && B.def.special === 'trail' && (B.trailT = (B.trailT || 0) - dt) <= 0) { B.trailT = 0.22; hazard(B, B.pos.x, B.pos.z, 1.4, 4, B.def.dmg * 0.3, false, B.def.fx, 0); }
+    if (B.state === 'pulling') { for (const t of bossTargets()) pullTarget(t, B, dt); }
     if (B.state === 'charge') { B.pos.x += Math.sin(B.chargeDir) * 21 * dt; B.pos.z += Math.cos(B.chargeDir) * 21 * dt; if (Math.random() < 0.5) burst(B.pos.clone().setY(0.3), 0xff7a1a, 2, 2, 0.14, -2, 0.4);
       if (!B.hitOnce && dist < B.radius + 0.6 && T.pos.y < 1.6) { B.hitOnce = true; strikePlayers(B, B.pos.x, B.pos.z, B.radius + 0.8, 7, 0, B.def.dmg * 1.3, { knock: 18, up: 8 }); }
       if (Math.hypot(B.pos.x, B.pos.z) > ARENA_R - B.radius - 0.1) { B.state = 'stun'; B.stun = 2.6; B.cd = 1; shake(0.6); sfx('bighit'); burst(B.pos.clone().setY(1.5), 0xffd84a, 20, 8, 0.15, 10, 0.6); dmgNum(B.pos.clone().setY(B.height + 0.5), 'DIZZY! ×2 damage', '#ffd84a', true); NET.send('fx', { k: 'dizzy' }); } }
@@ -1512,7 +1673,7 @@ function updateBoss(B, dt) {
   poseBoss(B, dt);
 }
 function begin(B, s, wind) { B.state = s; B.t = 0; B.wind = wind; NET.send('fx', { k: 'tell', s }); }
-const WINDS = ['smash', 'swipe', 'bite', 'toss', 'bounce', 'stomp', 'storm', 'rise', 'shellwind', 'paw', 'vanish', 'combo'];
+const WINDS = ['special', 'smash', 'swipe', 'bite', 'toss', 'bounce', 'stomp', 'storm', 'rise', 'shellwind', 'paw', 'vanish', 'combo'];
 function poseBoss(B, dt) {
   const U = B.model.userData, P = U.parts, s = B.state, k = B.wind ? clamp(B.t / B.wind, 0, 1) : 0, inner = U.inner;
   if (B.fly > 0) B.fly -= dt;
@@ -1524,6 +1685,20 @@ function poseBoss(B, dt) {
   if (B.glow !== glow) { B.glow = glow; inner.traverse(m => { if (m.isMesh && m.material && m.material.emissive && !m.userData.keep) { if (!m.userData.own) { m.material = m.material.clone(); m.userData.own = 1; m.userData.e = m.material.emissive.getHex(); m.userData.ei = m.material.emissiveIntensity; } if (glow > 0 || B.flash > 0) { m.material.emissive.setHex(B.flash > 0 ? 0xffffff : 0xff2a00); m.material.emissiveIntensity = B.flash > 0 ? 0.6 : glow * 0.45; } else { m.material.emissive.setHex(m.userData.e); m.material.emissiveIntensity = m.userData.ei; } } }); }
   if (B.flash > 0) B.glow = -1;   // (re-color next frame)
   const tm = now * 6;
+  if (U.custom) {   // unique World 2/3 bosses: moves from their AI type, body parts from their own anim
+    const kd = B.kind; inner.scale.set(1, 1, 1); inner.visible = true;
+    if (kd === 'sky') { inner.position.y = 0.4 + Math.sin(now * 3) * 0.25 + (s === 'rise' ? k * 6 : s === 'dive' ? 6 * (1 - k * k) : 0); if (s === 'swipe') inner.rotation.y = -1.2 * k; if (s === 'dive' && B.diveAt) { B.model.position.x = lerp(B.pos.x, B.diveAt.x, k); B.model.position.z = lerp(B.pos.z, B.diveAt.z, k); } }
+    if (kd === 'turtle' && s === 'shellspin') { inner.rotation.y = now * 20; inner.position.y = -0.3; }
+    if (kd === 'bull') { if (s === 'stun') inner.rotation.z = Math.sin(now * 8) * 0.12; if (s === 'paw') inner.rotation.x = Math.sin(now * 20) * 0.04; }
+    if (kd === 'sam' && s === 'bounce') inner.scale.set(1 + 0.2 * k, 1 - 0.25 * k, 1 + 0.2 * k);
+    if (kd === 'titan' && (s === 'stomp' || s === 'storm')) inner.position.y -= 0.3 * k;
+    if (s === 'special' || s === 'pulling') inner.rotation.z += Math.sin(now * 30) * 0.03 * k;
+    if (U.fighter) { const at = (s === 'smash' || s === 'combo' || s === 'special') ? { id: 'punch', t: k * 0.3 } : null; animateFighter(U.fighter, dt, { moving: s === 'chase', speed: B.speed, atk: at, side: (B.combo || 0) % 2, air: false }); }
+    if (kd === 'shadow' && s === 'vanish') inner.visible = k < 0.5;
+    if (U.anim) U.anim(B, dt, s, k);
+    if (s === 'stun' && now % 0.3 < dt) burst(new THREE.Vector3(B.pos.x, B.height + 0.3, B.pos.z), 0xffd84a, 1, 1.5, 0.1, 0, 0.5);
+    return;
+  }
   if (B.kind === 'sam') { const sw = s === 'chase' ? Math.sin(tm) * 0.4 : 0; P.armL.rotation.x = s === 'smash' ? -2.6 * k : sw; P.armR.rotation.x = s === 'smash' ? -2.6 * k : -sw; inner.rotation.z = Math.sin(tm) * 0.04; if (s === 'bounce') inner.scale.set(1 + 0.2 * k, 1 - 0.25 * k, 1 + 0.2 * k); else inner.scale.set(1, 1, 1); if (s === 'recover' && B.t < 0.2) { P.armL.rotation.x = P.armR.rotation.x = 0.6; } }
   if (B.kind === 'sky') { inner.position.y = 0.4 + Math.sin(now * 3) * 0.25 + (s === 'rise' ? k * 6 : s === 'dive' ? 6 * (1 - k * k) : 0); P.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * (Math.sin(now * (s === 'rise' ? 18 : 8)) * 0.5)); if (s === 'swipe') inner.rotation.y = -1.2 * k; P.shield.visible = true; P.shield.material.opacity = 0.18 + Math.sin(now * 4) * 0.05; if (s === 'dive') { B.model.position.x = lerp(B.pos.x, B.diveAt ? B.diveAt.x : B.pos.x, k); B.model.position.z = lerp(B.pos.z, B.diveAt ? B.diveAt.z : B.pos.z, k); } }
   if (B.kind === 'turtle') { const spin = s === 'shellspin'; P.head.visible = !spin; P.legs.forEach((l, i) => l.visible = !spin); if (spin) { inner.rotation.y = now * 20; inner.position.y = -0.35; } if (s === 'bite') P.head.position.z = 1.75 + 0.6 * k; else P.head.position.z = lerp(P.head.position.z, 1.75, dt * 8); if (s === 'chase') P.legs.forEach((l, i) => l.position.y = 0.45 + Math.max(0, Math.sin(tm + i * 1.6)) * 0.15); }
@@ -1554,6 +1729,50 @@ function updatePets(list, owner, yaw, dt) {
     const inner = m.userData.inner; inner.position.y = !fly && d > 0.3 ? Math.abs(Math.sin(now * 12 + k)) * 0.18 : 0;
     if (m.userData.wings) m.userData.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(now * 16) * 0.6);
   });
+}
+
+/* =====================================================================
+   SPECIAL ATTACKS for the unique bosses: shots, puddles/webs/trails, pull
+   ===================================================================== */
+const PROJ = [];
+for (let i = 0; i < 24; i++) { const m = new THREE.Mesh(GEO.sphere, new THREE.MeshBasicMaterial({ color: 0xffffff })); m.visible = false; scene.add(m); PROJ.push({ m, v: new THREE.Vector3(), life: 0, dmg: 0, local: false }); }
+function shoot(x, y, z, dx, dz, color, dmg, local) {
+  const P = PROJ.find(p => p.life <= 0) || PROJ[0]; P.m.visible = true; P.m.material.color.setHex(color); P.m.position.set(x, y, z); P.m.scale.setScalar(0.45);
+  P.v.set(dx, 0, dz).normalize().multiplyScalar(13); P.life = 2.4; P.dmg = dmg; P.local = local; P.hit = new Set();
+}
+function updateProjectiles(dt) {
+  for (const P of PROJ) { if (P.life <= 0) continue; P.life -= dt; P.m.position.addScaledVector(P.v, dt); P.m.position.y = Math.max(0.9, P.m.position.y - dt * 0.8);
+    if (Math.random() < 0.5) burst(P.m.position, P.m.material.color.getHex(), 1, 1, 0.12, 0, 0.3);
+    if (Math.hypot(P.m.position.x, P.m.position.z) > ARENA_R + 1) P.life = 0;
+    if (P.local) for (const T of bossTargets()) { const key = T.me ? 'me' : 'foe'; if (P.hit.has(key)) continue; const d = Math.hypot(T.pos.x - P.m.position.x, T.pos.z - P.m.position.z);
+      if (d < 0.9 && T.pos.y < 1.8) { P.hit.add(key); P.life = 0; if (T.me) hurtMe(P.dmg, P.m.position, { knock: 6 }); else NET.send('hurt', { d: P.dmg, x: P.m.position.x, z: P.m.position.z, k: 6, u: 0 }); } }
+    if (P.life <= 0) P.m.visible = false; }
+}
+// ground hazards: lava puddles, sticky webs, fire/ice trails
+const HAZ = [];
+function hazard(B, x, z, r, life, dmg, slow, color, warn) {
+  const go = () => { ring(x, z, color, r, r, life, { fill: true, op: 0.55 }); HAZ.push({ x, z, r, life, dmg, slow, tick: 0, local: !B || B.local }); };
+  if (warn) { ring(x, z, 0xff3a3a, r, r, warn, { fill: true, op: 0.3, onEnd: go }); } else go();
+  if (B && B.local) NET.send('fx', { k: 'haz', x: +x.toFixed(1), z: +z.toFixed(1), r, l: life, s: slow ? 1 : 0, c: color, w: warn });
+}
+function updateHazards(dt) {
+  for (let i = HAZ.length - 1; i >= 0; i--) { const H = HAZ[i]; H.life -= dt; if (H.life <= 0) { HAZ.splice(i, 1); continue; }
+    H.tick -= dt; if (H.tick > 0) continue; H.tick = 0.45;
+    for (const T of bossTargets()) { if (Math.hypot(T.pos.x - H.x, T.pos.z - H.z) > H.r || T.pos.y > 0.4) continue;
+      if (T.me) { if (H.slow) ME.slowT = 1.2; if (H.local) hurtMe(H.dmg, null, { inv: 0.05 }); }
+      else if (H.local) NET.send('hurt', { d: H.dmg, x: H.x, z: H.z, k: 0, u: 0, s: H.slow ? 1 : 0 }); } }
+}
+function pullTarget(t, B, dt) {
+  const dx = B.pos.x - t.pos.x, dz = B.pos.z - t.pos.z, d = Math.hypot(dx, dz);
+  if (t.me && d > B.radius + 1.2) { ME.pos.x += dx / d * 7 * dt; ME.pos.z += dz / d * 7 * dt; }
+}
+function doSpecial(B, T) {
+  const sp = B.def.special, c = B.def.fx, D = B.def.dmg, y = Math.min(B.height * 0.6, 2.5);
+  if (sp === 'shots') { const tgts = bossTargets(); for (const t of tgts) { const a = Math.atan2(t.pos.x - B.pos.x, t.pos.z - B.pos.z);
+      for (const off of [-0.28, 0, 0.28]) { shoot(B.pos.x, y, B.pos.z, Math.sin(a + off), Math.cos(a + off), c, D * 0.7, true); NET.send('fx', { k: 'shot', x: +B.pos.x.toFixed(1), y, z: +B.pos.z.toFixed(1), a: +(a + off).toFixed(2), c }); } } sfx('whoosh'); }
+  if (sp === 'puddles' || sp === 'webs') { for (const t of bossTargets()) { hazard(B, t.pos.x, t.pos.z, 2.0, 4, D * 0.35, sp === 'webs', c, 0.9); hazard(B, t.pos.x + rnd(-4, 4), t.pos.z + rnd(-4, 4), 1.8, 4, D * 0.35, sp === 'webs', c, 0.9); } sfx('bighit'); }
+  if (sp === 'pull') { B.state = 'pulling'; B.t = 0; B.wind = 2.2; for (let i = 0; i < 3; i++) setTimeout(() => { if (BOSS === B && !B.dead) ring(B.pos.x, B.pos.z, c, 9, 1, 0.7, { op: 0.8 }); }, i * 700);
+    NET.send('fx', { k: 'pull', t: 2.2, c }); sfx('zap'); toast('🌀 It\'s pulling you in — run away!'); }
 }
 /* =====================================================================
    GAME FLOW: save slots → gym → arena
@@ -1592,7 +1811,7 @@ function buildMe() {
   if (ME.model) scene.remove(ME.model);
   ME.model = makeFighter({ skin: S.skin, shirt: S.shirt, glove: S.glove }); scene.add(ME.model); growFighter(ME.model, S);
 }
-function resetMe(x, z, yaw) { Object.assign(ME, { onGround: true, charging: false, flip: null, flips: [], stumble: 0, atk: null, boost: null, dead: false, hurtT: 0, inv: 0, slamming: false, cds: {} }); ME.pos.set(x, 0, z); ME.vel.set(0, 0, 0); ME.knock.set(0, 0, 0); ME.yaw = yaw; camYaw = yaw; ME.maxHp = maxHP(S); ME.hp = ME.maxHp; if (ME.model) { ME.model.userData.body.rotation.set(0, 0, 0); ME.model.visible = true; } }
+function resetMe(x, z, yaw) { Object.assign(ME, { onGround: true, charging: false, flip: null, flips: [], stumble: 0, slowT: 0, pullT: 0, atk: null, boost: null, dead: false, hurtT: 0, inv: 0, slamming: false, cds: {} }); ME.pos.set(x, 0, z); ME.vel.set(0, 0, 0); ME.knock.set(0, 0, 0); ME.yaw = yaw; camYaw = yaw; ME.maxHp = maxHP(S); ME.hp = ME.maxHp; if (ME.model) { ME.model.userData.body.rotation.set(0, 0, 0); ME.model.visible = true; } }
 function enterGym() {
   MODE = 'gym'; showGym(); $('hud').classList.remove('arena'); buildMe(); resetMe(0, 12, Math.PI); camPitch = 0.3; spawnPetModels();
   $('hud').classList.remove('hide'); ['bossbar', 'mehp', 'foehp', 'flip', 'boost'].forEach(i => $(i).classList.add('hide'));
@@ -1640,7 +1859,7 @@ function onMeKO() {
 function leaveArena(quit) {
   if (MATCH && MATCH.mode !== 'solo' && quit) NET.send('bye', {});
   if (MATCH && MATCH.mode !== 'solo') netClose();
-  MATCH = null; if (BOSS) { arena.remove(BOSS.model); BOSS = null; } removeFoe();
+  MATCH = null; if (BOSS) { arena.remove(BOSS.model); BOSS = null; } HAZ.length = 0; PROJ.forEach(p => { p.life = 0; p.m.visible = false; }); RINGS.forEach(r => { r.m.visible = false; r.onEnd = null; r.tick = null; }); removeFoe();
   $('banner').classList.add('hide'); enterGym();
 }
 
@@ -1713,13 +1932,16 @@ function netMsg(ev, d) {
   else if (ev === 'start' && NET.role === 'guest' && !MATCH) { clearInterval(NET.joinTry); makeFoe(d); startOnline(d.mode, d.bi); }
   else if (ev === 'st' && FOE) { FOE.net = d; FOE.hp = d.hp; FOE.maxHp = d.mh; FOE.dead = !!d.d; if (d.h && !FOE.hiddenToast) { FOE.hiddenToast = 1; toast('💤 ' + escH(FOE.name) + ' switched tabs — their fighter is frozen.'); } if (!d.h) FOE.hiddenToast = 0; }
   else if (ev === 'hit' && MATCH && MATCH.mode === 'pvp' && MATCH.state === 'fight') { hurtMe(d.f * ME.maxHp, FOE ? FOE.pos : null, { knock: d.k || 8, up: d.u || 0 }); }
-  else if (ev === 'hurt' && MATCH && MATCH.mode === 'coop') { hurtMe(d.d, { x: d.x, z: d.z }, { knock: d.k, up: d.u }); }
+  else if (ev === 'hurt' && MATCH && MATCH.mode === 'coop') { if (d.s) ME.slowT = 1.2; if (d.d) hurtMe(d.d, d.k ? { x: d.x, z: d.z } : null, { knock: d.k, up: d.u, inv: d.k ? 0.35 : 0.05 }); }
   else if (ev === 'bdmg' && BOSS && BOSS.local) { bossTakeHit(BOSS, d.d, { air: d.air, heavy: d.heavy, boosted: d.boosted, crit: d.crit }, true); }
   else if (ev === 'bs' && BOSS && !BOSS.local) { BOSS.net = { p: new THREE.Vector3(d.p[0], 0, d.p[1]), y: d.y, s: d.s }; BOSS.wind = 1; BOSS.t = d.t; BOSS.hp = d.hp; BOSS.armor = d.ar; if (d.ar <= 0 && BOSS.maxArmor) (BOSS.model.userData.parts.armor || []).forEach(p => p.visible = false); BOSS.fly = d.f ? 0.25 : 0; if (d.dv) BOSS.diveAt = new THREE.Vector3(d.dv[0], 0, d.dv[1]); if (BOSS.state === 'stun') BOSS.stun = 1; }
   else if (ev === 'fx' && BOSS && !BOSS.local) {
     if (d.k === 'wave') ring(d.x, d.z, d.c, 0.5, d.r, d.r / d.s, { op: 0.9 });
     if (d.k === 'bolt') lightning(null, d.x, d.z, 0);
     if (d.k === 'warn') ring(d.x, d.z, 0xff3a3a, d.r, d.r, 1.0, { fill: true, op: 0.4 });
+    if (d.k === 'shot') shoot(d.x, d.y, d.z, Math.sin(d.a), Math.cos(d.a), d.c, 0, false);
+    if (d.k === 'haz') hazard(null, d.x, d.z, d.r, d.l, 0, !!d.s, d.c, d.w);
+    if (d.k === 'pull') { ME.pullT = d.t; toast('🌀 It\'s pulling you in — run away!'); }
     if (d.k === 'poof') burst(BOSS.pos.clone().setY(1.2), 0x6a3a8a, 14, 5, 0.18, 0, 0.6);
     if (d.k === 'dizzy') { shake(0.5); dmgNum(BOSS.pos.clone().setY(BOSS.height + 0.5), 'DIZZY! ×2 damage', '#ffd84a', true); }
   }
@@ -1810,6 +2032,7 @@ function frame(t) {
   // gym bits
   if (gym.visible) { bagVel -= bagSwing * 30 * dt; bagVel *= Math.pow(0.15, dt); bagSwing += bagVel * dt; bagRig.userData.swing.rotation.x = bagSwing * 0.35;
     bossDoor.userData.swirl.rotation.z += dt; onlineDoor.userData.swirl.rotation.z -= dt; worldPortal.userData.swirl.rotation.z += dt * (world2Open(S) ? 2 : 0.3); updateMachines(dt); eggMeshes.forEach((e, i) => { if (e.isSprite) return; e.rotation.y += dt * 0.8; e.position.y = 1.95 + Math.sin(now * 2 + i) * 0.06; }); }
+  if (MODE === 'arena') { updateProjectiles(dt); updateHazards(dt); if (ME.slowT > 0) ME.slowT -= dt; if (ME.pullT > 0 && BOSS) { ME.pullT -= dt; pullTarget({ me: true, pos: ME.pos }, BOSS, dt); } }
   updateParticles(dt); updateRings(dt); updateNums(dt); updateHUDFrame(dt);
   updateCamera(dt);
   renderer.render(scene, camera);
