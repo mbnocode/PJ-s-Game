@@ -176,14 +176,15 @@ function angDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= 
 const TUNE = {
   moveSpeed: 7, airControl: 0.85, gravity: 28,
   jumpMin: 8, jumpMax: 17, chargeTime: 0.8,      // hold Shift up to 0.8 s for the biggest jump
-  flipTime: 0.36,                                 // seconds for one flip
+  flipTime: 0.6,                                  // seconds for one flip (slower = easier to see)
   flipBoost: { front: 0.30, back: 0.25, side: 0.20 }, // damage boost per landed flip
   boostTime: 6, boostHits: 3,                     // the boost lasts 6 s or 3 hits
   balanceMax: 0.5,                                // perfectly balanced = +50% strength
   baseDamage: 10, damagePerStrength: 0.1,
   baseHealth: 100, healthPerStrength: 0.2,
-  weights: [5, 10, 20, 35, 50, 75, 100, 150, 200, 300, 500, 750, 1000],
-  unlockAt: 8,                                    // next weight unlocks when that stat ≥ 8 × the new weight
+  weights: [5, 10, 20, 35, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000],
+  unlockAt: 20,                                   // next weight unlocks when that stat ≥ 20 × the new weight
+  repTime: 1.5,                                   // training is automatic: one rep every 1.5 s
   pvpHit: 0.07,                                   // a normal PvP hit takes about 7% of health
   coopBossHealth: 1.6,
 };
@@ -203,12 +204,12 @@ const RESERVED = ['w', 'a', 's', 'd', 'shift', 'e', 'escape', 'p', 'k', 'tab', '
 
 /* bosses: beat them in order. HP / damage / recommended strength / wins / trick */
 const BOSSES = [
-  { id: 'sam',     name: 'Sandbag Sam',     em: '🥊', hp: 250,    dmg: 8,   rec: 0,     wins: 1,  color: 0xc8a06a, arena: 0x6b8cff, note: 'A big walking punching bag. Learn to flip!' },
-  { id: 'sky',     name: 'Sky Sentinel',    em: '🦅', hp: 1200,   dmg: 15,  rec: 150,   wins: 2,  color: 0x7fd6ff, arena: 0x86e0ff, note: 'Its shield blocks ground hits. Only hits from the AIR work!' },
-  { id: 'turtle',  name: 'Iron Turtle',     em: '🐢', hp: 4000,   dmg: 30,  rec: 600,   wins: 3,  color: 0x5b8f4a, arena: 0x9fd36b, note: 'Armor! Break it with heavy attacks (Uppercut, Slam, Dash) or flip boosts.' },
-  { id: 'bull',    name: 'Blaze Bull',      em: '🐂', hp: 12000,  dmg: 70,  rec: 2000,  wins: 5,  color: 0xd2452b, arena: 0xff8a3a, note: 'It charges! Dodge it — it gets dizzy when it hits the wall.' },
-  { id: 'titan',   name: 'Thunder Titan',   em: '⛈', hp: 35000,  dmg: 160, rec: 6000,  wins: 8,  color: 0x6a5acd, arena: 0xb59cff, note: 'A giant. Jump over its shockwaves and stay out of the lightning!' },
-  { id: 'shadow',  name: 'Shadow Champ',    em: '🥷', hp: 100000, dmg: 380, rec: 18000, wins: 12, color: 0x2a2236, arena: 0xff5ad1, note: 'Super fast. It teleports behind you — watch your back.' },
+  { id: 'sam',     name: 'Sandbag Sam',     em: '🥊', hp: 3000, dmg: 15, rec: 100,     wins: 1,  color: 0xc8a06a, arena: 0x6b8cff, note: 'A big walking punching bag. Learn to flip!' },
+  { id: 'sky',     name: 'Sky Sentinel',    em: '🦅', hp: 30000, dmg: 50, rec: 1500,   wins: 2,  color: 0x7fd6ff, arena: 0x86e0ff, note: 'Its shield blocks ground hits. Only hits from the AIR work!' },
+  { id: 'turtle',  name: 'Iron Turtle',     em: '🐢', hp: 150000, dmg: 160, rec: 8000,   wins: 3,  color: 0x5b8f4a, arena: 0x9fd36b, note: 'Armor! Break it with heavy attacks (Uppercut, Slam, Dash) or flip boosts.' },
+  { id: 'bull',    name: 'Blaze Bull',      em: '🐂', hp: 600000, dmg: 500, rec: 40000,  wins: 5,  color: 0xd2452b, arena: 0xff8a3a, note: 'It charges! Dodge it — it gets dizzy when it hits the wall.' },
+  { id: 'titan',   name: 'Thunder Titan',   em: '⛈', hp: 2200000, dmg: 1500, rec: 150000,  wins: 8,  color: 0x6a5acd, arena: 0xb59cff, note: 'A giant. Jump over its shockwaves and stay out of the lightning!' },
+  { id: 'shadow',  name: 'Shadow Champ',    em: '🥷', hp: 9000000, dmg: 5000, rec: 600000, wins: 12, color: 0x2a2236, arena: 0xff5ad1, note: 'Super fast. It teleports behind you — watch your back.' },
 ];
 
 /* pets: rarity gives the strength multiplier. Golden (merge 3 of the same) doubles the bonus */
@@ -726,12 +727,12 @@ addEventListener('keydown', e => {
   if (rebinding) { e.preventDefault(); rebinding(k); return; }
   if (e.target && e.target.tagName === 'INPUT') return;
   if (k === ' ' || k === 'tab') e.preventDefault();
-  if (TRAIN) { if (k === ' ' || k === 'e') { e.preventDefault(); trainPress(); } if (k === 'escape') stopTraining(); return; }
+  if (TRAIN) { if (k === 'escape' || k === 'e' || 'wasd'.includes(k) && k.length === 1) stopTraining(); return; }
   if (k === 'escape') { if (modalOpen()) closeModal(); else if (MODE === 'gym' || MODE === 'arena') openMenu(); return; }
   if (!canPlay()) return;
   if (KEYS[k]) return;   // (held key repeating)
   KEYS[k] = true;
-  if (k === 'shift' && !ME.dead && ME.onGround && !ME.stumble) { ME.charging = true; ME.charge = 0; }
+  if (k === 'shift' && !ME.dead) { ME.charging = true; ME.charge = 0; }
   if ('wasd'.includes(k) && k.length === 1 && !ME.onGround) tryFlip(k);
   if (k === 'e' && MODE === 'gym') useStation();
   if (k === 'p' && MODE === 'gym') openPets();
@@ -760,10 +761,12 @@ function unlockMouse() { if (document.pointerLockElement) document.exitPointerLo
 
 /* ---- jumping + flipping ---- */
 function releaseJump() {
-  ME.charging = false; if (!ME.onGround || ME.dead || ME.stumble > 0) return;
+  ME.charging = false; if (ME.dead) return;   // you can always jump — even again in the air
+  if (ME.stumble > 0) ME.stumble = 0;
+  const air = !ME.onGround;
   const c = clamp(ME.charge / TUNE.chargeTime, 0, 1);
-  ME.vel.y = lerp(TUNE.jumpMin, TUNE.jumpMax, c); ME.onGround = false; ME.flips = []; sfx('whoosh');
-  burst(ME.pos, 0xd8c8a8, 6, 3, 0.12, 6, 0.4);
+  ME.vel.y = lerp(TUNE.jumpMin, TUNE.jumpMax, c); ME.onGround = false; if (!air) ME.flips = []; ME.slamming = false; sfx('whoosh');
+  burst(ME.pos, air ? 0xffffff : 0xd8c8a8, 6, 3, 0.12, 6, 0.4);
   NET.flag = 1;
 }
 function tryFlip(k) {
@@ -865,7 +868,7 @@ function updateMe(dt) {
     if (M.pos.y <= 0) { M.pos.y = 0; M.vel.y = 0; M.onGround = true; body.rotation.set(0, 0, 0);
       if (M.slamming) { M.slamming = false; resolveAttack('slam'); M.atk = null; }
       landFlips(); if (!M.flips.length) burst(M.pos, 0xd8c8a8, 5, 2.5, 0.1, 6, 0.3);
-      if (KEYS.shift && canPlay()) { M.charging = true; M.charge = 0; } }
+      if (KEYS.shift && canPlay() && !M.charging) { M.charging = true; M.charge = 0; } }
   }
   // flips (hold a move key in the air to keep flipping)
   if (M.flip) {
@@ -935,8 +938,8 @@ function updateCamera(dt) {
   sun.position.set(ME.pos.x + 12, 22, ME.pos.z + 8); sun.target.position.copy(ME.pos);
 }
 /* =====================================================================
-   GYM TRAINING: pick a weight, press Space when the needle is in the green.
-   Heavier = more points but a smaller green zone.
+   GYM TRAINING: automatic. Walk up, press E, pick a weight; a rep happens every
+   TUNE.repTime seconds. Heavier weights (unlocked by training) = more points.
    ===================================================================== */
 let TRAIN = null;
 function nearStation() { if (MODE !== 'gym') return null; let best = null, bd = 1e9; for (const s of STATIONS) { const d = Math.hypot(ME.pos.x - s.x, ME.pos.z - s.z); if (d < s.r && d < bd) { bd = d; best = s; } } return best; }
@@ -948,47 +951,42 @@ function maxWeightIdx(stat) { let m = 0; TUNE.weights.forEach((w, i) => { if (i 
 function startTraining(st) {
   unlockMouse();
   const mx = maxWeightIdx(st.stat);
-  TRAIN = { st, stat: st.stat, idx: mx, needle: 0, dir: 1, reps: 0, gained: 0, streak: 0, cool: 0, anim: 0, flash: '' };
-  ME.pos.set(st.stand[0], 0, st.stand[1]); ME.yaw = Math.atan2((st.id === 'bag' ? bagRig : st.id === 'curl' ? curlRig : pullRig).position.x - ME.pos.x, (st.id === 'bag' ? bagRig : st.id === 'curl' ? curlRig : pullRig).position.z - ME.pos.z);
+  TRAIN = { st, stat: st.stat, idx: mx, t: 0.6, reps: 0, gained: 0, anim: 0, auto: true };
+  const rig = st.id === 'bag' ? bagRig : st.id === 'curl' ? curlRig : pullRig;
+  ME.pos.set(st.stand[0], 0, st.stand[1]); ME.yaw = Math.atan2(rig.position.x - ME.pos.x, rig.position.z - ME.pos.z);
   if (st.id === 'curl') ME.yaw += Math.PI;   // sit facing away from the rack
   camYaw = ME.yaw + (st.id === 'curl' ? Math.PI : 0) + 0.6; camPitch = 0.25;
   renderTrain(); $('train').classList.remove('hide'); $('prompt').classList.add('hide');
 }
-function trainZone() { const mx = maxWeightIdx(TRAIN.stat), w = clamp(0.1 + 0.075 * (mx - TRAIN.idx), 0.1, 0.42); return [0.5 - w / 2, 0.5 + w / 2]; }
 function renderTrain() {
   const T = TRAIN, mx = maxWeightIdx(T.stat), statName = { punch: '🥊 Punch', arms: '💪 Arms', back: '🧗 Back' }[T.stat];
-  const next = TUNE.weights[mx + 1];
-  $('train').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">${T.st.name}</b><button class="btn ghost" style="padding:4px 10px;font-size:14px" onclick="stopTraining()">Done (Esc)</button></div>
+  const next = TUNE.weights[mx + 1], w = TUNE.weights[T.idx];
+  $('train').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">${T.st.name}</b><button class="btn ghost" style="padding:4px 10px;font-size:14px" onclick="stopTraining()">Stop (Esc)</button></div>
     <div class="weights">${TUNE.weights.map((w, i) => i > mx + 1 ? '' : `<button class="${i === T.idx ? 'on' : ''}" ${i > mx ? 'disabled' : ''} onclick="pickWeight(${i})">${i > mx ? '🔒' : ''}${w} kg</button>`).join('')}</div>
-    <div class="meter"><div class="zone" id="t-zone"></div><div class="needle" id="t-needle"></div></div>
-    <div id="t-msg" style="font-weight:800;min-height:24px">Press <b>SPACE</b> when the needle is in the green!</div>
-    <div class="note">${statName}: <b id="t-stat">${fmt(S[T.stat])}</b> · this session +<b id="t-gain">${fmt(T.gained)}</b> · reps <b id="t-reps">${T.reps}</b>${next ? ` · next weight (${next} kg) at ${fmt(TUNE.unlockAt * next)}` : ''}</div>`;
-  const z = trainZone(); $('t-zone').style.left = z[0] * 100 + '%'; $('t-zone').style.width = (z[1] - z[0]) * 100 + '%';
+    <div class="meter" style="height:16px"><div class="zone" id="t-bar" style="left:0;width:0"></div></div>
+    <div style="font-weight:800">🔁 Training by itself: <b>+${fmt(w)}</b> every ${TUNE.repTime}s</div>
+    <div class="note">${statName}: <b id="t-stat">${fmt(S[T.stat])}</b> · this session +<b id="t-gain">${fmt(T.gained)}</b> · reps <b id="t-reps">${T.reps}</b>${next ? ` · next weight (${fmt(next)} kg) at ${fmt(TUNE.unlockAt * next)}` : ' · heaviest weight!'}</div>
+    <div class="note">Walk away (WASD) or press Esc to stop. Tip: keep Punch, Arms and Back even for the balance bonus.</div>`;
 }
 function pickWeight(i) { if (i <= maxWeightIdx(TRAIN.stat)) { TRAIN.idx = i; renderTrain(); } }
-function trainPress() {
-  const T = TRAIN; if (!T || T.cool > 0) return;
-  const z = trainZone(), n = T.needle, w = TUNE.weights[T.idx];
-  if (n >= z[0] && n <= z[1]) {
-    const perfect = Math.abs(n - 0.5) < (z[1] - z[0]) * 0.18;
-    const before = maxWeightIdx(T.stat);
-    const pts = Math.round(w * (perfect ? 1.5 : 1));
-    S[T.stat] += pts; T.gained += pts; T.reps++; T.anim = 0.55; T.cool = 0.35;
-    sfx('rep'); dmgNum(ME.pos.clone().setY(2.8), '+' + pts + (perfect ? ' PERFECT!' : ''), perfect ? '#fff36b' : '#7dff8a', perfect);
-    if (T.st.id === 'bag') { bagVel += 1.6; }
-    growFighter(ME.model, S); updateHUD();
-    const after = maxWeightIdx(T.stat);
-    if (after > before) { toast('🔓 New weight: ' + TUNE.weights[after] + ' kg!'); T.idx = after; renderTrain(); }
-    else { $('t-stat').textContent = fmt(S[T.stat]); $('t-gain').textContent = fmt(T.gained); $('t-reps').textContent = T.reps; $('t-msg').innerHTML = perfect ? '⭐ PERFECT! +50%' : '✅ Nice rep!'; }
-    saveGame();
-  } else { T.cool = 0.7; sfx('fail'); $('t-msg').innerHTML = '❌ Missed — too heavy? Try a lighter weight.'; }
+function doRep() {
+  const T = TRAIN, w = TUNE.weights[T.idx], before = maxWeightIdx(T.stat);
+  S[T.stat] += w; T.gained += w; T.reps++; T.anim = 0.55;
+  sfx('rep'); dmgNum(ME.pos.clone().setY(2.8), '+' + fmt(w), '#7dff8a');
+  if (T.st.id === 'bag') bagVel += 1.6;
+  growFighter(ME.model, S); updateHUD();
+  const after = maxWeightIdx(T.stat);
+  if (after > before) { toast('🔓 New weight: ' + fmt(TUNE.weights[after]) + ' kg!'); if (T.idx === before) T.idx = after; renderTrain(); }
+  else { $('t-stat').textContent = fmt(S[T.stat]); $('t-gain').textContent = fmt(T.gained); $('t-reps').textContent = T.reps; }
+  if (T.reps % 5 === 0) saveGame();
 }
 function stopTraining() { if (!TRAIN) return; TRAIN = null; $('train').classList.add('hide'); ME.model.userData.body.position.set(0, 1.05, 0); ME.model.userData.body.rotation.set(0, 0, 0); ME.pos.y = 0; saveGame(); }
+// keeps training on a timer too, so it still counts when the tab is in the background (about once a second there)
+setInterval(() => { if (TRAIN && document.hidden) { TRAIN.t -= 1; while (TRAIN.t <= 0) { TRAIN.t += TUNE.repTime; doRep(); } } }, 1000);
 function updateTraining(dt) {
   const T = TRAIN; if (!T) return;
-  const speed = 0.8 + T.idx * 0.13; T.needle += T.dir * speed * dt; if (T.needle > 1) { T.needle = 1; T.dir = -1; } if (T.needle < 0) { T.needle = 0; T.dir = 1; }
-  const nd = $('t-needle'); if (nd) nd.style.left = (T.needle * 100) + '%';
-  if (T.cool > 0) T.cool -= dt;
+  T.t -= dt; if (T.t <= 0) { T.t += TUNE.repTime; doRep(); }
+  const bar = $('t-bar'); if (bar) bar.style.width = (100 - T.t / TUNE.repTime * 100) + '%';
   // animation of your fighter on the machine
   T.anim = Math.max(0, T.anim - dt); const a = Math.sin((1 - T.anim / 0.55) * Math.PI) * (T.anim > 0 ? 1 : 0);
   const P = ME.model.userData.P, body = ME.model.userData.body;
@@ -1147,9 +1145,9 @@ function openMenu() {
 function openHelp() {
   openModal(`<h2>❓ How to play</h2>
   <p><b>WASD</b> move · <b>mouse / touchpad</b> aim (click the game first) · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> attack keys · <b>Esc</b> menu · mouse wheel zooms.</p>
-  <p><b>Jumping:</b> hold <b>Shift</b> to charge, let go to jump. Longer charge = higher jump.</p>
+  <p><b>Jumping:</b> hold <b>Shift</b> to charge, let go to jump. Longer charge = higher jump. You can always jump, even again in the air, to keep flipping longer.</p>
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for your next ${TUNE.boostHits} hits.</p>
-  <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Heavier weights give more points but the green zone is smaller. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
+  <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply your strength.</p>
   <p><b>Online:</b> host a battle and tell a friend the 4-number code. Fight each other, or fight a boss together.</p>`);
 }
