@@ -186,9 +186,10 @@ const TUNE = {
   baseDamage: 10, damagePerStrength: 0.1,
   baseHealth: 100, healthPerStrength: 0.2,
   weights: [5, 10, 20, 35, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 25000, 50000, 100000],
+  bossPower: 2,                                   // every boss has 2× health and hits 2× harder (suggested strength ×2 too)
   levelBonus: 0.25,                               // each weight level adds +25% per rep on top of the weight (level 10 = ×3.5)
-  unlockAt: 25,                                   // next weight unlocks when that stat ≥ 25 × the new weight
-  repTime: 2,                                     // training is automatic: one rep every 2 s
+  unlockAt: 20,                                   // next weight unlocks when that stat ≥ 20 × the new weight
+  repTime: 1,                                     // training is automatic: one rep every 1 s
   worldTrain: [1, 1, 2, 4],                       // World 2 machines give 2× training, World 3 give 4×
   rebirthNeed: 200000, rebirthGrow: 5,            // first rebirth at 200K strength, each next one needs 5× more
   rebirthBonus: 1,                                // each rebirth = +100% training forever
@@ -234,6 +235,8 @@ const BOSSES = [
   { id: 'nebula',  world: 3, ai: 'titan', look: 'nebula', special: 'shots', fx: 0xb48aff, name: 'Nebula Jellyfish', em: '🪼', hp: 7.5e14,  dmg: 8.3e11,  rec: 5e13,   wins: 7000, color: 0xb48aff, arena: 0xc77dff, note: 'A giant glowing jellyfish. Shockwaves, star storms and zaps.' },
   { id: 'voidlord',world: 3, ai: 'shadow', look: 'voidlord', special: 'pull', fx: 0x6a3aff, name: 'Void Emperor', em: '🕳', hp: 3.75e15, dmg: 4.2e12,  rec: 2.5e14, wins: 12000, color: 0x0a0a1a, arena: 0x6a3aff, note: 'The final boss of the whole game: a black hole with eyes. It pulls you in!' },
 ];
+
+BOSSES.forEach(b => { b.hp *= TUNE.bossPower; b.dmg *= TUNE.bossPower; b.rec *= TUNE.bossPower; });
 
 /* pets: rarity gives the TRAINING multiplier (each rep gives weight × pet multiplier). Golden (merge 3 of the same) doubles the bonus */
 const RARITY = { Common: 1.1, Rare: 1.25, Epic: 1.5, Legendary: 2, Mythic: 3 };
