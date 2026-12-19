@@ -1561,6 +1561,7 @@ function openMenu() {
       ${MODE === 'arena' ? '<button class="btn red" onclick="closeModal();leaveArena(true)">🏳 Leave the fight</button>' : ''}
       <button class="btn blue" onclick="openHelp()">❓ How to play</button>
       <button class="btn ghost" onclick="openSettings()">⚙ Settings</button>
+      <button class="btn ghost" onclick="openRebirth()">♻ Rebirth & Rebirth Shop</button>
       <button class="btn ghost" onclick="closeModal();toSlots()">💾 Save slots</button>
       <button class="btn ghost" onclick="location.href='/'">🎮 Switch game</button>
     </div>`);
@@ -1582,6 +1583,7 @@ function openSettings() {
     <div class="kb"><b>Graphics</b><div class="key" style="display:flex;gap:6px"><button class="btn ${QUALITY === 'high' ? '' : 'ghost'}" onclick="setQuality('high')">Pretty</button><button class="btn ${QUALITY === 'low' ? '' : 'ghost'}" onclick="setQuality('low')">Fast</button></div></div>
     <div class="kb"><b>Sound</b><button class="btn ghost key" onclick="SOUND=!SOUND;openSettings()">${SOUND ? '🔊 On' : '🔇 Off'}</button></div>
     <div class="kb"><b>Mouse speed</b><input type="range" min="0.3" max="2.5" step="0.1" value="${SENS}" class="key" oninput="SENS=+this.value;try{localStorage.setItem('ff_sens',SENS)}catch(e){}"></div>
+    <div class="kb"><b>♻ Rebirth</b><button class="btn key" onclick="openRebirth()">Rebirth & Shop</button></div>
     <p class="note">The game switches to Fast by itself if your computer is struggling.</p>`);
 }
 function setQuality(q) { QUALITY = q; try { localStorage.setItem('ff_quality', q); } catch (e) {} applyQuality(); openSettings(); }
