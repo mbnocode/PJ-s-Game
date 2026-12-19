@@ -205,18 +205,18 @@ const ATTACKS = {
   kick:     { name: 'Kick',         em: '🦵', dmg: 1.5, range: 2.3, cone: 0.7,  cd: 0.6,  wind: 0.14, key: 'q',  unlock: 1 },
   uppercut: { name: 'Uppercut',     em: '⤴',  dmg: 2.2, range: 1.8, cone: 0.6,  cd: 0.9,  wind: 0.18, key: 'e2', unlock: 2, heavy: true, launch: true },
   spin:     { name: 'Spin Punch',   em: '🌀', dmg: 1.3, range: 2.6, cone: 3.2,  cd: 1.4,  wind: 0.2,  key: 'r',  unlock: 3 },
-  slam:     { name: 'Ground Slam',  em: '💥', dmg: 3.0, range: 3.4, cone: 3.2,  cd: 1.2,  wind: 0.0,  key: 'f',  unlock: 4, heavy: true, air: true },
-  dash:     { name: 'Dash Punch',   em: '⚡', dmg: 2.0, range: 2.2, cone: 0.7,  cd: 1.6,  wind: 0.05, key: 'c',  unlock: 5, heavy: true },
+  slam:     { name: 'Ground Slam',  em: '💥', dmg: 3.0, range: 3.4, cone: 3.2,  cd: 1.2,  wind: 0.0,  key: 'f',  unlock: 2, heavy: true, air: true },
+  dash:     { name: 'Dash Punch',   em: '⚡', dmg: 2.0, range: 2.2, cone: 0.7,  cd: 1.6,  wind: 0.05, key: 'c',  unlock: 1, heavy: true },
 };
-const ATK_ORDER = ['punch', 'kick', 'uppercut', 'spin', 'slam', 'dash'];
-const DEFAULT_KEYS = { punch: ' ', kick: 'q', uppercut: 'x', spin: 'r', slam: 'f', dash: 'c' };
-const RESERVED = ['w', 'a', 's', 'd', 'shift', 'e', 'escape', 'p', 'k', 'tab', 'enter'];
+const ATK_ORDER = ['punch', 'dash', 'slam'];   // (kick, uppercut and spin are only used for boss animations now)
+const DEFAULT_KEYS = { punch: ' ', dash: 'q', slam: 'f' };
+const RESERVED = ['w', 'a', 's', 'd', 'shift', 'e', 'escape', 'p', 'k', 'c', 'tab', 'enter'];
 
 /* bosses: beat them in order. HP / damage / recommended strength / wins / trick */
 const BOSSES = [
   { id: 'sam', world: 1,     name: 'Sandbag Sam',     em: '🥊', hp: 3000, dmg: 15, rec: 100,     wins: 1,  color: 0xc8a06a, arena: 0x6b8cff, note: 'A big walking punching bag. Learn to flip!' },
   { id: 'sky', world: 1,     name: 'Sky Sentinel',    em: '🦅', hp: 30000, dmg: 50, rec: 1500,   wins: 3,  color: 0x7fd6ff, arena: 0x86e0ff, note: 'Its shield blocks ground hits. Only hits from the AIR work!' },
-  { id: 'turtle', world: 1,  name: 'Iron Turtle',     em: '🐢', hp: 150000, dmg: 160, rec: 8000,   wins: 6,  color: 0x5b8f4a, arena: 0x9fd36b, note: 'Armor! Break it with heavy attacks (Uppercut, Slam, Dash) or flip boosts.' },
+  { id: 'turtle', world: 1,  name: 'Iron Turtle',     em: '🐢', hp: 150000, dmg: 160, rec: 8000,   wins: 6,  color: 0x5b8f4a, arena: 0x9fd36b, note: 'Armor! Break it with heavy attacks (Dash Punch, Ground Slam) or flip boosts.' },
   { id: 'bull', world: 1,    name: 'Blaze Bull',      em: '🐂', hp: 600000, dmg: 500, rec: 40000,  wins: 12,  color: 0xd2452b, arena: 0xff8a3a, note: 'It charges! Dodge it — it gets dizzy when it hits the wall.' },
   { id: 'titan', world: 1,   name: 'Thunder Titan',   em: '⛈', hp: 2200000, dmg: 1500, rec: 150000,  wins: 25,  color: 0x6a5acd, arena: 0xb59cff, note: 'A giant. Jump over its shockwaves and stay out of the lightning!' },
   { id: 'shadow', world: 1,  name: 'Shadow Champ',    em: '🥷', hp: 9000000, dmg: 5000, rec: 600000, wins: 50, color: 0x2a2236, arena: 0xff5ad1, note: 'Super fast. It teleports behind you — watch your back.' },
@@ -1037,6 +1037,7 @@ addEventListener('keydown', e => {
   if (k === 'e' && MODE === 'gym') useStation();
   if (k === 'p' && MODE === 'gym') openPets();
   if (k === 'k') openKeys();
+  if (k === 'c') { FIRST = !FIRST; try { localStorage.setItem('ff_fp', FIRST ? '1' : ''); } catch (er) {} toast(FIRST ? '👀 First person (press C to switch back)' : '🎥 Third person'); }
   if (/^[1-8]$/.test(k) && !ATK_ORDER.some(id => S.keys[id] === k)) { emoteKey(+k); return; }
   for (const id of ATK_ORDER) if (S.keys[id] === k) { pressAttack(id); break; }
 });
@@ -1231,9 +1232,20 @@ function animateFighter(model, dt, st) {
 }
 
 /* camera */
-let shakeAmt = 0;
+let shakeAmt = 0, FIRST = false; try { FIRST = !!localStorage.getItem('ff_fp'); } catch (e) {}
 function shake(a) { shakeAmt = Math.max(shakeAmt, a); }
 function updateCamera(dt) {
+  const fp = FIRST && !TRAIN && MODE !== 'menu';
+  if (ME.model) ME.model.visible = !fp;
+  if (fp) {   // first person: the camera is your eyes
+    const body = ME.model.userData.body, eye = new THREE.Vector3(ME.pos.x, ME.pos.y + body.position.y + 0.95, ME.pos.z);
+    const lp = clamp(-(camPitch - 0.3) * 1.2, -1.2, 1.2);
+    camera.position.copy(eye).addScaledVector(new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw)), 0.25);
+    if (shakeAmt > 0) { camera.position.x += rnd(-1, 1) * shakeAmt * 0.15; camera.position.y += rnd(-1, 1) * shakeAmt * 0.15; shakeAmt = Math.max(0, shakeAmt - dt * 1.6); }
+    camera.lookAt(camera.position.x + Math.sin(camYaw) * Math.cos(lp), camera.position.y + Math.sin(lp), camera.position.z + Math.cos(camYaw) * Math.cos(lp));
+    sun.position.set(ME.pos.x + 12, 22, ME.pos.z + 8); sun.target.position.copy(ME.pos);
+    return;
+  }
   const t = new THREE.Vector3(ME.pos.x, ME.pos.y * 0.6 + 1.7, ME.pos.z);
   let dist = camDist;
   const back = new THREE.Vector3(-Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), -Math.cos(camYaw) * Math.cos(camPitch));
@@ -1461,7 +1473,7 @@ function updateHUDFrame(dt) {
   const st = !TRAIN && nearStation();
   if (st && canPlay()) { $('prompt').textContent = 'Press E · ' + st.name; $('prompt').classList.remove('hide'); } else $('prompt').classList.add('hide');
   $('lockmsg').classList.toggle('hide', locked || !canPlay() || MODE !== 'arena');
-  $('cross').classList.toggle('hide', MODE !== 'arena' || !canPlay());
+  $('cross').classList.toggle('hide', !(MODE === 'arena' || FIRST) || !canPlay()); if (FIRST) $('cross').style.top = '50%'; else $('cross').style.top = '';
   if (MODE === 'arena') { $('me-hp').style.width = (ME.hp / ME.maxHp * 100) + '%'; }
 }
 
@@ -1546,7 +1558,7 @@ function openBosses() {
 function openKeys() {
   const rows = ATK_ORDER.map(id => { const A = ATTACKS[id], un = attackUnlocked(S, id); return `<div class="kb" style="${un ? '' : 'opacity:.45'}"><span style="font-size:26px">${A.em}</span><div><b>${A.name}</b><div class="note">${A.air ? 'Air only · ' : ''}${A.heavy ? 'Heavy (breaks armor) · ' : ''}${A.dmg}× damage · ${A.cd}s cooldown${un ? '' : ' · 🔒 beat ' + A.unlock + ' boss' + (A.unlock > 1 ? 'es' : '')}</div></div><button class="btn ghost key" id="kb-${id}" onclick="rebind('${id}')">${escH(keyLabel(S.keys[id]))}</button></div>`; }).join('');
   openModal(`<h2>⌨ Your Attack Keys</h2><p>Click a key, then press the new key for that attack. Left click is always a punch.</p>${rows}
-    <p class="note">Can't use: W A S D (move), Shift (jump), E (use), P (pets), K (keys), Esc, Tab, Enter.</p>
+    <p class="note">Can't use: W A S D (move), Shift (jump), E (use), P (pets), K (keys), C (camera), Esc, Tab, Enter.</p>
     <button class="btn ghost" onclick="S.keys=Object.assign({},DEFAULT_KEYS);saveGame();renderAttackBar();openKeys()">Reset to normal</button>`);
 }
 function rebind(id) {
@@ -1574,7 +1586,7 @@ function openMenu() {
 }
 function openHelp() {
   openModal(`<h2>❓ How to play</h2>
-  <p><b>WASD</b> move · <b>mouse / touchpad</b> aim (click the game first) · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> attack keys · <b>Esc</b> menu · mouse wheel zooms.</p>
+  <p><b>WASD</b> move · <b>mouse / touchpad</b> aim (click the game first) · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> attack keys · <b>C</b> first person / third person · <b>Esc</b> menu · mouse wheel zooms.</p>
   <p><b>Jumping:</b> hold <b>Shift</b> to charge, let go to jump. Longer charge = higher jump. You can always jump, even again in the air, to keep flipping longer.</p>
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for your next ${TUNE.boostHits} hits.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
@@ -1983,7 +1995,7 @@ $('c-go').onclick = () => { const n = $('c-name').value.trim().slice(0, 14) || '
 $('c-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-go').click(); });
 $('b-switch').onclick = () => { location.href = '/'; };
 function playSlot(i, fresh) {
-  SLOT = i; S = SAVE.slots[i]; S.keys = Object.assign({}, DEFAULT_KEYS, S.keys || {});
+  SLOT = i; S = SAVE.slots[i]; S.keys = Object.assign({}, DEFAULT_KEYS, S.keys || {}); ['kick', 'uppercut', 'spin'].forEach(k => delete S.keys[k]); if (S.keys.dash === 'c') S.keys.dash = 'q'; if (S.keys.slam === 'c') S.keys.slam = 'f';
   if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave'];
   show(null); $('scr-slots').classList.add('hide'); $('scr-create').classList.add('hide');
   enterGym(); if (fresh) setTimeout(openHelp, 400);
