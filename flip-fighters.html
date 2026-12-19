@@ -181,7 +181,7 @@ const TUNE = {
   airControl: 0.85, gravity: 28,
   jumpMin: 8, jumpMax: 17, chargeTime: 0.8,      // hold Shift up to 0.8 s for the biggest jump
   flipTime: 0.6,                                  // seconds for one flip (slower = easier to see)
-  flipBoost: { front: 0.30, back: 0.25, side: 0.20 }, // damage boost per landed flip
+  flipBoost: { front: 0.30, back: 0.25, side: 0.20, twist: 0.45 },   // twist = corkscrew (two keys, like W+D) // damage boost per landed flip
   boostTime: 6, boostHits: 3,                     // the boost lasts 6 s or 3 hits
   balanceMax: 0.5,                                // perfectly balanced = +50% strength
   baseDamage: 10, damagePerStrength: 0.1,
@@ -1073,10 +1073,16 @@ function releaseJump() {
   burst(ME.pos, air ? 0xffffff : 0xd8c8a8, 6, 3, 0.12, 6, 0.4);
   NET.flag = 1;
 }
+// flips: W front, S back, A/D side, and two keys together (W+D, W+A, S+D, S+A) = corkscrew (diagonal) flip
 function tryFlip(k) {
   if (ME.flip || ME.dead || ME.onGround || ME.atk) return;
-  const type = k === 'w' ? 'front' : k === 's' ? 'back' : 'side';
-  ME.flip = { type, key: k, t: 0, dir: k === 'a' ? 1 : k === 'd' ? -1 : 1 };
+  if (!ME.flipWait) ME.flipWait = 0.07;   // wait a moment so two keys pressed together count as one combo
+}
+function startFlip() {
+  const f = KEYS.w ? 1 : KEYS.s ? -1 : 0, sd = KEYS.a ? 1 : KEYS.d ? -1 : 0;
+  if (!f && !sd) return;
+  const type = f && sd ? 'twist' : f > 0 ? 'front' : f < 0 ? 'back' : 'side';
+  ME.flip = { type, t: 0, f, sd, axis: new THREE.Vector3(f, 0, sd).normalize() };
   sfx('flip');
 }
 function landFlips() {
@@ -1090,7 +1096,7 @@ function landFlips() {
   const mult = 1 + add;
   ME.boost = { mult, until: now + TUNE.boostTime, hits: TUNE.boostHits, n };
   if (n > (S.bestFlips || 0)) { S.bestFlips = n; if (n >= 3) toast('🤸 New best: ' + n + ' flips in one jump!'); }
-  const names = { front: 'Front', back: 'Back', side: 'Side' };
+  const names = { front: 'Front', back: 'Back', side: 'Side', twist: 'Corkscrew' };
   showFlip((n > 1 ? n + 'x ' : '') + 'FLIP!', '+' + Math.round(add * 100) + '% damage · ' + ME.flips.map(t => names[t]).join(' + '));
   sfx('land'); ME.flips = [];
 }
@@ -1170,16 +1176,17 @@ function updateMe(dt) {
   if (!M.onGround) {
     M.vel.y -= TUNE.gravity * dt; M.pos.y += M.vel.y * dt;
     if (M.pos.y <= 0) { M.pos.y = 0; M.vel.y = 0; M.onGround = true; body.rotation.set(0, 0, 0);
-      if (M.slamming) { M.slamming = false; resolveAttack('slam'); M.atk = null; }
+      if (M.slamming) { M.slamming = false; resolveAttack('slam'); M.atk = null; } M.flipWait = 0;
       landFlips(); if (!M.flips.length) burst(M.pos, 0xd8c8a8, 5, 2.5, 0.1, 6, 0.3);
       if (KEYS.shift && canPlay() && !M.charging) { M.charging = true; M.charge = 0; } }
   }
   // flips (hold a move key in the air to keep flipping)
+  if (M.flipWait > 0) { M.flipWait -= dt; if (M.flipWait <= 0) { M.flipWait = 0; if (!M.flip && !M.onGround && !M.dead && !M.atk) startFlip(); } }
   if (M.flip) {
     M.flip.t += dt; const k = M.flip.t / TUNE.flipTime, a = Math.min(1, k) * Math.PI * 2;
-    body.rotation.set(M.flip.type === 'front' ? a : M.flip.type === 'back' ? -a : 0, 0, M.flip.type === 'side' ? a * M.flip.dir : 0);
-    if (k >= 1) { M.flips.push(M.flip.type); const key = M.flip.key; M.flip = null; body.rotation.set(0, 0, 0); showFlip(M.flips.length + 'x', 'flips — now land it!');
-      if (KEYS[key] && !M.onGround) tryFlip(key); }
+    body.quaternion.setFromAxisAngle(M.flip.axis, a);
+    if (k >= 1) { M.flips.push(M.flip.type); M.flip = null; body.rotation.set(0, 0, 0); showFlip(M.flips.length + 'x', 'flips — now land it!');
+      if ((KEYS.w || KEYS.a || KEYS.s || KEYS.d) && !M.onGround) startFlip(); }
   } else if (!M.onGround && !M.slamming) body.rotation.x = lerp(body.rotation.x, 0, dt * 8);
   // keep inside the world
   collide(M.pos, 0.45);
@@ -1589,7 +1596,7 @@ function openHelp() {
   openModal(`<h2>❓ How to play</h2>
   <p><b>WASD</b> move · <b>mouse / touchpad</b> aim (click the game first) · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> attack keys · <b>C</b> first person / third person · <b>Esc</b> menu · mouse wheel zooms.</p>
   <p><b>Jumping:</b> hold <b>Shift</b> to charge, let go to jump. Longer charge = higher jump. You can always jump, even again in the air, to keep flipping longer.</p>
-  <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for your next ${TUNE.boostHits} hits.</p>
+  <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for your next ${TUNE.boostHits} hits.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply how much you gain from training.</p>
   <p><b>Worlds:</b> beat 🥷 Shadow Champ to open World 2 (Volcano, training ×${TUNE.worldTrain[2]}, ⚡ Pet Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}). Beat 👑 the Shadow King to open World 3 (Galaxy, training ×${TUNE.worldTrain[3]}, 🧬 Mutation Lab: 2 minutes for a random mutation). Use the purple World Portal.</p>
