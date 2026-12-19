@@ -1302,6 +1302,7 @@ function buyUp(id) {
   saveGame(); updateHUD(); openRebirth('shop');
 }
 function doRebirth() {
+  if (MODE === 'arena') { toast('♻ Finish or leave the fight first, then rebirth.'); return; }
   if (power(S) < rebirthNeed(S)) return;
   S.rebirths = (S.rebirths || 0) + 1; S.rtokens = (S.rtokens || 0) + 1; S.punch = S.arms = S.back = 0; saveGame(); closeModal();
   growFighter(ME.model, S); ME.maxHp = maxHP(S); updateHUD(); sfx('win'); shake(0.4);
