@@ -78,9 +78,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 button.go { background: var(--leaf); border-color: var(--leaf-dark); color: #1b1006; box-shadow: 0 3px 0 var(--leaf-dark); }
 button.go:hover { background: #f58b42; }
 #gamepick { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(6,16,8,.78); padding: 16px; }
-#gamepick .gp-box { background: #1e2a1f; border: 3px solid #4f8a4a; border-radius: 16px; padding: 20px; max-width: 760px; width: 100%; text-align: center; color: #fff; }
+#gamepick .gp-box { background: #1e2a1f; border: 3px solid #4f8a4a; border-radius: 16px; padding: 20px; max-width: 900px; width: 100%; text-align: center; color: #fff; }
 #gamepick h2 { margin-bottom: 14px; font-size: clamp(22px, 4vw, 30px); color: #ffd84a; }
-#gamepick .gp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+#gamepick .gp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
 #gamepick .gp-card { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 14px; background: #2a3a2b; border: 3px solid #4f8a4a; color: #fff; cursor: pointer; text-align: center; box-shadow: 0 4px 0 #13200f; transition: transform .12s, border-color .12s; }
 #gamepick .gp-card:hover, #gamepick .gp-card:focus-visible { transform: translateY(-3px); border-color: #ffd84a; outline: none; }
 #gamepick .gp-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 9px; display: block; }
@@ -4050,19 +4050,22 @@ function showGamePicker() {
     <div class="gp-cards">
       <button class="gp-card" id="gp-pj"><img src="/games/pjs-game-card.jpg" alt=""><b>PJ's Game</b><span>Nature vs. Robots · tower defense</span></button>
       <button class="gp-card" id="gp-di"><img src="/games/dragon-isle-card.jpg" alt=""><b>Dragon Isle</b><span>3D island adventure · dragons, caves & quests</span></button>
+      <button class="gp-card" id="gp-ff"><img src="/games/flip-fighters-card.jpg" alt=""><b>Flip Fighters</b><span>3D fighting · train, flip, beat bosses, hatch pets</span></button>
     </div><p class="tip">You can switch games any time from the title screen.</p></div>`;
   document.body.appendChild(o);
   $("gp-pj").onclick = () => o.remove();
   $("gp-di").onclick = goDragonIsle;
+  $("gp-ff").onclick = () => goDragonIsle("/flip-fighters");
   setTimeout(() => $("gp-pj").focus(), 50);
 }
-async function goDragonIsle() {
+async function goDragonIsle(path) {   // (also used for Flip Fighters: same sign-in pass)
+  if (typeof path !== "string") path = "/dragon-isle";
   if (!ACCT.pass) { openAccount(); return; }
   let token = null;   // a 12-hour pass so Dragon Isle can save to your account (it never sees your password)
   try { const r = await rpc("account_token", { p_username: ACCT.user, p_password: ACCT.pass }); if (r && r.token) token = r.token; } catch (e) {}   // (works once supabase/011_dragon_isle_saves.sql has been run)
   try { sessionStorage.setItem("arcade_user", JSON.stringify({ user: ACCT.user, token, t: Date.now() })); } catch (e) {}
   if (ACCT.timer) { clearTimeout(ACCT.timer); ACCT.timer = null; try { await acctUpload(); } catch (e) {} }   // send any unsaved progress first
-  location.href = "/dragon-isle";
+  location.href = path;
 }
 $("b-games").onclick = () => { if (ACCT.pass) showGamePicker(); else openAccount(); };
 openAccount();   // you have to sign in before you can play
