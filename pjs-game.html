@@ -86,6 +86,7 @@ button.go:hover { background: #f58b42; }
 #gamepick .gp-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 9px; display: block; }
 #gamepick .gp-card b { font-family: var(--display); font-size: 22px; margin-top: 6px; }
 #gamepick .gp-card span { font-size: 14px; opacity: .8; }
+#gamepick .gp-card .gp-beta { position: absolute; top: 4px; right: 4px; z-index: 1; background: #ff5ad1; color: #fff; font-weight: 900; font-size: 13px; letter-spacing: 1px; padding: 3px 9px; border-radius: 8px; box-shadow: 0 2px 0 #7a1a5a; opacity: 1; transform: rotate(6deg); }
 /* the level picker's buttons each get their own color */
 #s-levels #b-perks, #s-levels #b-towers, #s-levels #b-enemies, #s-levels #b-achievements, #s-levels #b-join, #s-levels #b-boards { color: var(--btn-ink, #1b1006); background: var(--btn); border-color: var(--btn-dark); box-shadow: 0 3px 0 var(--btn-dark); }
 #s-levels #b-perks:hover, #s-levels #b-towers:hover, #s-levels #b-enemies:hover, #s-levels #b-achievements:hover, #s-levels #b-join:hover, #s-levels #b-boards:hover { filter: brightness(1.12); }
@@ -4050,7 +4051,7 @@ function showGamePicker() {
     <div class="gp-cards">
       <button class="gp-card" id="gp-pj"><img src="/games/pjs-game-card.jpg" alt=""><b>PJ's Game</b><span>Nature vs. Robots · tower defense</span></button>
       <button class="gp-card" id="gp-di"><img src="/games/dragon-isle-card.jpg" alt=""><b>Dragon Isle</b><span>3D island adventure · dragons, caves & quests</span></button>
-      <button class="gp-card" id="gp-ff"><img src="/games/flip-fighters-card.jpg" alt=""><b>Flip Fighters</b><span>3D fighting · train, flip, beat bosses, hatch pets</span></button>
+      <button class="gp-card" id="gp-ff" style="position:relative"><span class="gp-beta">BETA</span><img src="/games/flip-fighters-card.jpg" alt=""><b>Flip Fighters</b><span>3D fighting · train, flip, beat bosses, hatch pets</span><span style="font-size:12px;opacity:.75">🧪 In beta — still being built and tested</span></button>
     </div><p class="tip">You can switch games any time from the title screen.</p></div>`;
   document.body.appendChild(o);
   $("gp-pj").onclick = () => o.remove();
