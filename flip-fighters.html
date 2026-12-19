@@ -212,25 +212,25 @@ const RESERVED = ['w', 'a', 's', 'd', 'shift', 'e', 'escape', 'p', 'k', 'tab', '
 /* bosses: beat them in order. HP / damage / recommended strength / wins / trick */
 const BOSSES = [
   { id: 'sam', world: 1,     name: 'Sandbag Sam',     em: '🥊', hp: 3000, dmg: 15, rec: 100,     wins: 1,  color: 0xc8a06a, arena: 0x6b8cff, note: 'A big walking punching bag. Learn to flip!' },
-  { id: 'sky', world: 1,     name: 'Sky Sentinel',    em: '🦅', hp: 30000, dmg: 50, rec: 1500,   wins: 2,  color: 0x7fd6ff, arena: 0x86e0ff, note: 'Its shield blocks ground hits. Only hits from the AIR work!' },
-  { id: 'turtle', world: 1,  name: 'Iron Turtle',     em: '🐢', hp: 150000, dmg: 160, rec: 8000,   wins: 3,  color: 0x5b8f4a, arena: 0x9fd36b, note: 'Armor! Break it with heavy attacks (Uppercut, Slam, Dash) or flip boosts.' },
-  { id: 'bull', world: 1,    name: 'Blaze Bull',      em: '🐂', hp: 600000, dmg: 500, rec: 40000,  wins: 5,  color: 0xd2452b, arena: 0xff8a3a, note: 'It charges! Dodge it — it gets dizzy when it hits the wall.' },
-  { id: 'titan', world: 1,   name: 'Thunder Titan',   em: '⛈', hp: 2200000, dmg: 1500, rec: 150000,  wins: 8,  color: 0x6a5acd, arena: 0xb59cff, note: 'A giant. Jump over its shockwaves and stay out of the lightning!' },
-  { id: 'shadow', world: 1,  name: 'Shadow Champ',    em: '🥷', hp: 9000000, dmg: 5000, rec: 600000, wins: 12, color: 0x2a2236, arena: 0xff5ad1, note: 'Super fast. It teleports behind you — watch your back.' },
+  { id: 'sky', world: 1,     name: 'Sky Sentinel',    em: '🦅', hp: 30000, dmg: 50, rec: 1500,   wins: 3,  color: 0x7fd6ff, arena: 0x86e0ff, note: 'Its shield blocks ground hits. Only hits from the AIR work!' },
+  { id: 'turtle', world: 1,  name: 'Iron Turtle',     em: '🐢', hp: 150000, dmg: 160, rec: 8000,   wins: 6,  color: 0x5b8f4a, arena: 0x9fd36b, note: 'Armor! Break it with heavy attacks (Uppercut, Slam, Dash) or flip boosts.' },
+  { id: 'bull', world: 1,    name: 'Blaze Bull',      em: '🐂', hp: 600000, dmg: 500, rec: 40000,  wins: 12,  color: 0xd2452b, arena: 0xff8a3a, note: 'It charges! Dodge it — it gets dizzy when it hits the wall.' },
+  { id: 'titan', world: 1,   name: 'Thunder Titan',   em: '⛈', hp: 2200000, dmg: 1500, rec: 150000,  wins: 25,  color: 0x6a5acd, arena: 0xb59cff, note: 'A giant. Jump over its shockwaves and stay out of the lightning!' },
+  { id: 'shadow', world: 1,  name: 'Shadow Champ',    em: '🥷', hp: 9000000, dmg: 5000, rec: 600000, wins: 50, color: 0x2a2236, arena: 0xff5ad1, note: 'Super fast. It teleports behind you — watch your back.' },
   // ---- WORLD 2: Volcano World (unlocks after Shadow Champ). Same tricks, much tougher, new looks ----
-  { id: 'golem',   world: 2, model: 'sam',    tint: 0xff5a1a, scale: 1.3,  name: 'Magma Golem',     em: '🪨', hp: 75000000,     dmg: 83000,     rec: 5000000,      wins: 15, color: 0x5a2a1a, arena: 0xff4a1a, note: 'A walking lava rock. Jump its bounce shockwave!' },
-  { id: 'firebird',world: 2, model: 'sky',    tint: 0xff8a1a, scale: 1.25, name: 'Phoenix Sentinel',em: '🔥', hp: 450000000,    dmg: 500000,    rec: 30000000,     wins: 20, color: 0xff8a1a, arena: 0xffa21a, note: 'Fire shield: only hits from the AIR work!' },
-  { id: 'obsidian',world: 2, model: 'turtle', tint: 0x2a1a3a, scale: 1.3,  name: 'Obsidian Turtle', em: '🐢', hp: 2250000000,   dmg: 2500000,   rec: 150000000,    wins: 25, color: 0x2a1a3a, arena: 0xb84aff, note: 'Super armor! Heavy attacks and flip boosts break it.' },
-  { id: 'inferno', world: 2, model: 'bull',   tint: 0xffd21a, scale: 1.3,  name: 'Inferno Bull',    em: '🐂', hp: 10500000000,  dmg: 11700000,  rec: 700000000,    wins: 30, color: 0xffd21a, arena: 0xff2a1a, note: 'Faster charges! Make it hit the wall.' },
-  { id: 'volcano', world: 2, model: 'titan',  tint: 0xff3a1a, scale: 1.25, name: 'Volcano Titan',   em: '🌋', hp: 45000000000,  dmg: 50000000,  rec: 3000000000,   wins: 40, color: 0xff3a1a, arena: 0xff6a1a, note: 'Lava shockwaves and fire storms. Keep jumping!' },
-  { id: 'shadowking', world: 2, model: 'shadow', tint: 0xff1a4a, scale: 1.2, name: 'Shadow King', em: '👑', hp: 225000000000, dmg: 250000000, rec: 15000000000, wins: 50, color: 0x1a0a14, arena: 0xff1a4a, note: 'The final boss of Volcano World. Faster than anything.' },
+  { id: 'golem',   world: 2, model: 'sam',    tint: 0xff5a1a, scale: 1.3,  name: 'Magma Golem',     em: '🪨', hp: 75000000,     dmg: 83000,     rec: 5000000,      wins: 80, color: 0x5a2a1a, arena: 0xff4a1a, note: 'A walking lava rock. Jump its bounce shockwave!' },
+  { id: 'firebird',world: 2, model: 'sky',    tint: 0xff8a1a, scale: 1.25, name: 'Phoenix Sentinel',em: '🔥', hp: 450000000,    dmg: 500000,    rec: 30000000,     wins: 130, color: 0xff8a1a, arena: 0xffa21a, note: 'Fire shield: only hits from the AIR work!' },
+  { id: 'obsidian',world: 2, model: 'turtle', tint: 0x2a1a3a, scale: 1.3,  name: 'Obsidian Turtle', em: '🐢', hp: 2250000000,   dmg: 2500000,   rec: 150000000,    wins: 200, color: 0x2a1a3a, arena: 0xb84aff, note: 'Super armor! Heavy attacks and flip boosts break it.' },
+  { id: 'inferno', world: 2, model: 'bull',   tint: 0xffd21a, scale: 1.3,  name: 'Inferno Bull',    em: '🐂', hp: 10500000000,  dmg: 11700000,  rec: 700000000,    wins: 320, color: 0xffd21a, arena: 0xff2a1a, note: 'Faster charges! Make it hit the wall.' },
+  { id: 'volcano', world: 2, model: 'titan',  tint: 0xff3a1a, scale: 1.25, name: 'Volcano Titan',   em: '🌋', hp: 45000000000,  dmg: 50000000,  rec: 3000000000,   wins: 500, color: 0xff3a1a, arena: 0xff6a1a, note: 'Lava shockwaves and fire storms. Keep jumping!' },
+  { id: 'shadowking', world: 2, model: 'shadow', tint: 0xff1a4a, scale: 1.2, name: 'Shadow King', em: '👑', hp: 225000000000, dmg: 250000000, rec: 15000000000, wins: 800, color: 0x1a0a14, arena: 0xff1a4a, note: 'The final boss of Volcano World. Faster than anything.' },
   // ---- WORLD 3: Galaxy World (unlocks after the Shadow King) ----
-  { id: 'meteor',  world: 3, model: 'sam',    tint: 0x8a5aff, scale: 1.45, name: 'Meteor Brute',    em: '☄', hp: 1.2e12,  dmg: 1.35e9,  rec: 8e10,   wins: 60,  color: 0x2a1a5a, arena: 0x8a5aff, note: 'A space rock with fists. Jump the bounce wave!' },
-  { id: 'starhawk',world: 3, model: 'sky',    tint: 0x5affff, scale: 1.4,  name: 'Star Hawk',       em: '🌠', hp: 6e12,    dmg: 6.7e9,   rec: 4e11,   wins: 75,  color: 0x5affff, arena: 0x3ad8ff, note: 'Star shield: only hits from the AIR work!' },
-  { id: 'crystal', world: 3, model: 'turtle', tint: 0xff8aff, scale: 1.45, name: 'Crystal Turtle',  em: '💎', hp: 3e13,    dmg: 3.3e10,  rec: 2e12,   wins: 90,  color: 0xff8aff, arena: 0xff5aff, note: 'Crystal armor! Heavy attacks and flip boosts break it.' },
-  { id: 'comet',   world: 3, model: 'bull',   tint: 0x5a8aff, scale: 1.45, name: 'Comet Bull',      em: '🐂', hp: 1.5e14,  dmg: 1.7e11,  rec: 1e13,   wins: 110, color: 0x5a8aff, arena: 0x5a6aff, note: 'Charges at light speed! Dodge and make it hit the wall.' },
-  { id: 'nebula',  world: 3, model: 'titan',  tint: 0xb48aff, scale: 1.4,  name: 'Nebula Titan',    em: '🌌', hp: 7.5e14,  dmg: 8.3e11,  rec: 5e13,   wins: 130, color: 0xb48aff, arena: 0xc77dff, note: 'Space quakes and star storms. Keep moving!' },
-  { id: 'voidlord',world: 3, model: 'shadow', tint: 0x111133, scale: 1.3,  name: 'Void Emperor',    em: '🕳', hp: 3.75e15, dmg: 4.2e12,  rec: 2.5e14, wins: 160, color: 0x0a0a1a, arena: 0x6a3aff, note: 'The final boss of the whole game. Good luck!' },
+  { id: 'meteor',  world: 3, model: 'sam',    tint: 0x8a5aff, scale: 1.45, name: 'Meteor Brute',    em: '☄', hp: 1.2e12,  dmg: 1.35e9,  rec: 8e10,   wins: 1200,  color: 0x2a1a5a, arena: 0x8a5aff, note: 'A space rock with fists. Jump the bounce wave!' },
+  { id: 'starhawk',world: 3, model: 'sky',    tint: 0x5affff, scale: 1.4,  name: 'Star Hawk',       em: '🌠', hp: 6e12,    dmg: 6.7e9,   rec: 4e11,   wins: 1900,  color: 0x5affff, arena: 0x3ad8ff, note: 'Star shield: only hits from the AIR work!' },
+  { id: 'crystal', world: 3, model: 'turtle', tint: 0xff8aff, scale: 1.45, name: 'Crystal Turtle',  em: '💎', hp: 3e13,    dmg: 3.3e10,  rec: 2e12,   wins: 3000,  color: 0xff8aff, arena: 0xff5aff, note: 'Crystal armor! Heavy attacks and flip boosts break it.' },
+  { id: 'comet',   world: 3, model: 'bull',   tint: 0x5a8aff, scale: 1.45, name: 'Comet Bull',      em: '🐂', hp: 1.5e14,  dmg: 1.7e11,  rec: 1e13,   wins: 4500, color: 0x5a8aff, arena: 0x5a6aff, note: 'Charges at light speed! Dodge and make it hit the wall.' },
+  { id: 'nebula',  world: 3, model: 'titan',  tint: 0xb48aff, scale: 1.4,  name: 'Nebula Titan',    em: '🌌', hp: 7.5e14,  dmg: 8.3e11,  rec: 5e13,   wins: 7000, color: 0xb48aff, arena: 0xc77dff, note: 'Space quakes and star storms. Keep moving!' },
+  { id: 'voidlord',world: 3, model: 'shadow', tint: 0x111133, scale: 1.3,  name: 'Void Emperor',    em: '🕳', hp: 3.75e15, dmg: 4.2e12,  rec: 2.5e14, wins: 12000, color: 0x0a0a1a, arena: 0x6a3aff, note: 'The final boss of the whole game. Good luck!' },
 ];
 
 /* pets: rarity gives the TRAINING multiplier (each rep gives weight × pet multiplier). Golden (merge 3 of the same) doubles the bonus */
@@ -269,10 +269,10 @@ const EGGS = [
   { id: 'forest', world: 1, name: 'Forest Egg', em: '🌲', power: 3,  cost: 10, needBoss: 1,  color: 0x7fc85a, spots: 0x3a7a2a, pool: { owl: 30, turtle: 30, bear: 20, frog: 10, wolf: 7, fox: 2, unicorn: 1 } },
   { id: 'lava',   world: 1, name: 'Lava Egg',   em: '🌋', power: 8,  cost: 30, needBoss: 3,  color: 0x3a2a2a, spots: 0xff5a1a, pool: { lavapup: 45, bear: 20, salamander: 22, wolf: 8, dragon: 4, phoenix: 1 } },
   { id: 'cosmic', world: 1, name: 'Cosmic Egg', em: '🌌', power: 20, cost: 80, needBoss: 5,  color: 0x2a2a6a, spots: 0xff5ad1, pool: { robocat: 40, alien: 30, starcat: 18, dragon: 8, galaxy: 3, phoenix: 1 } },
-  { id: 'magma',  world: 2, name: 'Magma Egg',  em: '🔥', power: 60,  cost: 150, needBoss: -1, color: 0xff5a1a, spots: 0x3a1a0a, pool: { lavapup: 35, embercat: 30, salamander: 18, lavagolem: 12, phoenix: 4, inferno: 1 } },
-  { id: 'dragon', world: 2, name: 'Dragon Egg', em: '🐲', power: 200, cost: 400, needBoss: 9,  color: 0x8a1a2a, spots: 0xffd21a, pool: { embercat: 35, lavagolem: 30, dragon: 20, phoenix: 10, inferno: 5 } },
-  { id: 'star',   world: 3, name: 'Star Egg',   em: '⭐', power: 700,  cost: 800,  needBoss: -1, color: 0x2a2a8a, spots: 0xfff36b, pool: { starcat: 35, nebfox: 30, alien: 20, cosmodragon: 10, galaxy: 5 } },
-  { id: 'void',   world: 3, name: 'Void Egg',   em: '🕳', power: 2500, cost: 2000, needBoss: 14, color: 0x0a0a1a, spots: 0x8a5aff, pool: { nebfox: 35, cosmodragon: 30, galaxy: 20, inferno: 10, voidcat: 5 } },
+  { id: 'magma',  world: 2, name: 'Magma Egg',  em: '🔥', power: 60,  cost: 300, needBoss: -1, color: 0xff5a1a, spots: 0x3a1a0a, pool: { lavapup: 35, embercat: 30, salamander: 18, lavagolem: 12, phoenix: 4, inferno: 1 } },
+  { id: 'dragon', world: 2, name: 'Dragon Egg', em: '🐲', power: 200, cost: 1500, needBoss: 9,  color: 0x8a1a2a, spots: 0xffd21a, pool: { embercat: 35, lavagolem: 30, dragon: 20, phoenix: 10, inferno: 5 } },
+  { id: 'star',   world: 3, name: 'Star Egg',   em: '⭐', power: 700,  cost: 6000,  needBoss: -1, color: 0x2a2a8a, spots: 0xfff36b, pool: { starcat: 35, nebfox: 30, alien: 20, cosmodragon: 10, galaxy: 5 } },
+  { id: 'void',   world: 3, name: 'Void Egg',   em: '🕳', power: 2500, cost: 25000, needBoss: 14, color: 0x0a0a1a, spots: 0x8a5aff, pool: { nebfox: 35, cosmodragon: 30, galaxy: 20, inferno: 10, voidcat: 5 } },
 ];
 /* World 3 mutations: rarity decides the multiplier on the pet's bonus */
 const MUTATIONS = [
