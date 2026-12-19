@@ -187,7 +187,7 @@ const TUNE = {
   levelBonus: 0.25,                               // each weight level adds +25% per rep on top of the weight (level 10 = ×3.5)
   unlockAt: 20,                                   // next weight unlocks when that stat ≥ 20 × the new weight
   repTime: 1.5,
-  worldTrain: [1, 1, 10, 100],                    // World 2 machines give 10× training, World 3 give 100×
+  worldTrain: [1, 1, 2, 100],                     // World 2 machines give 2× training, World 3 give 100×
   rebirthNeed: 200000, rebirthGrow: 5,            // first rebirth at 200K strength, each next one needs 5× more
   rebirthBonus: 1,                                // each rebirth = +100% training forever
   fuseBoost: 2.5, fuseMax: 5,                     // World 2 Pet Fusion: 2 same pets → 1 pet with 2.5× bonus (up to level 5)
@@ -1366,7 +1366,7 @@ function openHelp() {
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for your next ${TUNE.boostHits} hits.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply how much you gain from training.</p>
-  <p><b>Worlds:</b> beat 🥷 Shadow Champ to open World 2 (Volcano, training ×10, ⚡ Pet Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}). Beat 👑 the Shadow King to open World 3 (Galaxy, training ×100, 🧬 Mutation Lab: 2 minutes for a random mutation). Use the purple World Portal.</p>
+  <p><b>Worlds:</b> beat 🥷 Shadow Champ to open World 2 (Volcano, training ×${TUNE.worldTrain[2]}, ⚡ Pet Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}). Beat 👑 the Shadow King to open World 3 (Galaxy, training ×${TUNE.worldTrain[3]}, 🧬 Mutation Lab: 2 minutes for a random mutation). Use the purple World Portal.</p>
   <p><b>♻ Rebirth</b> (golden orb in every gym): start your strength over to make training stronger forever. You keep everything else.</p>
   <p><b>Online:</b> host a battle and tell a friend the 4-number code. Fight each other, or fight a boss together.</p>`);
 }
