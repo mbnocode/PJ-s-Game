@@ -169,7 +169,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const escH = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n));
+const fmt = n => n >= 1e12 ? (n / 1e12).toFixed(1) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n));
 function angDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
 
 /* ---------------- TUNE: all the game numbers ---------------- */
@@ -184,7 +184,8 @@ const TUNE = {
   baseHealth: 100, healthPerStrength: 0.2,
   weights: [5, 10, 20, 35, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000],
   unlockAt: 20,                                   // next weight unlocks when that stat ≥ 20 × the new weight
-  repTime: 1.5,                                   // training is automatic: one rep every 1.5 s
+  repTime: 1.5,
+  worldTrain: [1, 1, 10],                         // World 2 machines give 10× training                                   // training is automatic: one rep every 1.5 s
   pvpHit: 0.07,                                   // a normal PvP hit takes about 7% of health
   coopBossHealth: 1.6,
 };
@@ -204,12 +205,19 @@ const RESERVED = ['w', 'a', 's', 'd', 'shift', 'e', 'escape', 'p', 'k', 'tab', '
 
 /* bosses: beat them in order. HP / damage / recommended strength / wins / trick */
 const BOSSES = [
-  { id: 'sam',     name: 'Sandbag Sam',     em: '🥊', hp: 3000, dmg: 15, rec: 100,     wins: 1,  color: 0xc8a06a, arena: 0x6b8cff, note: 'A big walking punching bag. Learn to flip!' },
-  { id: 'sky',     name: 'Sky Sentinel',    em: '🦅', hp: 30000, dmg: 50, rec: 1500,   wins: 2,  color: 0x7fd6ff, arena: 0x86e0ff, note: 'Its shield blocks ground hits. Only hits from the AIR work!' },
-  { id: 'turtle',  name: 'Iron Turtle',     em: '🐢', hp: 150000, dmg: 160, rec: 8000,   wins: 3,  color: 0x5b8f4a, arena: 0x9fd36b, note: 'Armor! Break it with heavy attacks (Uppercut, Slam, Dash) or flip boosts.' },
-  { id: 'bull',    name: 'Blaze Bull',      em: '🐂', hp: 600000, dmg: 500, rec: 40000,  wins: 5,  color: 0xd2452b, arena: 0xff8a3a, note: 'It charges! Dodge it — it gets dizzy when it hits the wall.' },
-  { id: 'titan',   name: 'Thunder Titan',   em: '⛈', hp: 2200000, dmg: 1500, rec: 150000,  wins: 8,  color: 0x6a5acd, arena: 0xb59cff, note: 'A giant. Jump over its shockwaves and stay out of the lightning!' },
-  { id: 'shadow',  name: 'Shadow Champ',    em: '🥷', hp: 9000000, dmg: 5000, rec: 600000, wins: 12, color: 0x2a2236, arena: 0xff5ad1, note: 'Super fast. It teleports behind you — watch your back.' },
+  { id: 'sam', world: 1,     name: 'Sandbag Sam',     em: '🥊', hp: 3000, dmg: 15, rec: 100,     wins: 1,  color: 0xc8a06a, arena: 0x6b8cff, note: 'A big walking punching bag. Learn to flip!' },
+  { id: 'sky', world: 1,     name: 'Sky Sentinel',    em: '🦅', hp: 30000, dmg: 50, rec: 1500,   wins: 2,  color: 0x7fd6ff, arena: 0x86e0ff, note: 'Its shield blocks ground hits. Only hits from the AIR work!' },
+  { id: 'turtle', world: 1,  name: 'Iron Turtle',     em: '🐢', hp: 150000, dmg: 160, rec: 8000,   wins: 3,  color: 0x5b8f4a, arena: 0x9fd36b, note: 'Armor! Break it with heavy attacks (Uppercut, Slam, Dash) or flip boosts.' },
+  { id: 'bull', world: 1,    name: 'Blaze Bull',      em: '🐂', hp: 600000, dmg: 500, rec: 40000,  wins: 5,  color: 0xd2452b, arena: 0xff8a3a, note: 'It charges! Dodge it — it gets dizzy when it hits the wall.' },
+  { id: 'titan', world: 1,   name: 'Thunder Titan',   em: '⛈', hp: 2200000, dmg: 1500, rec: 150000,  wins: 8,  color: 0x6a5acd, arena: 0xb59cff, note: 'A giant. Jump over its shockwaves and stay out of the lightning!' },
+  { id: 'shadow', world: 1,  name: 'Shadow Champ',    em: '🥷', hp: 9000000, dmg: 5000, rec: 600000, wins: 12, color: 0x2a2236, arena: 0xff5ad1, note: 'Super fast. It teleports behind you — watch your back.' },
+  // ---- WORLD 2: Volcano World (unlocks after Shadow Champ). Same tricks, much tougher, new looks ----
+  { id: 'golem',   world: 2, model: 'sam',    tint: 0xff5a1a, scale: 1.3,  name: 'Magma Golem',     em: '🪨', hp: 75000000,     dmg: 83000,     rec: 5000000,      wins: 15, color: 0x5a2a1a, arena: 0xff4a1a, note: 'A walking lava rock. Jump its bounce shockwave!' },
+  { id: 'firebird',world: 2, model: 'sky',    tint: 0xff8a1a, scale: 1.25, name: 'Phoenix Sentinel',em: '🔥', hp: 450000000,    dmg: 500000,    rec: 30000000,     wins: 20, color: 0xff8a1a, arena: 0xffa21a, note: 'Fire shield: only hits from the AIR work!' },
+  { id: 'obsidian',world: 2, model: 'turtle', tint: 0x2a1a3a, scale: 1.3,  name: 'Obsidian Turtle', em: '🐢', hp: 2250000000,   dmg: 2500000,   rec: 150000000,    wins: 25, color: 0x2a1a3a, arena: 0xb84aff, note: 'Super armor! Heavy attacks and flip boosts break it.' },
+  { id: 'inferno', world: 2, model: 'bull',   tint: 0xffd21a, scale: 1.3,  name: 'Inferno Bull',    em: '🐂', hp: 10500000000,  dmg: 11700000,  rec: 700000000,    wins: 30, color: 0xffd21a, arena: 0xff2a1a, note: 'Faster charges! Make it hit the wall.' },
+  { id: 'volcano', world: 2, model: 'titan',  tint: 0xff3a1a, scale: 1.25, name: 'Volcano Titan',   em: '🌋', hp: 45000000000,  dmg: 50000000,  rec: 3000000000,   wins: 40, color: 0xff3a1a, arena: 0xff6a1a, note: 'Lava shockwaves and fire storms. Keep jumping!' },
+  { id: 'shadowking', world: 2, model: 'shadow', tint: 0xff1a4a, scale: 1.2, name: 'Shadow King', em: '👑', hp: 225000000000, dmg: 250000000, rec: 15000000000, wins: 50, color: 0x1a0a14, arena: 0xff1a4a, note: 'The final boss of Volcano World. Faster than anything.' },
 ];
 
 /* pets: rarity gives the TRAINING multiplier (each rep gives weight × pet multiplier). Golden (merge 3 of the same) doubles the bonus */
@@ -235,13 +243,18 @@ const PETS = {
   robocat: { name: 'Robo Cat',     em: '🤖', rar: 'Rare',      body: 0xb8c4d6, ears: 'point', tail: 1, glow: 0x5fc4ff },
   alien:   { name: 'Space Blob',   em: '👾', rar: 'Epic',      body: 0x8a5aff, eyesTop: 1, glow: 0xb48aff },
   starcat: { name: 'Star Cat',     em: '🌟', rar: 'Legendary', body: 0x2a2a6a, ears: 'point', tail: 1, glow: 0xfff36b },
+  embercat:{ name: 'Ember Cat',    em: '🐈', rar: 'Rare',      body: 0xff6a1a, ears: 'point', tail: 1, glow: 0xffa21a },
+  lavagolem:{ name: 'Lava Golem',   em: '🪨', rar: 'Epic',      body: 0x4a3a3a, ears: 'round', glow: 0xff5a1a, big: 1 },
+  inferno: { name: 'Inferno Dragon', em: '🐲', rar: 'Mythic',   body: 0xff2a1a, horn: 0xffd21a, wings: 1, fly: 1, tail: 1, glow: 0xffd21a, big: 1 },
   galaxy:  { name: 'Galaxy Whale', em: '🐋', rar: 'Mythic',    body: 0x3a2aa0, fly: 1, tail: 1, glow: 0xff5ad1, big: 1 },
 };
 const EGGS = [
-  { id: 'basic',  name: 'Basic Egg',  em: '🥚', power: 1,  cost: 3,  needBoss: -1, color: 0xf3ead8, spots: 0xc8b08a, pool: { pup: 30, kitty: 30, bunny: 25, chick: 7, frog: 5, fox: 2.4, panda: 0.6 } },
-  { id: 'forest', name: 'Forest Egg', em: '🌲', power: 3,  cost: 10, needBoss: 1,  color: 0x7fc85a, spots: 0x3a7a2a, pool: { owl: 30, turtle: 30, bear: 20, frog: 10, wolf: 7, fox: 2, unicorn: 1 } },
-  { id: 'lava',   name: 'Lava Egg',   em: '🌋', power: 8,  cost: 30, needBoss: 3,  color: 0x3a2a2a, spots: 0xff5a1a, pool: { lavapup: 45, bear: 20, salamander: 22, wolf: 8, dragon: 4, phoenix: 1 } },
-  { id: 'cosmic', name: 'Cosmic Egg', em: '🌌', power: 20, cost: 80, needBoss: 5,  color: 0x2a2a6a, spots: 0xff5ad1, pool: { robocat: 40, alien: 30, starcat: 18, dragon: 8, galaxy: 3, phoenix: 1 } },
+  { id: 'basic',  world: 1, name: 'Basic Egg',  em: '🥚', power: 1,  cost: 3,  needBoss: -1, color: 0xf3ead8, spots: 0xc8b08a, pool: { pup: 30, kitty: 30, bunny: 25, chick: 7, frog: 5, fox: 2.4, panda: 0.6 } },
+  { id: 'forest', world: 1, name: 'Forest Egg', em: '🌲', power: 3,  cost: 10, needBoss: 1,  color: 0x7fc85a, spots: 0x3a7a2a, pool: { owl: 30, turtle: 30, bear: 20, frog: 10, wolf: 7, fox: 2, unicorn: 1 } },
+  { id: 'lava',   world: 1, name: 'Lava Egg',   em: '🌋', power: 8,  cost: 30, needBoss: 3,  color: 0x3a2a2a, spots: 0xff5a1a, pool: { lavapup: 45, bear: 20, salamander: 22, wolf: 8, dragon: 4, phoenix: 1 } },
+  { id: 'cosmic', world: 1, name: 'Cosmic Egg', em: '🌌', power: 20, cost: 80, needBoss: 5,  color: 0x2a2a6a, spots: 0xff5ad1, pool: { robocat: 40, alien: 30, starcat: 18, dragon: 8, galaxy: 3, phoenix: 1 } },
+  { id: 'magma',  world: 2, name: 'Magma Egg',  em: '🔥', power: 60,  cost: 150, needBoss: -1, color: 0xff5a1a, spots: 0x3a1a0a, pool: { lavapup: 35, embercat: 30, salamander: 18, lavagolem: 12, phoenix: 4, inferno: 1 } },
+  { id: 'dragon', world: 2, name: 'Dragon Egg', em: '🐲', power: 200, cost: 400, needBoss: 9,  color: 0x8a1a2a, spots: 0xffd21a, pool: { embercat: 35, lavagolem: 30, dragon: 20, phoenix: 10, inferno: 5 } },
 ];
 const SKINS = ['#ffdbb5', '#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#5a3a22', '#9be38a', '#a8c8ff'];
 const SHIRTS = ['#e8402a', '#2c86e8', '#1fae3c', '#ffb341', '#9b4dff', '#222630', '#ff5ad1', '#f2f2f2'];
@@ -257,7 +270,7 @@ let CLOUD = 'off';         // 'ok' | 'notsetup' | 'off'
 
 function newFighter(name, skin, shirt, glove) {
   return { name, skin, shirt, glove, punch: 0, arms: 0, back: 0, wins: 0, totalWins: 0, beaten: {}, pets: [], equipped: [],
-    keys: Object.assign({}, DEFAULT_KEYS), bestFlips: 0, pvpWins: 0, eggs: 0, created: Date.now(), played: 0 };
+    keys: Object.assign({}, DEFAULT_KEYS), world: 1, bestFlips: 0, pvpWins: 0, eggs: 0, created: Date.now(), played: 0 };
 }
 function lsKey() { return 'flipfighters_' + (ARC ? ARC.user : 'local'); }
 function loadLocal() { try { const s = JSON.parse(localStorage.getItem(lsKey()) || 'null'); if (s && s.slots) SAVE = s; } catch (e) {} }
@@ -297,6 +310,13 @@ function strength(f) { return rawStr(f) * balanceMult(f); }
 function power(f) { return strength(f); }   // (pets boost training instead, see doRep)
 function maxHP(f) { return Math.round(TUNE.baseHealth + strength(f) * TUNE.healthPerStrength); }
 function baseDmg(f) { return TUNE.baseDamage + power(f) * TUNE.damagePerStrength; }
+function world2Open(f) { return !!f.beaten.shadow; }
+function worldBosses(w) { return BOSSES.map((b, i) => i).filter(i => (BOSSES[i].world || 1) === w); }
+function bossUnlocked(f, i) {
+  const w = BOSSES[i].world || 1, list = worldBosses(w), k = list.indexOf(i);
+  if (w === 2 && !world2Open(f)) return false;
+  return k === 0 || !!f.beaten[BOSSES[list[k - 1]].id] || !!f.beaten[BOSSES[i].id];
+}
 function bossesBeaten(f) { let n = 0; for (const b of BOSSES) if (f.beaten[b.id]) n++; return n; }
 function attackUnlocked(f, id) { return bossesBeaten(f) >= ATTACKS[id].unlock; }
 function keyLabel(k) { return k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1); }
@@ -556,7 +576,8 @@ function updateNums(dt) {
 /* =====================================================================
    WORLD: the gym (home base) and the arena
    ===================================================================== */
-const SKY_GYM = 0x1a2034;
+const SKY_GYM = 0x1a2034, SKY_W2 = 0x2a0e08;
+const GYMLOOK = {};
 const gym = new THREE.Group(), arena = new THREE.Group(); scene.add(gym, arena);
 const STATIONS = [];   // things you walk up to and press E
 const SOLIDS = [];     // circles you can't walk through in the gym: {x,z,r}
@@ -566,7 +587,7 @@ const SOLIDS = [];     // circles you can't walk through in the gym: {x,z,r}
   const floorTex = canvasTex(512, 512, (x, w, h) => {
     for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#b07a4a' : '#a46f42'; x.fillRect(0, i * h / 8, w, h / 8); x.fillStyle = '#0000001a'; x.fillRect(0, i * h / 8, w, 3); for (let k = 0; k < 3; k++) { x.fillStyle = '#00000014'; x.fillRect(((i * 97 + k * 173) % w), i * h / 8, 3, h / 8); } }
   }, 6);
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(48, 48), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.7 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; gym.add(fl);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(48, 48), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.7 })); GYMLOOK.floor = fl.material; GYMLOOK.tex1 = floorTex; fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; gym.add(fl);
   // rubber mats under the machines
   const matM = mat(0x2a2f3a, { roughness: 0.95 });
   [[-11, -10], [0, -12], [11, -10]].forEach(([x, z]) => { const m = mesh(GEO.box, matM, 7, 0.06, 6, x, 0.03, z); m.castShadow = false; gym.add(m); });
@@ -579,10 +600,10 @@ const SOLIDS = [];     // circles you can't walk through in the gym: {x,z,r}
   // walls
   const wallTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#3a4566'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffb341'; x.fillRect(0, h * 0.62, w, 18); x.fillStyle = '#2c86e8'; x.fillRect(0, h * 0.62 + 24, w, 8); x.fillStyle = '#ffffff10'; for (let i = 0; i < w; i += 32) x.fillRect(i, 0, 2, h * 0.6); }, 1);
   wallTex.repeat.set(6, 1);
-  const wm = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9 });
+  const wm = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9 }); GYMLOOK.wall = wm; GYMLOOK.wall1 = wallTex;
   [[0, -24, 48, 0], [0, 24, 48, 0], [-24, 0, 48, 1], [24, 0, 48, 1]].forEach(([x, z, l, r]) => { const w = mesh(GEO.box, wm, l, 8, 0.6, x, 4, z); if (r) w.rotation.y = Math.PI / 2; w.castShadow = false; gym.add(w); });
   // big neon sign
-  const sign = textSprite('FLIP FIGHTERS GYM', 2.2, '#fff36b'); sign.position.set(0, 6.5, -23.4); gym.add(sign);
+  const sign = textSprite('FLIP FIGHTERS GYM', 2.2, '#fff36b'); sign.position.set(0, 6.5, -23.4); gym.add(sign); GYMLOOK.sign1 = sign;
   // windows of light
   for (let i = -2; i <= 2; i++) { const w = mesh(GEO.box, mat(0xbfe2ff, { emissive: 0x9fd0ff, emissiveIntensity: 0.8 }), 5, 2.2, 0.1, i * 9, 5.2, 23.6, false); gym.add(w); }
   // posters + plants + water cooler for decoration
@@ -638,10 +659,11 @@ function eggMat(e) {
 (function () {
   const counter = mesh(GEO.box, mat(0xff8ad1, { roughness: 0.5 }), 9, 1.0, 1.6, -15, 0.5, 9); gym.add(counter);
   gym.add(mesh(GEO.box, mat(0xffffff), 9.2, 0.12, 1.8, -15, 1.06, 9));
+  for (let i = 0; i < 4; i++) gym.add(mesh(GEO.cyl, mat(0xffffff, { roughness: 0.3 }), 0.45, 0.25, 0.45, -18.3 + i * 2.2, 1.25, 9));
   EGGS.forEach((e, i) => {
-    const x = -18.3 + i * 2.2, ped = mesh(GEO.cyl, mat(0xffffff, { roughness: 0.3 }), 0.45, 0.25, 0.45, x, 1.25, 9); gym.add(ped);
-    const egg = new THREE.Mesh(EGG_GEO, eggMat(e)); egg.scale.setScalar(0.42); egg.position.set(x, 1.95, 9); egg.castShadow = true; gym.add(egg); eggMeshes.push(egg);
-    const lbl = textSprite(e.cost + ' 🏆', 0.32, '#fff', '#0d1220cc'); lbl.position.set(x, 2.75, 9); gym.add(lbl);
+    const k = EGGS.filter((x, j) => j < i && x.world === e.world).length, x = -18.3 + k * 2.2;
+    const egg = new THREE.Mesh(EGG_GEO, eggMat(e)); egg.scale.setScalar(0.42); egg.position.set(x, 1.95, 9); egg.castShadow = true; egg.userData.world = e.world; gym.add(egg); eggMeshes.push(egg);
+    const lbl = textSprite(e.cost + ' 🏆', 0.32, '#fff', '#0d1220cc'); lbl.position.set(x, 2.75, 9); lbl.userData.world = e.world; gym.add(lbl); eggMeshes.push(lbl);
   });
   stationLabel('🥚 EGG SHOP', -15, 4.0, 9, '#ff8ad1');
 })();
@@ -705,7 +727,39 @@ const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: fals
 const sky = new THREE.Mesh(new THREE.SphereGeometry(160, 32, 16), skyMat); arena.add(sky);
 function paintArena(color) {
   const c = new THREE.Color(color); skyMat.uniforms.mid.value.copy(c).multiplyScalar(0.55); skyMat.uniforms.top.value.copy(c).multiplyScalar(0.06); arenaGlowMats.forEach(m => { if (m.emissive) m.emissive.setHex(color); m.color.setHex(color); }); scene.background = null; scene.fog = new THREE.Fog(new THREE.Color(color).multiplyScalar(0.4), 40, 120); }
-function showGym() { gym.visible = true; arena.visible = false; scene.background = new THREE.Color(SKY_GYM); scene.fog = new THREE.Fog(SKY_GYM, 40, 90); }
+function showGym() { gym.visible = true; arena.visible = false; const w2 = S && S.world === 2, c = w2 ? SKY_W2 : SKY_GYM; scene.background = new THREE.Color(c); scene.fog = new THREE.Fog(c, 40, 90); applyWorldLook(w2 ? 2 : 1); }
+
+/* ---- WORLD 2: Volcano World look (same gym, re-painted, plus lava pools) ---- */
+const w2deco = new THREE.Group(); gym.add(w2deco); w2deco.visible = false;
+GYMLOOK.tex2 = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#2a2226'; x.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { x.fillStyle = ['#332a2e', '#2b2326', '#3a2f30'][(i * 3 + j) % 3]; x.fillRect(i * w / 8 + 2, j * h / 8 + 2, w / 8 - 4, h / 8 - 4); }
+  x.strokeStyle = '#ff6a1a'; x.lineWidth = 3; x.shadowColor = '#ff8a1a'; x.shadowBlur = 8; for (let k = 0; k < 7; k++) { x.beginPath(); let px = (k * 83) % w, py = (k * 151) % h; x.moveTo(px, py); for (let s = 0; s < 5; s++) { px += (s % 2 ? 22 : -14) + k; py += 26; x.lineTo(px, py); } x.stroke(); } }, 6);
+GYMLOOK.wall2 = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#3a1e1a'; x.fillRect(0, 0, w, h); x.fillStyle = '#ff5a1a'; x.fillRect(0, h * 0.62, w, 18); x.fillStyle = '#ffd21a'; x.fillRect(0, h * 0.62 + 24, w, 8); x.fillStyle = '#00000022'; for (let i = 0; i < w; i += 32) x.fillRect(i, 0, 3, h * 0.6); }, 1); GYMLOOK.wall2.repeat.set(6, 1);
+GYMLOOK.sign2 = textSprite('VOLCANO GYM', 2.4, '#ff8a3a'); GYMLOOK.sign2.position.set(0, 6.5, -23.4); w2deco.add(GYMLOOK.sign2);
+const lavaMat = new THREE.MeshBasicMaterial({ color: 0xff5a1a });
+[[-6, 17, 2.2], [7, 17.5, 1.8], [-18, -16, 1.4], [19, -18, 1.6], [-4, -19, 1.5]].forEach(([x, z, r]) => { const p = new THREE.Mesh(DISC, lavaMat); p.rotation.x = -Math.PI / 2; p.scale.setScalar(r); p.position.set(x, 0.03, z); w2deco.add(p); const rim = mesh(GEO.torus, mat(0x1a1214), r, r, r * 3, x, 0.05, z); rim.rotation.x = Math.PI / 2; w2deco.add(rim); SOLIDS.push({ x, z, r, world: 2 }); });
+[[-22, 16], [22, 4], [21, 18], [-22, -14]].forEach(([x, z]) => { const r = mesh(GEO.lowSphere, mat(0x2a2024, { flatShading: true }), 1.4, 2.2, 1.3, x, 1.1, z); w2deco.add(r); const c = mesh(GEO.cone, mat(0xff6a1a, { emissive: 0xff4a1a, emissiveIntensity: 1.2 }), 0.5, 0.8, 0.5, x, 3.5, z); w2deco.add(c); });
+function applyWorldLook(w) {
+  GYMLOOK.floor.map = w === 2 ? GYMLOOK.tex2 : GYMLOOK.tex1; GYMLOOK.floor.needsUpdate = true;
+  GYMLOOK.wall.map = w === 2 ? GYMLOOK.wall2 : GYMLOOK.wall1; GYMLOOK.wall.needsUpdate = true;
+  GYMLOOK.sign1.visible = w !== 2; w2deco.visible = w === 2;
+  hemi.color.setHex(w === 2 ? 0xffc8a8 : 0xcfe2ff); sun.color.setHex(w === 2 ? 0xffb07a : 0xfff1dc);
+  eggMeshes.forEach(e => e.visible = (e.userData.world || 1) === w);
+  updateWorldPortal();
+}
+
+/* ---- the World Portal: always there, opens after you beat the final boss (Shadow Champ) ---- */
+const worldPortal = portal(-20.5, -1, 0xb84aff, '🌋 WORLD 2'); worldPortal.rotation.y = Math.PI / 2;
+const portalLock = textSprite('🔒 Beat Shadow Champ', 0.55, '#ffd84a', '#0d1220dd'); portalLock.position.set(0, 4.3, 0); worldPortal.add(portalLock);
+STATIONS.push({ id: 'world', name: '🌋 World Portal', x: -18.8, z: -1, r: 2.6 });
+SOLIDS.push({ x: -20.5, z: -3.2, r: 0.4 }, { x: -20.5, z: 1.2, r: 0.4 });
+function updateWorldPortal() {
+  const open = S && world2Open(S), w2 = S && S.world === 2;
+  portalLock.visible = !open;
+  const sw = worldPortal.userData.swirl; sw.material.opacity = open ? 0.55 : 0.12;
+  worldPortal.children.forEach(c => { if (c.isSprite && c !== portalLock) c.visible = false; });
+  if (!worldPortal.userData.lbl || worldPortal.userData.lblW !== (w2 ? 1 : 2)) { if (worldPortal.userData.lbl) worldPortal.remove(worldPortal.userData.lbl); const l = textSprite(w2 ? '🏋 BACK TO WORLD 1' : '🌋 WORLD 2: VOLCANO', 0.8, '#fff', '#0d1220cc'); l.position.set(0, 5.2, 0); worldPortal.add(l); worldPortal.userData.lbl = l; worldPortal.userData.lblW = w2 ? 1 : 2; }
+  worldPortal.userData.lbl.visible = true;
+}
 showGym();
 /* =====================================================================
    CONTROLS + YOU: WASD move, Shift (hold) = charged jump, W/A/S/D in the
@@ -825,7 +879,7 @@ function resolveAttack(id) {
   if (hit) { sfx(ATTACKS[id].heavy ? 'bighit' : 'hit'); shake(ATTACKS[id].heavy ? 0.35 : 0.15); }
   if (id === 'slam') { ring(ME.pos.x, ME.pos.z, 0xffd84a, 0.5, A.range, 0.35); burst(ME.pos, 0xd8c8a8, 16, 7, 0.16, 10, 0.5); shake(0.4); }
 }
-function targets() { const t = []; if (!MATCH || MATCH.state !== 'fight') return t; if (BOSS && !BOSS.dead && !(BOSS.def.id === 'sky' && (BOSS.state === 'rise' || BOSS.state === 'dive'))) t.push(BOSS); if (FOE && FOE.alive && MATCH && MATCH.mode === 'pvp' && MATCH.state === 'fight') t.push(FOE); return t; }
+function targets() { const t = []; if (!MATCH || MATCH.state !== 'fight') return t; if (BOSS && !BOSS.dead && !(BOSS.kind === 'sky' && (BOSS.state === 'rise' || BOSS.state === 'dive'))) t.push(BOSS); if (FOE && FOE.alive && MATCH && MATCH.mode === 'pvp' && MATCH.state === 'fight') t.push(FOE); return t; }
 
 /* getting hit */
 function hurtMe(dmg, from, opts) {
@@ -892,6 +946,7 @@ function collide(p, r) {
   if (MODE === 'arena') { const d = Math.hypot(p.x, p.z), m = ARENA_R - r; if (d > m) { p.x *= m / d; p.z *= m / d; } return; }
   p.x = clamp(p.x, -23 + r, 23 - r); p.z = clamp(p.z, -23 + r, 23 - r);
   for (const s of SOLIDS) {
+    if (s.world && s.world !== ((S && S.world) || 1)) continue;
     if (s.box) { const [x0, z0, x1, z1] = s.box; if (p.x > x0 - r && p.x < x1 + r && p.z > z0 - r && p.z < z1 + r) { const dl = p.x - (x0 - r), dr = (x1 + r) - p.x, dt = p.z - (z0 - r), db = (z1 + r) - p.z, m = Math.min(dl, dr, dt, db); if (m === dl) p.x = x0 - r; else if (m === dr) p.x = x1 + r; else if (m === dt) p.z = z0 - r; else p.z = z1 + r; } continue; }
     const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > 0.0001) { p.x = s.x + dx / d * m; p.z = s.z + dz / d * m; }
   }
@@ -944,8 +999,15 @@ let TRAIN = null;
 function nearStation() { if (MODE !== 'gym') return null; let best = null, bd = 1e9; for (const s of STATIONS) { const d = Math.hypot(ME.pos.x - s.x, ME.pos.z - s.z); if (d < s.r && d < bd) { bd = d; best = s; } } return best; }
 function useStation() {
   const s = nearStation(); if (!s) return;
-  if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline();
+  if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline(); else if (s.id === 'world') useWorldPortal();
 }
+function useWorldPortal() {
+  if (!world2Open(S)) { toast('🔒 The portal opens after you beat the final boss, 🥷 Shadow Champ.'); return; }
+  stopTraining(); S.world = S.world === 2 ? 1 : 2; saveGame(); sfx('win');
+  enterGym(); ME.pos.set(-16.5, 0, -1); ME.yaw = camYaw = -Math.PI / 2;
+  banner(S.world === 2 ? '🌋 VOLCANO WORLD' : '🏋 WORLD 1', S.world === 2 ? 'Training here is 10× stronger. New bosses and eggs!' : 'Back to the Flip Fighters Gym', 2600);
+}
+function worldTrainMult() { return TUNE.worldTrain[(S && S.world) || 1] || 1; }
 function maxWeightIdx(stat) { let m = 0; TUNE.weights.forEach((w, i) => { if (i === 0 || S[stat] >= TUNE.unlockAt * w) m = i; }); return m; }
 function startTraining(st) {
   unlockMouse();
@@ -963,13 +1025,13 @@ function renderTrain() {
   $('train').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">${T.st.name}</b><button class="btn ghost" style="padding:4px 10px;font-size:14px" onclick="stopTraining()">Stop (Esc)</button></div>
     <div class="weights">${TUNE.weights.map((w, i) => i > mx + 1 ? '' : `<button class="${i === T.idx ? 'on' : ''}" ${i > mx ? 'disabled' : ''} onclick="pickWeight(${i})">${i > mx ? '🔒' : ''}${w} kg</button>`).join('')}</div>
     <div class="meter" style="height:16px"><div class="zone" id="t-bar" style="left:0;width:0"></div></div>
-    <div style="font-weight:800">🔁 Training by itself: <b>+${fmt(Math.round(w * petMult(S)))}</b> every ${TUNE.repTime}s${petMult(S) > 1 ? ` <span class="note">(${fmt(w)} kg × 🐾${petMult(S).toFixed(2)} pets)</span>` : ''}</div>
+    <div style="font-weight:800">🔁 Training by itself: <b>+${fmt(Math.round(w * petMult(S) * worldTrainMult()))}</b> every ${TUNE.repTime}s${petMult(S) > 1 || worldTrainMult() > 1 ? ` <span class="note">(${fmt(w)} kg${petMult(S) > 1 ? ' × 🐾' + petMult(S).toFixed(2) + ' pets' : ''}${worldTrainMult() > 1 ? ' × 🌋' + worldTrainMult() + ' world' : ''})</span>` : ''}</div>
     <div class="note">${statName}: <b id="t-stat">${fmt(S[T.stat])}</b> · this session +<b id="t-gain">${fmt(T.gained)}</b> · reps <b id="t-reps">${T.reps}</b>${next ? ` · next weight (${fmt(next)} kg) at ${fmt(TUNE.unlockAt * next)}` : ' · heaviest weight!'}</div>
     <div class="note">Walk away (WASD) or press Esc to stop. Tip: keep Punch, Arms and Back even for the balance bonus.</div>`;
 }
 function pickWeight(i) { if (i <= maxWeightIdx(TRAIN.stat)) { TRAIN.idx = i; renderTrain(); } }
 function doRep() {
-  const T = TRAIN, w = Math.round(TUNE.weights[T.idx] * petMult(S)), before = maxWeightIdx(T.stat);
+  const T = TRAIN, w = Math.round(TUNE.weights[T.idx] * petMult(S) * worldTrainMult()), before = maxWeightIdx(T.stat);
   S[T.stat] += w; T.gained += w; T.reps++; T.anim = 0.55;
   sfx('rep'); dmgNum(ME.pos.clone().setY(2.8), '+' + fmt(w), '#7dff8a');
   if (T.st.id === 'bag') bagVel += 1.6;
@@ -1063,7 +1125,7 @@ function afterPets() { spawnPetModels(); updateHUD(); saveGame(); ME.maxHp = max
 function openEggShop() {
   const beaten = bossesBeaten(S);
   openModal(`<h2>🥚 Egg Shop</h2><p>You have <b>🏆 ${fmt(S.wins)}</b> wins. Beat bosses to earn more.</p>
-    ${EGGS.map((e, i) => { const locked = e.needBoss >= 0 && !S.beaten[BOSSES[e.needBoss].id]; const tot = Object.values(e.pool).reduce((a, b) => a + b, 0);
+    ${EGGS.map((e, i) => { if ((e.world || 1) !== (S.world || 1)) return ''; const locked = e.needBoss >= 0 && !S.beaten[BOSSES[e.needBoss].id]; const tot = Object.values(e.pool).reduce((a, b) => a + b, 0);
       return `<div class="boss ${locked ? 'locked' : ''}"><div class="em">${e.em}</div><div class="grow"><h3>${e.name} · ${e.cost} 🏆 ${e.power > 1 ? `<span class="note">· pets ${e.power}× stronger</span>` : ''}</h3>
       <div class="note">${locked ? '🔒 Beat ' + BOSSES[e.needBoss].name + ' to unlock' : Object.entries(e.pool).map(([t, w]) => `<span class="r-${PETS[t].rar}">${PETS[t].em} ${PETS[t].name} ×${(1 + (RARITY[PETS[t].rar] - 1) * e.power).toFixed(2).replace(/\.?0+$/, '')} (${(w / tot * 100).toFixed(w / tot < 0.02 ? 1 : 0)}%)</span>`).join(' · ')}</div></div>
       <button class="btn" ${locked || S.wins < e.cost ? 'disabled' : ''} onclick="buyEgg(${i})">Buy</button></div>`; }).join('')}`);
@@ -1106,7 +1168,7 @@ $('hatch-ok').onclick = () => { $('hatch').classList.add('hide'); afterPets(); }
 function openBosses() {
   const beaten = bossesBeaten(S), pw = power(S);
   openModal(`<h2>⚔ Boss Fights</h2><p>Your strength: <b>💪 ${fmt(pw)}</b>. Beat a boss to earn 🏆 wins (you can fight them again for more). Each new boss unlocks a new attack!</p>
-    ${BOSSES.map((b, i) => { const locked = i > beaten && !S.beaten[b.id]; const n = S.beaten[b.id] || 0; const ready = pw >= b.rec;
+    ${S.world === 2 ? '<p>🌋 <b>Volcano World</b> bosses</p>' : ''}${BOSSES.map((b, i) => { if ((b.world || 1) !== (S.world || 1)) return ''; const locked = !bossUnlocked(S, i); const n = S.beaten[b.id] || 0; const ready = pw >= b.rec;
       return `<div class="boss ${locked ? 'locked' : ''}"><div class="em">${b.em}</div><div class="grow"><h3>${b.name}</h3><div class="note">${b.note}</div>
       <div class="note">Suggested strength: <b style="color:${ready ? '#7dff8a' : '#ff8a6b'}">${fmt(b.rec)}</b> · Reward: <b>🏆 ${b.wins}</b>${n ? ' · Beaten ' + n + '×' : ''}${ATK_ORDER.find(a => ATTACKS[a].unlock === i + 1) ? ' · Unlocks ' + ATTACKS[ATK_ORDER.find(a => ATTACKS[a].unlock === i + 1)].name : ''}</div></div>
       <button class="btn ${ready ? '' : 'red'}" ${locked ? 'disabled' : ''} onclick="closeModal();startBoss(${i})">${locked ? '🔒' : 'Fight'}</button></div>`; }).join('')}`);
@@ -1164,10 +1226,12 @@ $('b-keys').onclick = openKeys; $('b-menu').onclick = openMenu;
    ===================================================================== */
 let BOSS = null;
 function makeBossEntity(i, coop) {
-  const def = BOSSES[i], model = makeBoss(def.id); arena.add(model);
+  const def = BOSSES[i], kind = def.model || def.id, model = makeBoss(kind); arena.add(model);
+  if (def.tint) model.traverse(m => { if (m.isMesh && m.material && m.material.color && m !== model.userData.parts.shield) { m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(def.tint), 0.55); if (m.material.emissive) { m.material.emissive.setHex(def.tint); m.material.emissiveIntensity = Math.max(m.material.emissiveIntensity, 0.15); } } });
+  if (def.scale) { model.scale.setScalar(def.scale); model.userData.radius *= def.scale; model.userData.height *= def.scale; }
   const U = model.userData, hp = Math.round(def.hp * (coop ? TUNE.coopBossHealth : 1));
-  const B = { def, i, model, pos: new THREE.Vector3(0, 0, 6), yaw: Math.PI, hp, maxHp: hp, radius: U.radius, height: U.height, state: 'idle', t: 0, cd: 2, dead: false,
-    armor: def.id === 'turtle' ? Math.round(hp * 0.4) : 0, maxArmor: def.id === 'turtle' ? Math.round(hp * 0.4) : 0, stun: 0, spin: 0, charge: null, hitOnce: false, tele: 7, speed: { sam: 2.6, sky: 3.6, turtle: 2.4, bull: 3.2, titan: 2.2, shadow: 7 }[def.id], flash: 0, fly: 0, local: !coop || NET.role === 'host' };
+  const B = { def, i, kind, model, pos: new THREE.Vector3(0, 0, 6), yaw: Math.PI, hp, maxHp: hp, radius: U.radius, height: U.height, state: 'idle', t: 0, cd: 2, dead: false,
+    armor: kind === 'turtle' ? Math.round(hp * 0.4) : 0, maxArmor: kind === 'turtle' ? Math.round(hp * 0.4) : 0, stun: 0, spin: 0, charge: null, hitOnce: false, tele: 7, speed: { sam: 2.6, sky: 3.6, turtle: 2.4, bull: 3.2, titan: 2.2, shadow: 7 }[kind] * ((def.world || 1) === 2 ? 1.15 : 1), flash: 0, fly: 0, local: !coop || NET.role === 'host' };
   B.takeHit = (dmg, o) => bossTakeHit(B, dmg, o);
   return B;
 }
@@ -1175,7 +1239,7 @@ function bossTakeHit(B, dmg, o, fromNet) {
   if (B.dead) return;
   // co-op guest: the host is the boss's boss — send the hit there
   if (!B.local && !fromNet) { NET.send('bdmg', { d: dmg, air: o.air ? 1 : 0, heavy: o.heavy ? 1 : 0, boosted: o.boosted ? 1 : 0, crit: o.crit ? 1 : 0 }); hitFx(B, dmg, o); return; }
-  const id = B.def.id;
+  const id = B.kind;
   if (id === 'sky' && !o.air) { blocked(B, 'BLOCKED! Hit it from the air'); return; }
   if (id === 'shadow' && !o.boosted && !o.heavy && Math.random() < 0.15) { dmgNum(B.pos.clone().setY(B.height + 0.4), 'DODGED!', '#c77dff'); B.tele = 0; return; }
   if (B.armor > 0) {
@@ -1225,7 +1289,7 @@ function lightning(B, x, z, dmg) {
   if (B && B.local) NET.send('fx', { k: 'bolt', x, z });
 }
 function updateBoss(B, dt) {
-  const U = B.model.userData, id = B.def.id;
+  const U = B.model.userData, id = B.kind;
   B.t += dt; if (B.flash > 0) B.flash -= dt;
   if (B.dead) { B.model.rotation.x = lerp(B.model.rotation.x, -1.4, dt * 3); B.model.position.y = lerp(B.model.position.y, -0.3, dt * 2); return; }
   if (!B.local) { // co-op guest: just slide to where the host says
@@ -1271,7 +1335,8 @@ function updateBoss(B, dt) {
       burst(B.pos.clone().setY(1.2), 0x6a3a8a, 14, 5, 0.18, 0, 0.6);
       const ty = T.me ? ME.yaw : FOE.yaw; B.pos.set(T.pos.x - Math.sin(ty) * 2, 0, T.pos.z - Math.cos(ty) * 2); collide(B.pos, B.radius);
       burst(B.pos.clone().setY(1.2), 0x6a3a8a, 14, 5, 0.18, 0, 0.6); B.tele = rnd(4, 6.5); B.yaw = Math.atan2(T.pos.x - B.pos.x, T.pos.z - B.pos.z); begin(B, 'combo', 0.45); NET.send('fx', { k: 'poof' }); }
-    if (s === 'combo') { B.combo = (B.combo || 0) + 1; if (B.combo < 3) { B.yaw = face; begin(B, 'combo', 0.28); } else B.combo = 0; }
+    if (s === 'combo') { strikePlayers(B, fx, fz, 2.3, 2.0, B.yaw, D * 0.6, { knock: 5, high: 1.8 }); sfx('hit'); burst(new THREE.Vector3(fx, 1.2, fz), 0xff5ad1, 6, 5, 0.1, 8, 0.3);
+      B.combo = (B.combo || 0) + 1; if (B.combo < 3) { B.yaw = face; begin(B, 'combo', 0.28); } else B.combo = 0; }
   } else {
     // during special moves
     if (B.state === 'shellspin') { B.yaw += angDiff(B.yaw, face) * Math.min(1, dt * 2.2); B.pos.x += Math.sin(B.yaw) * 7 * dt; B.pos.z += Math.cos(B.yaw) * 7 * dt;
@@ -1300,13 +1365,13 @@ function poseBoss(B, dt) {
   if (B.glow !== glow) { B.glow = glow; inner.traverse(m => { if (m.isMesh && m.material && m.material.emissive && !m.userData.keep) { if (!m.userData.own) { m.material = m.material.clone(); m.userData.own = 1; m.userData.e = m.material.emissive.getHex(); m.userData.ei = m.material.emissiveIntensity; } if (glow > 0 || B.flash > 0) { m.material.emissive.setHex(B.flash > 0 ? 0xffffff : 0xff2a00); m.material.emissiveIntensity = B.flash > 0 ? 0.6 : glow * 0.45; } else { m.material.emissive.setHex(m.userData.e); m.material.emissiveIntensity = m.userData.ei; } } }); }
   if (B.flash > 0) B.glow = -1;   // (re-color next frame)
   const tm = now * 6;
-  if (B.def.id === 'sam') { const sw = s === 'chase' ? Math.sin(tm) * 0.4 : 0; P.armL.rotation.x = s === 'smash' ? -2.6 * k : sw; P.armR.rotation.x = s === 'smash' ? -2.6 * k : -sw; inner.rotation.z = Math.sin(tm) * 0.04; if (s === 'bounce') inner.scale.set(1 + 0.2 * k, 1 - 0.25 * k, 1 + 0.2 * k); else inner.scale.set(1, 1, 1); if (s === 'recover' && B.t < 0.2) { P.armL.rotation.x = P.armR.rotation.x = 0.6; } }
-  if (B.def.id === 'sky') { inner.position.y = 0.4 + Math.sin(now * 3) * 0.25 + (s === 'rise' ? k * 6 : s === 'dive' ? 6 * (1 - k * k) : 0); P.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * (Math.sin(now * (s === 'rise' ? 18 : 8)) * 0.5)); if (s === 'swipe') inner.rotation.y = -1.2 * k; P.shield.visible = true; P.shield.material.opacity = 0.18 + Math.sin(now * 4) * 0.05; if (s === 'dive') { B.model.position.x = lerp(B.pos.x, B.diveAt ? B.diveAt.x : B.pos.x, k); B.model.position.z = lerp(B.pos.z, B.diveAt ? B.diveAt.z : B.pos.z, k); } }
-  if (B.def.id === 'turtle') { const spin = s === 'shellspin'; P.head.visible = !spin; P.legs.forEach((l, i) => l.visible = !spin); if (spin) { inner.rotation.y = now * 20; inner.position.y = -0.35; } if (s === 'bite') P.head.position.z = 1.75 + 0.6 * k; else P.head.position.z = lerp(P.head.position.z, 1.75, dt * 8); if (s === 'chase') P.legs.forEach((l, i) => l.position.y = 0.45 + Math.max(0, Math.sin(tm + i * 1.6)) * 0.15); }
-  if (B.def.id === 'bull') { const run = s === 'charge' ? 3 : 1; P.legs.forEach((l, i) => l.rotation.x = Math.sin(tm * run + i * 1.6) * (s === 'chase' || s === 'charge' ? 0.5 : 0)); P.head.rotation.x = s === 'paw' ? 0.4 * k : s === 'toss' ? -0.8 * k : 0; P.fire.visible = s === 'charge' || s === 'paw'; P.fire.scale.y = 1 + Math.sin(now * 30) * 0.2; if (s === 'stun') { inner.rotation.z = Math.sin(now * 8) * 0.12; } if (s === 'paw') inner.rotation.x = Math.sin(now * 20) * 0.04; }
+  if (B.kind === 'sam') { const sw = s === 'chase' ? Math.sin(tm) * 0.4 : 0; P.armL.rotation.x = s === 'smash' ? -2.6 * k : sw; P.armR.rotation.x = s === 'smash' ? -2.6 * k : -sw; inner.rotation.z = Math.sin(tm) * 0.04; if (s === 'bounce') inner.scale.set(1 + 0.2 * k, 1 - 0.25 * k, 1 + 0.2 * k); else inner.scale.set(1, 1, 1); if (s === 'recover' && B.t < 0.2) { P.armL.rotation.x = P.armR.rotation.x = 0.6; } }
+  if (B.kind === 'sky') { inner.position.y = 0.4 + Math.sin(now * 3) * 0.25 + (s === 'rise' ? k * 6 : s === 'dive' ? 6 * (1 - k * k) : 0); P.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * (Math.sin(now * (s === 'rise' ? 18 : 8)) * 0.5)); if (s === 'swipe') inner.rotation.y = -1.2 * k; P.shield.visible = true; P.shield.material.opacity = 0.18 + Math.sin(now * 4) * 0.05; if (s === 'dive') { B.model.position.x = lerp(B.pos.x, B.diveAt ? B.diveAt.x : B.pos.x, k); B.model.position.z = lerp(B.pos.z, B.diveAt ? B.diveAt.z : B.pos.z, k); } }
+  if (B.kind === 'turtle') { const spin = s === 'shellspin'; P.head.visible = !spin; P.legs.forEach((l, i) => l.visible = !spin); if (spin) { inner.rotation.y = now * 20; inner.position.y = -0.35; } if (s === 'bite') P.head.position.z = 1.75 + 0.6 * k; else P.head.position.z = lerp(P.head.position.z, 1.75, dt * 8); if (s === 'chase') P.legs.forEach((l, i) => l.position.y = 0.45 + Math.max(0, Math.sin(tm + i * 1.6)) * 0.15); }
+  if (B.kind === 'bull') { const run = s === 'charge' ? 3 : 1; P.legs.forEach((l, i) => l.rotation.x = Math.sin(tm * run + i * 1.6) * (s === 'chase' || s === 'charge' ? 0.5 : 0)); P.head.rotation.x = s === 'paw' ? 0.4 * k : s === 'toss' ? -0.8 * k : 0; P.fire.visible = s === 'charge' || s === 'paw'; P.fire.scale.y = 1 + Math.sin(now * 30) * 0.2; if (s === 'stun') { inner.rotation.z = Math.sin(now * 8) * 0.12; } if (s === 'paw') inner.rotation.x = Math.sin(now * 20) * 0.04; }
   if (U.fighter) { const at = (s === 'smash' || s === 'combo') ? { id: 'punch', t: k * 0.3 } : s === 'stomp' ? { id: 'slam', t: 0 } : s === 'storm' ? { id: 'uppercut', t: k * 0.3 } : null;
     animateFighter(U.fighter, dt, { moving: s === 'chase', speed: B.speed, atk: at, side: (B.combo || 0) % 2, air: false, charging: s === 'stomp' && k < 1 });
-    if (B.def.id === 'shadow' && s === 'vanish') U.fighter.visible = k < 0.5; else U.fighter.visible = true; }
+    if (B.kind === 'shadow' && s === 'vanish') U.fighter.visible = k < 0.5; else U.fighter.visible = true; }
   if (s === 'stun') { const st = B.model.userData; if (now % 0.3 < dt) burst(new THREE.Vector3(B.pos.x, B.height + 0.3, B.pos.z), 0xffd84a, 1, 1.5, 0.1, 0, 0.5); }
 }
 
@@ -1341,7 +1406,7 @@ function renderSlots() {
   $('who').textContent = ARC ? 'Signed in as ' + ARC.user : '';
   $('slots').innerHTML = [0, 1].map(i => { const f = SAVE.slots[i];
     if (!f) return `<div class="slot"><h3>Slot ${i + 1}</h3><div class="sm">Empty</div><div class="row"><button class="btn" onclick="newSlot(${i})">+ New fighter</button></div></div>`;
-    return `<div class="slot"><h3 style="color:${escH(f.shirt)}">${escH(f.name)}</h3><div class="sm">💪 ${fmt(power(f))} strength · 🏆 ${fmt(f.wins)} wins</div><div class="sm">⚔ ${bossesBeaten(f)}/${BOSSES.length} bosses · 🐾 ${f.pets.length} pets</div>
+    return `<div class="slot"><h3 style="color:${escH(f.shirt)}">${escH(f.name)}</h3><div class="sm">💪 ${fmt(power(f))} strength · 🏆 ${fmt(f.wins)} wins</div><div class="sm">${f.world === 2 ? '🌋 Volcano World · ' : ''}⚔ ${bossesBeaten(f)}/${BOSSES.length} bosses · 🐾 ${f.pets.length} pets</div>
       <div class="row"><button class="btn" onclick="playSlot(${i})">▶ Play</button><button class="btn ghost" onclick="delSlot(${i})">🗑</button></div></div>`; }).join('');
   $('savestatus').textContent = CLOUD === 'ok' ? '☁ Saved to your account — play on any computer.' : CLOUD === 'notsetup' ? '💾 Saved on this computer (account saving needs a one-time setup).' : '💾 Saved on this computer.';
 }
@@ -1399,8 +1464,10 @@ function victory(B) {
   const first = !S.beaten[B.def.id]; S.beaten[B.def.id] = (S.beaten[B.def.id] || 0) + 1; S.wins += B.def.wins; S.totalWins += B.def.wins;
   const newAtk = first ? ATK_ORDER.find(a => ATTACKS[a].unlock === bossesBeaten(S)) : null;
   banner('VICTORY!', '+' + B.def.wins + ' 🏆 wins' + (newAtk ? ' · New attack: ' + ATTACKS[newAtk].name + '!' : ''), 3200);
-  if (first && B.i + 1 < BOSSES.length) setTimeout(() => toast('🔓 New boss: ' + BOSSES[B.i + 1].name), 1500);
-  const egg = EGGS.find(e => e.needBoss === B.i); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
+  const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('🔓 New boss: ' + nx.name), 1500);
+  if (first && B.def.id === 'shadow') setTimeout(() => { banner('🌋 WORLD 2 UNLOCKED!', 'Go through the purple portal in the gym', 3500); updateWorldPortal(); }, 3900);
+  if (first && B.def.id === 'shadowking') setTimeout(() => toast('👑 You beat the Shadow King! You are the champion of Volcano World!', 5000), 1500);
+  const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
   saveGame(); setTimeout(() => leaveArena(), 3800);
 }
 function onMeKO() {
@@ -1459,7 +1526,7 @@ function openOnline() {
     <p>One player <b>hosts</b> and gets a 4-number code. The other player <b>joins</b> with that code.</p>
     <div class="boss"><div class="em">⚔</div><div class="grow"><h3>Battle a friend</h3><div class="note">Best of 3 rounds. Strength, pets and flips all count. Winner gets 🏆 1.</div></div><button class="btn" onclick="hostGame('pvp')">Host</button></div>
     <div class="boss"><div class="em">🤝</div><div class="grow"><h3>Fight a boss together</h3><div class="note">Pick a boss you've beaten or are up to. It has more health. You both get the 🏆 wins.</div>
-      <select id="coop-boss" style="font:700 15px system-ui;padding:6px;border-radius:8px;margin-top:4px">${BOSSES.map((b, i) => i <= beaten ? `<option value="${i}" ${i === Math.min(beaten, BOSSES.length - 1) ? 'selected' : ''}>${b.em} ${b.name}</option>` : '').join('')}</select></div><button class="btn" onclick="hostGame('coop')">Host</button></div>
+      <select id="coop-boss" style="font:700 15px system-ui;padding:6px;border-radius:8px;margin-top:4px">${BOSSES.map((b, i) => bossUnlocked(S, i) ? `<option value="${i}">${(b.world || 1) === 2 ? '🌋 ' : ''}${b.em} ${b.name}</option>` : '').join('')}</select></div><button class="btn" onclick="hostGame('coop')">Host</button></div>
     <div class="boss"><div class="em">🔑</div><div class="grow"><h3>Join a friend</h3><input id="join-code" maxlength="4" placeholder="0000" inputmode="numeric" autocomplete="off" style="font:800 24px system-ui;letter-spacing:.3em;width:130px;padding:6px 10px;border-radius:10px;border:2px solid #3c4a6e;background:#0d1220;color:#fff"></div><button class="btn blue" onclick="joinGame()">Join</button></div>
     <p class="note">Testing on one computer? Put two windows side by side.</p>`);
   setTimeout(() => { const i = $('join-code'); if (i) i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') joinGame(); }); }, 50);
@@ -1582,7 +1649,7 @@ function frame(t) {
   updateCrowd(dt, MATCH && MATCH.excited > 0);
   // gym bits
   if (gym.visible) { bagVel -= bagSwing * 30 * dt; bagVel *= Math.pow(0.15, dt); bagSwing += bagVel * dt; bagRig.userData.swing.rotation.x = bagSwing * 0.35;
-    bossDoor.userData.swirl.rotation.z += dt; onlineDoor.userData.swirl.rotation.z -= dt; eggMeshes.forEach((e, i) => { e.rotation.y += dt * 0.8; e.position.y = 1.95 + Math.sin(now * 2 + i) * 0.06; }); }
+    bossDoor.userData.swirl.rotation.z += dt; onlineDoor.userData.swirl.rotation.z -= dt; worldPortal.userData.swirl.rotation.z += dt * (world2Open(S) ? 2 : 0.3); eggMeshes.forEach((e, i) => { if (e.isSprite) return; e.rotation.y += dt * 0.8; e.position.y = 1.95 + Math.sin(now * 2 + i) * 0.06; }); }
   updateParticles(dt); updateRings(dt); updateNums(dt); updateHUDFrame(dt);
   updateCamera(dt);
   renderer.render(scene, camera);
