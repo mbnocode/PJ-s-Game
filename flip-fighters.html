@@ -237,6 +237,11 @@ const BOSSES = [
 ];
 
 BOSSES.forEach(b => { b.hp *= TUNE.bossPower; b.dmg *= TUNE.bossPower; b.rec *= TUNE.bossPower; });
+// each world's first boss is a little easier (80%) than the previous world's final boss; the bosses in between go up smoothly to that world's final boss
+[2, 3].forEach(w => {
+  const list = BOSSES.filter(b => b.world === w), prev = BOSSES.filter(b => b.world === w - 1).pop(), first = list[0], last = list[list.length - 1];
+  ['hp', 'dmg', 'rec'].forEach(k => { const a = prev[k] * 0.8, z = last[k]; list.forEach((b, i) => { if (i < list.length - 1) b[k] = Math.round(a * Math.pow(z / a, i / (list.length - 1))); }); });
+});
 
 /* pets: rarity gives the TRAINING multiplier (each rep gives weight × pet multiplier). Golden (merge 3 of the same) doubles the bonus */
 const RARITY = { Common: 1.1, Rare: 1.25, Epic: 1.5, Legendary: 2, Mythic: 3 };
