@@ -238,10 +238,10 @@ const PETS = {
   galaxy:  { name: 'Galaxy Whale', em: '🐋', rar: 'Mythic',    body: 0x3a2aa0, fly: 1, tail: 1, glow: 0xff5ad1, big: 1 },
 };
 const EGGS = [
-  { id: 'basic',  name: 'Basic Egg',  em: '🥚', cost: 3,  needBoss: -1, color: 0xf3ead8, spots: 0xc8b08a, pool: { pup: 30, kitty: 30, bunny: 25, chick: 7, frog: 5, fox: 2.4, panda: 0.6 } },
-  { id: 'forest', name: 'Forest Egg', em: '🌲', cost: 10, needBoss: 1,  color: 0x7fc85a, spots: 0x3a7a2a, pool: { owl: 30, turtle: 30, bear: 20, frog: 10, wolf: 7, fox: 2, unicorn: 1 } },
-  { id: 'lava',   name: 'Lava Egg',   em: '🌋', cost: 30, needBoss: 3,  color: 0x3a2a2a, spots: 0xff5a1a, pool: { lavapup: 45, bear: 20, salamander: 22, wolf: 8, dragon: 4, phoenix: 1 } },
-  { id: 'cosmic', name: 'Cosmic Egg', em: '🌌', cost: 80, needBoss: 5,  color: 0x2a2a6a, spots: 0xff5ad1, pool: { robocat: 40, alien: 30, starcat: 18, dragon: 8, galaxy: 3, phoenix: 1 } },
+  { id: 'basic',  name: 'Basic Egg',  em: '🥚', power: 1,  cost: 3,  needBoss: -1, color: 0xf3ead8, spots: 0xc8b08a, pool: { pup: 30, kitty: 30, bunny: 25, chick: 7, frog: 5, fox: 2.4, panda: 0.6 } },
+  { id: 'forest', name: 'Forest Egg', em: '🌲', power: 3,  cost: 10, needBoss: 1,  color: 0x7fc85a, spots: 0x3a7a2a, pool: { owl: 30, turtle: 30, bear: 20, frog: 10, wolf: 7, fox: 2, unicorn: 1 } },
+  { id: 'lava',   name: 'Lava Egg',   em: '🌋', power: 8,  cost: 30, needBoss: 3,  color: 0x3a2a2a, spots: 0xff5a1a, pool: { lavapup: 45, bear: 20, salamander: 22, wolf: 8, dragon: 4, phoenix: 1 } },
+  { id: 'cosmic', name: 'Cosmic Egg', em: '🌌', power: 20, cost: 80, needBoss: 5,  color: 0x2a2a6a, spots: 0xff5ad1, pool: { robocat: 40, alien: 30, starcat: 18, dragon: 8, galaxy: 3, phoenix: 1 } },
 ];
 const SKINS = ['#ffdbb5', '#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#5a3a22', '#9be38a', '#a8c8ff'];
 const SHIRTS = ['#e8402a', '#2c86e8', '#1fae3c', '#ffb341', '#9b4dff', '#222630', '#ff5ad1', '#f2f2f2'];
@@ -290,10 +290,9 @@ setInterval(() => { if (S) { S.played += 10; saveGame(); } }, 10000);
 function rawStr(f) { return f.punch + f.arms + f.back; }
 function balance(f) { const mx = Math.max(f.punch, f.arms, f.back); if (mx <= 0) return 0; return Math.min(f.punch, f.arms, f.back) / mx; }
 function balanceMult(f) { return 1 + TUNE.balanceMax * balance(f); }
-function petMult(f) {
-  let m = 1; for (const i of f.equipped) { const p = f.pets[i]; if (!p) continue; const b = RARITY[PETS[p.t].rar] - 1; m += p.g ? b * 2 : b; }
-  return m;
-}
+// a pet's bonus = (rarity − 1) × its egg's power (better eggs = stronger pets) × 2 if golden
+function petBonus(p) { const egg = EGGS[p.e || 0] || EGGS[0]; const b = (RARITY[PETS[p.t].rar] - 1) * egg.power; return p.g ? b * 2 : b; }
+function petMult(f) { let m = 1; for (const i of f.equipped) { const p = f.pets[i]; if (p) m += petBonus(p); } return m; }
 function strength(f) { return rawStr(f) * balanceMult(f); }
 function power(f) { return strength(f); }   // (pets boost training instead, see doRep)
 function maxHP(f) { return Math.round(TUNE.baseHealth + strength(f) * TUNE.healthPerStrength); }
@@ -1040,23 +1039,22 @@ function updateHUDFrame(dt) {
    ===================================================================== */
 function openPets() {
   const groups = {};
-  S.pets.forEach((p, i) => { if (!p.g) (groups[p.t] = groups[p.t] || []).push(i); });
+  S.pets.forEach((p, i) => { if (!p.g) { const k = p.t + '|' + (p.e || 0); (groups[k] = groups[k] || []).push(i); } });
   const merges = Object.keys(groups).filter(t => groups[t].length >= 3);
   const order = S.pets.map((p, i) => i).sort((a, b) => petBonus(S.pets[b]) - petBonus(S.pets[a]));
   openModal(`<h2>🐾 Your Pets</h2>
     <p>Pets follow you and multiply how much you gain from training. Equip up to <b>3</b>. Total: <b>×${petMult(S).toFixed(2)}</b>. Get more from the 🥚 Egg Shop.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn blue" onclick="equipBest()">⭐ Equip best</button>
-    ${merges.map(t => `<button class="btn" onclick="mergePets('${t}')">✨ Merge 3 × ${PETS[t].name} → Golden</button>`).join('')}</div>
-    ${S.pets.length ? `<div class="grid">${order.map(i => { const p = S.pets[i], d = PETS[p.t], on = S.equipped.includes(i); return `<button class="card ${on ? 'on' : ''}" onclick="toggleEquip(${i})"><div class="em">${d.em}</div><b class="r-${d.rar}">${p.g ? '✨ Golden ' : ''}${d.name}</b><div class="note r-${d.rar}">${d.rar}</div><div>×${(1 + petBonus(p)).toFixed(2)}</div><div class="note">${on ? '✅ Equipped' : 'Tap to equip'}</div></button>`; }).join('')}</div>` : '<p class="note">No pets yet! Beat bosses to get 🏆 wins, then buy an egg.</p>'}
+    ${merges.map(k => { const [t, e] = k.split('|'); return `<button class="btn" onclick="mergePets('${t}',${e})">✨ Merge 3 × ${EGGS[e].em} ${PETS[t].name} → Golden</button>`; }).join('')}</div>
+    ${S.pets.length ? `<div class="grid">${order.map(i => { const p = S.pets[i], d = PETS[p.t], on = S.equipped.includes(i); return `<button class="card ${on ? 'on' : ''}" onclick="toggleEquip(${i})"><div class="em">${d.em}</div><b class="r-${d.rar}">${p.g ? '✨ Golden ' : ''}${d.name}</b><div class="note"><span class="r-${d.rar}">${d.rar}</span> · ${EGGS[p.e || 0].em} ${EGGS[p.e || 0].name}</div><div>×${(1 + petBonus(p)).toFixed(2)}</div><div class="note">${on ? '✅ Equipped' : 'Tap to equip'}</div></button>`; }).join('')}</div>` : '<p class="note">No pets yet! Beat bosses to get 🏆 wins, then buy an egg.</p>'}
     <p class="note">Golden pets: merge 3 of the same pet. Golden pets have double the bonus.</p>`);
 }
-function petBonus(p) { const b = RARITY[PETS[p.t].rar] - 1; return p.g ? b * 2 : b; }
 function toggleEquip(i) { const k = S.equipped.indexOf(i); if (k >= 0) S.equipped.splice(k, 1); else { if (S.equipped.length >= 3) S.equipped.shift(); S.equipped.push(i); } afterPets(); openPets(); }
 function equipBest() { S.equipped = S.pets.map((p, i) => i).sort((a, b) => petBonus(S.pets[b]) - petBonus(S.pets[a])).slice(0, 3); afterPets(); openPets(); }
-function mergePets(t) {
-  const idx = S.pets.map((p, i) => i).filter(i => S.pets[i].t === t && !S.pets[i].g).slice(0, 3); if (idx.length < 3) return;
+function mergePets(t, e) {
+  e = e || 0; const idx = S.pets.map((p, i) => i).filter(i => S.pets[i].t === t && (S.pets[i].e || 0) === e && !S.pets[i].g).slice(0, 3); if (idx.length < 3) return;
   const keep = S.pets.filter((p, i) => !idx.includes(i)); const eq = S.equipped.map(i => S.pets[i]).filter(p => keep.includes(p));
-  keep.push({ t, g: 1 }); S.pets = keep; S.equipped = eq.map(p => S.pets.indexOf(p)).filter(i => i >= 0);
+  keep.push({ t, g: 1, e }); S.pets = keep; S.equipped = eq.map(p => S.pets.indexOf(p)).filter(i => i >= 0);
   if (S.equipped.length < 3) S.equipped.push(S.pets.length - 1);
   sfx('win'); toast('✨ Golden ' + PETS[t].name + '!'); afterPets(); openPets();
 }
@@ -1066,22 +1064,22 @@ function openEggShop() {
   const beaten = bossesBeaten(S);
   openModal(`<h2>🥚 Egg Shop</h2><p>You have <b>🏆 ${fmt(S.wins)}</b> wins. Beat bosses to earn more.</p>
     ${EGGS.map((e, i) => { const locked = e.needBoss >= 0 && !S.beaten[BOSSES[e.needBoss].id]; const tot = Object.values(e.pool).reduce((a, b) => a + b, 0);
-      return `<div class="boss ${locked ? 'locked' : ''}"><div class="em">${e.em}</div><div class="grow"><h3>${e.name} · ${e.cost} 🏆</h3>
-      <div class="note">${locked ? '🔒 Beat ' + BOSSES[e.needBoss].name + ' to unlock' : Object.entries(e.pool).map(([t, w]) => `<span class="r-${PETS[t].rar}">${PETS[t].em} ${PETS[t].name} ${(w / tot * 100).toFixed(w / tot < 0.02 ? 1 : 0)}%</span>`).join(' · ')}</div></div>
+      return `<div class="boss ${locked ? 'locked' : ''}"><div class="em">${e.em}</div><div class="grow"><h3>${e.name} · ${e.cost} 🏆 ${e.power > 1 ? `<span class="note">· pets ${e.power}× stronger</span>` : ''}</h3>
+      <div class="note">${locked ? '🔒 Beat ' + BOSSES[e.needBoss].name + ' to unlock' : Object.entries(e.pool).map(([t, w]) => `<span class="r-${PETS[t].rar}">${PETS[t].em} ${PETS[t].name} ×${(1 + (RARITY[PETS[t].rar] - 1) * e.power).toFixed(2).replace(/\.?0+$/, '')} (${(w / tot * 100).toFixed(w / tot < 0.02 ? 1 : 0)}%)</span>`).join(' · ')}</div></div>
       <button class="btn" ${locked || S.wins < e.cost ? 'disabled' : ''} onclick="buyEgg(${i})">Buy</button></div>`; }).join('')}`);
 }
 function rollPet(e) { const tot = Object.values(e.pool).reduce((a, b) => a + b, 0); let r = Math.random() * tot; for (const [t, w] of Object.entries(e.pool)) { r -= w; if (r <= 0) return t; } return Object.keys(e.pool)[0]; }
 function buyEgg(i) {
   const e = EGGS[i]; if (S.wins < e.cost) return;
-  S.wins -= e.cost; S.eggs = (S.eggs || 0) + 1; const t = rollPet(e); S.pets.push({ t, g: 0 });
+  S.wins -= e.cost; S.eggs = (S.eggs || 0) + 1; const t = rollPet(e); S.pets.push({ t, g: 0, e: i });
   if (S.equipped.length < 3) S.equipped.push(S.pets.length - 1);
   else { const worst = S.equipped.slice().sort((a, b) => petBonus(S.pets[a]) - petBonus(S.pets[b]))[0]; if (petBonus(S.pets[S.pets.length - 1]) > petBonus(S.pets[worst])) S.equipped[S.equipped.indexOf(worst)] = S.pets.length - 1; }
-  saveGame(); closeModal(); hatch(e, t);
+  saveGame(); closeModal(); hatch(e, t, S.pets[S.pets.length - 1]);
 }
 
 /* hatching (its own little 3D view) */
 let HR = null;
-function hatch(e, t) {
+function hatch(e, t, pet0) {
   const box = $('hatch'); box.classList.remove('hide'); $('hatch-ok').classList.add('hide'); $('hatch-t').textContent = 'Hatching...'; $('hatch-t').className = 'title'; $('hatch-s').textContent = '';
   if (!HR) { HR = { r: new THREE.WebGLRenderer({ canvas: $('hatchcv'), antialias: true, alpha: true }), s: new THREE.Scene(), c: new THREE.PerspectiveCamera(40, 1, 0.1, 50) };
     HR.r.outputColorSpace = THREE.SRGBColorSpace; HR.r.toneMapping = THREE.ACESFilmicToneMapping; HR.r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
@@ -1095,7 +1093,7 @@ function hatch(e, t) {
     if (!cracked) { const k = Math.min(1, T / 2.2); egg.rotation.z = Math.sin(T * (10 + k * 30)) * 0.25 * k; egg.position.y = 0.9 + Math.abs(Math.sin(T * 8)) * 0.08 * k;
       if (Math.random() < 0.04 + k * 0.1) sfx('crack');
       if (T > 2.2) { cracked = true; egg.visible = false; pet.visible = true; sfx('win');
-        $('hatch-t').textContent = d.em + ' ' + d.name + '!'; $('hatch-t').className = 'title r-' + d.rar; $('hatch-s').innerHTML = `<span class="r-${d.rar}">${d.rar}</span> · ×${RARITY[d.rar]} training`; $('hatch-ok').classList.remove('hide');
+        $('hatch-t').textContent = d.em + ' ' + d.name + '!'; $('hatch-t').className = 'title r-' + d.rar; $('hatch-s').innerHTML = `<span class="r-${d.rar}">${d.rar}</span> · ×${(1 + petBonus(pet0)).toFixed(2).replace(/\.?0+$/, '')} training${e.power > 1 ? ' (' + e.name + ' power ×' + e.power + ')' : ''}`; $('hatch-ok').classList.remove('hide');
         if (RAR_ORDER.indexOf(d.rar) >= 3) toast('🌟 WOW! A ' + d.rar + ' ' + d.name + '!', 4000); } }
     else { pet.rotation.y += 0.02; pet.position.y = Math.abs(Math.sin(T * 3)) * 0.15; }
     HR.r.render(HR.s, HR.c);
