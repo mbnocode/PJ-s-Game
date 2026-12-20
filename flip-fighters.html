@@ -134,7 +134,7 @@ input.txt { font: 800 22px system-ui; padding: 8px 12px; border-radius: 12px; bo
     <div class="panel" id="wins">🏆 0</div>
     <div class="panel pi" style="display:flex;gap:6px">
       <button class="btn ghost" style="padding:6px 10px;font-size:14px" id="b-pets">🐾 Pets (P)</button>
-      <button class="btn ghost" style="padding:6px 10px;font-size:14px" id="b-keys">⌨ Keys (K)</button>
+      <button class="btn ghost" style="padding:6px 10px;font-size:14px" id="b-keys">⚔ Attacks (K)</button>
       <button class="btn ghost" style="padding:6px 10px;font-size:14px" id="b-menu">☰ Menu</button>
     </div>
   </div>
@@ -210,8 +210,9 @@ const ATTACKS = {
   dash:     { name: 'Dash Punch',   em: '⚡', dmg: 2.0, range: 2.2, cone: 0.7,  cd: 1.6,  wind: 0.05, key: 'c',  unlock: 1, heavy: true },
   roll:     { name: 'Roll',         em: '🔄', dmg: 0,   range: 0,   cone: 0,    cd: 0.7,  wind: 0,    key: 'r',  unlock: 0, roll: true },   // dodge: can't be hit while rolling
 };
-const ATK_ORDER = ['punch', 'dash', 'slam', 'roll'];   // (kick, uppercut and spin are only used for boss animations now)
-const DEFAULT_KEYS = { punch: ' ', dash: 'q', slam: 'f', roll: 'r' };
+const ATK_ORDER = ['punch', 'kick', 'uppercut', 'spin', 'dash', 'slam', 'roll'];   // everyone has all attacks; equip 3 (more slots in the Trophy Shop). Roll is always on.   // (kick, uppercut and spin are only used for boss animations now)
+const DEFAULT_KEYS = { punch: ' ', kick: 'g', uppercut: 'x', spin: 'v', dash: 'q', slam: 'f', roll: 'r' };
+const DEFAULT_EQUIP = ['punch', 'dash', 'slam'];
 const RESERVED = ['w', 'a', 's', 'd', 'shift', 'e', 'escape', 'p', 'k', 'c', 'tab', 'enter'];
 
 /* bosses: beat them in order. HP / damage / recommended strength / wins / trick */
@@ -310,7 +311,7 @@ let CLOUD = 'off';         // 'ok' | 'notsetup' | 'off'
 
 function newFighter(name, skin, shirt, glove) {
   return { name, skin, shirt, glove, punch: 0, arms: 0, back: 0, wins: 0, totalWins: 0, beaten: {}, pets: [], equipped: [],
-    keys: Object.assign({}, DEFAULT_KEYS), world: 1, rebirths: 0, rtokens: 0, up: {}, owned: ['wave'], hat: null, trail: null, lab: null, bestFlips: 0, pvpWins: 0, eggs: 0, created: Date.now(), played: 0 };
+    keys: Object.assign({}, DEFAULT_KEYS), equipAtk: DEFAULT_EQUIP.slice(), world: 1, rebirths: 0, rtokens: 0, up: {}, owned: ['wave'], hat: null, trail: null, lab: null, bestFlips: 0, pvpWins: 0, eggs: 0, created: Date.now(), played: 0 };
 }
 function lsKey() { return 'flipfighters_' + (ARC ? ARC.user : 'local'); }
 function loadLocal() { try { const s = JSON.parse(localStorage.getItem(lsKey()) || 'null'); if (s && s.slots) SAVE = s; } catch (e) {} }
@@ -367,7 +368,9 @@ function bossUnlocked(f, i) {
   return k === 0 || !!f.beaten[BOSSES[list[k - 1]].id] || !!f.beaten[BOSSES[i].id];
 }
 function bossesBeaten(f) { let n = 0; for (const b of BOSSES) if (f.beaten[b.id]) n++; return n; }
-function attackUnlocked(f, id) { return bossesBeaten(f) >= ATTACKS[id].unlock; }
+function attackUnlocked(f, id) { return true; }   // (all attacks are yours now)
+function atkSlots(f) { return 3 + ['slot4', 'slot5', 'slot6'].filter(id => (f.owned || []).includes(id)).length; }
+function atkEquipped(f, id) { return id === 'roll' || (f.equipAtk || DEFAULT_EQUIP).includes(id); }
 function keyLabel(k) { return k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1); }
 
 /* ---------------- toasts + modal ---------------- */
@@ -1051,7 +1054,7 @@ cv.addEventListener('mousedown', e => {
   if (TRAIN) { trainTap(); return; }
   if (!canPlay()) return;
   if (!locked && cv.requestPointerLock) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { dragLook = true; }); } catch (er) { dragLook = true; } }
-  if (locked && e.button === 0) pressAttack('punch');
+  if (locked && e.button === 0) pressAttack(atkEquipped(S, 'punch') ? 'punch' : (S.equipAtk || DEFAULT_EQUIP)[0]);
   if (!locked) dragLook = true;
 });
 addEventListener('mouseup', () => { dragLook = false; });
@@ -1108,7 +1111,7 @@ function showFlip(big, small, color) { $('flip-n').textContent = big; $('flip-n'
 function pressAttack(id) {
   if (!canPlay() || ME.dead || ME.stumble > 0 || ME.flip) return;
   if (id === 'roll') { startRoll(); return; }
-  const A = ATTACKS[id]; if (!A || !attackUnlocked(S, id)) { if (A) toast('🔒 ' + A.name + ' unlocks after beating ' + A.unlock + ' boss' + (A.unlock > 1 ? 'es' : '')); return; }
+  const A = ATTACKS[id]; if (!A) return; if (!atkEquipped(S, id)) { toast(A.em + ' ' + A.name + ' is not equipped — press K to pick your attacks.'); return; }
   if ((ME.cds[id] || 0) > now || ME.atk) return;
   if (A.air && ME.onGround) { toast('💥 Ground Slam only works in the air — jump first!'); return; }
   ME.cds[id] = now + A.cd; ME.atk = { id, t: 0, done: false };
@@ -1490,7 +1493,7 @@ function drawBalance() {
   x.fillText('🥊', outer[0][0], outer[0][1] - 4); x.fillText('💪', outer[1][0] - 8, outer[1][1] + 10); x.fillText('🧗', outer[2][0] + 8, outer[2][1] + 10);
 }
 function renderAttackBar() {
-  $('attacks').innerHTML = ATK_ORDER.map(id => { const A = ATTACKS[id], un = attackUnlocked(S, id); return `<div class="atk ${A.air ? 'air' : ''}" title="${A.name}" style="${un ? '' : 'opacity:.35'}">${un ? A.em : '🔒'}<div class="cd" id="cd-${id}" style="height:0"></div><b>${un ? escH(keyLabel(S.keys[id])) : ''}</b></div>`; }).join('');
+  $('attacks').innerHTML = ATK_ORDER.filter(id => atkEquipped(S, id)).map(id => { const A = ATTACKS[id]; return `<div class="atk ${A.air ? 'air' : ''}" title="${A.name}">${A.em}<div class="cd" id="cd-${id}" style="height:0"></div><b>${escH(keyLabel(S.keys[id]))}</b></div>`; }).join('');
 }
 function updateHUDFrame(dt) {
   for (const id of ATK_ORDER) { const el = $('cd-' + id); if (!el) continue; const left = (ME.cds[id] || 0) - now; el.style.height = left > 0 ? Math.min(100, left / ATTACKS[id].cd * 100) + '%' : '0'; }
@@ -1579,15 +1582,25 @@ function openBosses() {
   openModal(`<h2>⚔ Boss Fights</h2><p>Your strength: <b>💪 ${fmt(pw)}</b>. Beat a boss to earn 🏆 wins (you can fight them again for more). Each new boss unlocks a new attack!</p>
     ${S.world > 1 ? '<p>' + WORLDS[S.world].em + ' <b>' + WORLDS[S.world].name + '</b> bosses</p>' : ''}${BOSSES.map((b, i) => { if ((b.world || 1) !== (S.world || 1)) return ''; const locked = !bossUnlocked(S, i); const n = S.beaten[b.id] || 0; const ready = pw >= b.rec;
       return `<div class="boss ${locked ? 'locked' : ''}"><div class="em">${b.em}</div><div class="grow"><h3>${b.name}</h3><div class="note">${b.note}</div>
-      <div class="note">Suggested strength: <b style="color:${ready ? '#7dff8a' : '#ff8a6b'}">${fmt(b.rec)}</b> · Reward: <b>🏆 ${b.wins}</b>${n ? ' · Beaten ' + n + '×' : ''}${ATK_ORDER.find(a => ATTACKS[a].unlock === i + 1) ? ' · Unlocks ' + ATTACKS[ATK_ORDER.find(a => ATTACKS[a].unlock === i + 1)].name : ''}</div></div>
+      <div class="note">Suggested strength: <b style="color:${ready ? '#7dff8a' : '#ff8a6b'}">${fmt(b.rec)}</b> · Reward: <b>🏆 ${b.wins}</b>${n ? ' · Beaten ' + n + '×' : ''}</div></div>
       <button class="btn ${ready ? '' : 'red'}" ${locked ? 'disabled' : ''} onclick="closeModal();startBoss(${i})">${locked ? '🔒' : 'Fight'}</button></div>`; }).join('')}`);
 }
 
 function openKeys() {
-  const rows = ATK_ORDER.map(id => { const A = ATTACKS[id], un = attackUnlocked(S, id); return `<div class="kb" style="${un ? '' : 'opacity:.45'}"><span style="font-size:26px">${A.em}</span><div><b>${A.name}</b><div class="note">${A.air ? 'Air only · ' : ''}${A.heavy ? 'Heavy (breaks armor) · ' : ''}${A.dmg}× damage · ${A.cd}s cooldown${un ? '' : ' · 🔒 beat ' + A.unlock + ' boss' + (A.unlock > 1 ? 'es' : '')}</div></div><button class="btn ghost key" id="kb-${id}" onclick="rebind('${id}')">${escH(keyLabel(S.keys[id]))}</button></div>`; }).join('');
-  openModal(`<h2>⌨ Your Attack Keys</h2><p>Click a key, then press the new key for that attack. Left click is always a punch.</p>${rows}
-    <p class="note">Can't use: W A S D (move), Shift (jump), E (use), P (pets), K (keys), C (camera), Esc, Tab, Enter.</p>
-    <button class="btn ghost" onclick="S.keys=Object.assign({},DEFAULT_KEYS);saveGame();renderAttackBar();openKeys()">Reset to normal</button>`);
+  const eq = S.equipAtk || (S.equipAtk = DEFAULT_EQUIP.slice()), slots = atkSlots(S);
+  const rows = ATK_ORDER.map(id => { const A = ATTACKS[id], on = atkEquipped(S, id), always = id === 'roll';
+    return `<div class="kb" style="${on ? 'border:2px solid #7dff8a' : ''}"><span style="font-size:26px">${A.em}</span><div><b>${A.name}</b><div class="note">${always ? 'Dodge — you can\'t be hit while rolling · always on' : (A.air ? 'Air only · ' : '') + (A.heavy ? 'Heavy (breaks armor) · ' : '') + (A.cone >= 3 ? 'Hits all around · ' : '') + (A.launch ? 'Launches · ' : '') + A.dmg + '× damage · ' + A.cd + 's cooldown'}</div></div>
+      ${always ? '' : `<button class="btn ${on ? '' : 'ghost'}" style="margin-left:auto;padding:6px 10px;font-size:14px" onclick="toggleAtk('${id}')">${on ? '✅ Equipped' : 'Equip'}</button>`}
+      <button class="btn ghost key" style="${always ? 'margin-left:auto' : 'margin-left:6px'}" id="kb-${id}" onclick="rebind('${id}')">${escH(keyLabel(S.keys[id]))}</button></div>`; }).join('');
+  openModal(`<h2>⚔ Attacks & Keys</h2><p>You have every attack! Equip <b>${eq.length}/${slots}</b>. Get more attack slots in the 🛒 Trophy Shop. Click a key button, then press the new key.</p>${rows}
+    <p class="note">Left click uses Punch (or your first attack). Can't use: W A S D (move), Shift (jump), E (use), P (pets), K (this menu), C (camera), Esc, Tab, Enter.</p>
+    <button class="btn ghost" onclick="S.keys=Object.assign({},DEFAULT_KEYS);saveGame();renderAttackBar();openKeys()">Reset keys</button>`);
+}
+function toggleAtk(id) {
+  const eq = S.equipAtk, k = eq.indexOf(id);
+  if (k >= 0) { if (eq.length <= 1) { toast('You need at least 1 attack.'); return; } eq.splice(k, 1); }
+  else { if (eq.length >= atkSlots(S)) { toast('All ' + atkSlots(S) + ' attack slots are full — unequip one first, or buy more slots in the 🛒 Trophy Shop.'); return; } eq.push(id); }
+  saveGame(); renderAttackBar(); openKeys();
 }
 function rebind(id) {
   const b = $('kb-' + id); b.textContent = 'Press a key...'; b.classList.add('wait');
@@ -1614,7 +1627,7 @@ function openMenu() {
 }
 function openHelp() {
   openModal(`<h2>❓ How to play</h2>
-  <p><b>WASD</b> move · <b>mouse / touchpad</b> aim (click the game first) · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> attack keys · <b>C</b> first person / third person · <b>R</b> roll (dodge — you can't be hit while rolling) · <b>Esc</b> menu · mouse wheel zooms.</p>
+  <p><b>WASD</b> move · <b>mouse / touchpad</b> aim (click the game first) · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> pick your attacks & keys (you have them all; equip 3, buy more slots in the Trophy Shop) · <b>C</b> first person / third person · <b>R</b> roll (dodge — you can't be hit while rolling) · <b>Esc</b> menu · mouse wheel zooms.</p>
   <p><b>Jumping:</b> hold <b>Shift</b> to charge, let go to jump. Longer charge = higher jump. You can always jump, even again in the air, to keep flipping longer.</p>
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for your next ${TUNE.boostHits} hits.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
@@ -1886,6 +1899,10 @@ const COSMETICS = [
   { id: 'dab',    kind: 'emote', em: '😎', name: 'Dab',       cost: 100 },
   { id: 'laugh',  kind: 'emote', em: '😂', name: 'Laugh',     cost: 250 },
   { id: 'cry',    kind: 'emote', em: '😭', name: 'Fake Cry',  cost: 500 },
+  // attack slots (more attacks equipped at once)
+  { id: 'slot4', kind: 'slot', em: '4️⃣', name: '4th Attack Slot', cost: 100 },
+  { id: 'slot5', kind: 'slot', em: '5️⃣', name: '5th Attack Slot', cost: 1000, needs: 'slot4' },
+  { id: 'slot6', kind: 'slot', em: '6️⃣', name: '6th Attack Slot', cost: 10000, needs: 'slot5' },
   // hats
   { id: 'cap',    kind: 'hat', em: '🧢', name: 'Cap',          cost: 15 },
   { id: 'crown',  kind: 'hat', em: '👑', name: 'Crown',        cost: 150 },
@@ -1907,22 +1924,22 @@ const owns = id => (S.owned || []).includes(id);
 let shopTab = 'emote';
 function openShop(tab) {
   if (tab) shopTab = tab;
-  const T = { emote: '🕺 Emotes', hat: '🎩 Hats', trail: '✨ Trails' };
+  const T = { emote: '🕺 Emotes', hat: '🎩 Hats', trail: '✨ Trails', slot: '⚔ Attack Slots' };
   openModal(`<h2>🛒 Trophy Shop</h2><p>You have <b>🏆 ${fmt(S.wins)}</b> trophies. Everything here is just for fun and looks — it shows to your friends online too!</p>
     <div style="display:flex;gap:8px;margin-bottom:10px">${Object.keys(T).map(k => `<button class="btn ${k === shopTab ? '' : 'ghost'}" onclick="openShop('${k}')">${T[k]}</button>`).join('')}</div>
     <div class="grid">${COSMETICS.filter(c => c.kind === shopTab).map(c => { const have = owns(c.id), on = (c.kind === 'hat' && S.hat === c.id) || (c.kind === 'trail' && S.trail === c.id);
       const key = c.kind === 'emote' && have ? ownedEmotes().indexOf(c.id) + 1 : 0;
       return `<div class="card ${on ? 'on' : ''}"><div class="em">${c.em}</div><b>${c.name}</b>
-        <div class="note">${have ? (c.kind === 'emote' ? 'Press ' + key : on ? '✅ Wearing' : 'Owned') : '🏆 ' + fmt(c.cost)}</div>
+        <div class="note">${have && c.kind === 'slot' ? '' : have ? (c.kind === 'emote' ? 'Press ' + key : c.kind === 'slot' ? '✅ Yours' : on ? '✅ Wearing' : 'Owned') : (c.needs && !owns(c.needs) ? '🔒 Buy ' + COS(c.needs).name + ' first · ' : '') + '🏆 ' + fmt(c.cost)}</div>
         ${have ? (c.kind === 'emote' ? `<button class="btn ghost" style="margin-top:6px;padding:6px 12px" onclick="closeModal();playEmote('${c.id}')">Try it</button>`
           : `<button class="btn ${on ? 'ghost' : 'blue'}" style="margin-top:6px;padding:6px 12px" onclick="wearItem('${c.id}')">${on ? 'Take off' : 'Wear'}</button>`)
-          : `<button class="btn" style="margin-top:6px;padding:6px 12px" ${S.wins >= c.cost ? '' : 'disabled'} onclick="buyItem('${c.id}')">Buy</button>`}</div>`; }).join('')}</div>
+          : `<button class="btn" style="margin-top:6px;padding:6px 12px" ${S.wins >= c.cost && (!c.needs || owns(c.needs)) ? '' : 'disabled'} onclick="buyItem('${c.id}')">Buy</button>`}</div>`; }).join('')}</div>${shopTab === 'slot' ? `<p>Attack slots: <b>${atkSlots(S)}</b>. Pick your attacks in ⚔ Attacks (K).</p>` : ''}
     <p class="note">Emotes: press <b>1–8</b> anywhere (even in a fight). The first emote you own is 1, the next is 2, and so on.</p>`);
 }
 function buyItem(id) {
-  const c = COS(id); if (!c || owns(id) || S.wins < c.cost) return;
+  const c = COS(id); if (!c || owns(id) || S.wins < c.cost || (c.needs && !owns(c.needs))) return;
   S.wins -= c.cost; S.owned.push(id); sfx('win'); toast(c.em + ' You got ' + c.name + '!');
-  if (c.kind !== 'emote') wearItem(id, true); else { saveGame(); updateHUD(); openShop(); }
+  if (c.kind === 'hat' || c.kind === 'trail') wearItem(id, true); else { saveGame(); updateHUD(); openShop(); }
 }
 function wearItem(id, force) {
   const c = COS(id); if (!c || !owns(id)) return;
@@ -2023,8 +2040,8 @@ $('c-go').onclick = () => { const n = $('c-name').value.trim().slice(0, 14) || '
 $('c-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-go').click(); });
 $('b-switch').onclick = () => { location.href = '/'; };
 function playSlot(i, fresh) {
-  SLOT = i; S = SAVE.slots[i]; S.keys = Object.assign({}, DEFAULT_KEYS, S.keys || {}); ['kick', 'uppercut', 'spin'].forEach(k => delete S.keys[k]); if (S.keys.dash === 'c') S.keys.dash = 'q'; if (S.keys.slam === 'c') S.keys.slam = 'f';
-  if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave'];
+  SLOT = i; S = SAVE.slots[i]; S.keys = Object.assign({}, DEFAULT_KEYS, S.keys || {}); if (S.keys.dash === 'c') S.keys.dash = 'q'; if (S.keys.slam === 'c') S.keys.slam = 'f';
+  if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave']; S.equipAtk = S.equipAtk || DEFAULT_EQUIP.slice(); { const used = {}; ATK_ORDER.forEach(a => { if (used[S.keys[a]]) S.keys[a] = DEFAULT_KEYS[a]; used[S.keys[a]] = 1; }); }
   show(null); $('scr-slots').classList.add('hide'); $('scr-create').classList.add('hide');
   enterGym(); if (fresh) setTimeout(openHelp, 400);
 }
@@ -2061,7 +2078,7 @@ function updateBossBar() { if (!BOSS) return; $('bb-hp').style.width = (BOSS.hp 
 function victory(B) {
   if (!MATCH || MATCH.state === 'over') return; MATCH.state = 'over';
   const first = !S.beaten[B.def.id]; S.beaten[B.def.id] = (S.beaten[B.def.id] || 0) + 1; const got = Math.round(B.def.wins * (1 + 0.25 * upLv(S, 'trophy'))); S.wins += got; S.totalWins += got;
-  const newAtk = first ? ATK_ORDER.find(a => ATTACKS[a].unlock === bossesBeaten(S)) : null;
+  const newAtk = null;
   banner('VICTORY!', '+' + fmt(got) + ' 🏆 wins' + (newAtk ? ' · New attack: ' + ATTACKS[newAtk].name + '!' : ''), 3200);
   const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('🔓 New boss: ' + nx.name), 1500);
   if (first && B.def.id === 'shadow') setTimeout(() => { banner('🌋 WORLD 2 UNLOCKED!', 'Go through the purple portal in the gym', 3500); updateWorldPortal(); }, 3900);
