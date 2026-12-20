@@ -3097,11 +3097,16 @@ function onMeKO() {
   else if (MATCH.mode === 'pvp') { NET.send('ko', {}); pvpRound(false); }
   else if (MATCH.mode === 'coop') { NET.send('dead', {}); banner('KNOCKED OUT', FOE && !FOE.dead ? 'Your friend is still fighting!' : '', 2200); coopCheckLose(); }
 }
+let MATCH_WAS = null;
 function leaveArena(quit) {
+  MATCH_WAS = MATCH;
   if (MATCH && MATCH.mode !== 'solo' && quit) NET.send('bye', {});
   if (MATCH && MATCH.mode !== 'solo') netClose();
   MATCH = null; if (BOSS) { arena.remove(BOSS.model); BOSS = null; } HAZ.length = 0; PROJ.forEach(p => { p.life = 0; p.m.visible = false; }); RINGS.forEach(r => { r.m.visible = false; r.onEnd = null; r.tick = null; }); removeFoe();
+  const fromBoss = !!(MATCH_WAS && MATCH_WAS.bossI !== undefined);
   $('banner').classList.add('hide'); enterGym();
+  // after a boss fight you come out right in front of the ⚔ Boss Fights portal, facing into the gym
+  if (fromBoss) { resetMe(11, 9, -Math.PI / 2); camYaw = -Math.PI / 2; }
 }
 
 /* =====================================================================
