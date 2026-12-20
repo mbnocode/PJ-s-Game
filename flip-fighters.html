@@ -2553,7 +2553,8 @@ TUNE.armGrow = 1.8;    // each better chest's arms are 1.8× stronger
 // which key a boss drops: bosses go 3 per chest (World 1 = Copper, Silver ... World 5 = Amber, Rainbow)
 function bossKeyTier(i) { return clamp(Math.floor(i / 3), 0, CHESTS.length - 1); }
 TUNE.armFuse = 1.5;   // fusing 3 of the same arm → 1 arm with 1.5× the boost
-function armBonus(t, r, f) { return TUNE.armBase * Math.pow(TUNE.armGrow, t) * ARM_RAR[r].f * Math.pow(TUNE.armFuse, f || 0); }
+// each fusion multiplies the arm's whole number by 1.5 (e.g. ×1.44 → ×2.16)
+function armBonus(t, r, f) { return (1 + TUNE.armBase * Math.pow(TUNE.armGrow, t) * ARM_RAR[r].f) * Math.pow(TUNE.armFuse, f || 0) - 1; }
 function keyBonus(k) { const a = armParse(k); return armBonus(a.t, a.r, a.f); }
 function armKey(t, r) { return t + '_' + r; }
 function armParse(k) { const [t, r, f] = String(k).split('_').map(Number); return { t, r, f: f || 0 }; }
