@@ -1752,7 +1752,12 @@ function startTraining(st) {
   }
   renderTrain(); $('train').classList.remove('hide'); $('train').classList.toggle('mobile', !!TRAIN.mobile); $('prompt').classList.add('hide');
 }
+function sizeDumbbells() {   // heavier weight = bigger bar and plates (up to about 4× bigger)
+  const P = ME.model && ME.model.userData.P; if (!P || !TRAIN) return; const k = 1 + TRAIN.idx * 0.14;
+  [P.armL, P.armR].forEach(a => { const d = a.userData.db; if (!d) return; d.scale.set(k, k, k); d.position.set(0, -0.68 - (k - 1) * 0.05, 0.05); });
+}
 function renderTrain() {
+  sizeDumbbells();
   const T = TRAIN, mx = maxWeightIdx(T.stat), statName = { punch: '🥊 Punch', arms: '💪 Arms', back: '🧗 Back' }[T.stat];
   const next = TUNE.weights[mx + 1], w = repValue(T.idx);
   $('train').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">${T.st.name}</b><button class="btn ghost" style="padding:4px 10px;font-size:14px" onclick="stopTraining()">Stop (Esc)</button></div>
