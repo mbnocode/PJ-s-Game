@@ -147,7 +147,7 @@ input.txt { font: 800 22px system-ui; padding: 8px 12px; border-radius: 12px; bo
   <div id="boost" class="hide"></div>
   <div id="charge" class="hide"><i id="charge-i"></i></div>
   <div id="cross" class="hide"></div>
-  <div id="lockmsg" class="hide">Click to aim with the mouse / touchpad</div>
+  <div id="lockmsg" class="hide">Click the game to look around with the mouse / touchpad · or use the ← → arrow keys</div>
   <div id="prompt" class="panel hide"></div>
   <div id="toasts"></div>
   <div id="fps"></div>
@@ -1032,7 +1032,7 @@ addEventListener('keydown', e => {
   const k = keyName(e);
   if (rebinding) { e.preventDefault(); rebinding(k); return; }
   if (e.target && e.target.tagName === 'INPUT') return;
-  if (k === ' ' || k === 'tab') e.preventDefault();
+  if (k === ' ' || k === 'tab' || k.startsWith('arrow')) e.preventDefault();
   if (TRAIN) { if (k === ' ') { e.preventDefault(); if (!e.repeat) trainTap(); return; } if (k === 'escape' || k === 'e' || 'wasd'.includes(k) && k.length === 1) stopTraining(); return; }
   if (k === 'escape') { if (modalOpen()) closeModal(); else if (MODE === 'gym' || MODE === 'arena') openMenu(); return; }
   if (!canPlay()) return;
@@ -1261,6 +1261,10 @@ function animateFighter(model, dt, st) {
 let shakeAmt = 0, FIRST = false; try { FIRST = !!localStorage.getItem('ff_fp'); } catch (e) {}
 function shake(a) { shakeAmt = Math.max(shakeAmt, a); }
 function updateCamera(dt) {
+  // arrow keys turn the camera too (always works, even while running — some laptops turn the touchpad off while keys are held)
+  if (canPlay()) { const bound = k => ATK_ORDER.some(a => S.keys[a] === k);
+    if (KEYS.arrowleft && !bound('arrowleft')) camYaw += 2.6 * dt * (SENS || 1); if (KEYS.arrowright && !bound('arrowright')) camYaw -= 2.6 * dt * (SENS || 1);
+    if (KEYS.arrowup && !bound('arrowup')) camPitch = clamp(camPitch - 1.5 * dt, -0.25, 1.1); if (KEYS.arrowdown && !bound('arrowdown')) camPitch = clamp(camPitch + 1.5 * dt, -0.25, 1.1); }
   const fp = FIRST && !TRAIN && MODE !== 'menu';
   if (ME.model) ME.model.visible = !fp;
   if (fp) {   // first person: the camera is your eyes
@@ -1517,7 +1521,7 @@ function updateHUDFrame(dt) {
   if (flipHide > 0) { flipHide -= dt; if (flipHide <= 0) $('flip').classList.add('hide'); }
   const st = !TRAIN && nearStation();
   if (st && canPlay()) { $('prompt').textContent = 'Press E · ' + st.name; $('prompt').classList.remove('hide'); } else $('prompt').classList.add('hide');
-  $('lockmsg').classList.toggle('hide', locked || !canPlay() || MODE !== 'arena');
+  $('lockmsg').classList.toggle('hide', locked || !canPlay() || (MODE !== 'arena' && now - (window.__lockHintAt || 0) > 6));
   $('cross').classList.toggle('hide', !(MODE === 'arena' || FIRST) || !canPlay()); if (FIRST) $('cross').style.top = '50%'; else $('cross').style.top = '';
   if (MODE === 'arena') { $('me-hp').style.width = (ME.hp / ME.maxHp * 100) + '%'; }
 }
@@ -1641,7 +1645,7 @@ function openMenu() {
 }
 function openHelp() {
   openModal(`<h2>❓ How to play</h2>
-  <p><b>WASD</b> move · <b>mouse / touchpad</b> aim (click the game first) · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> pick your attacks & keys (you have them all; equip 3, buy more slots in the Trophy Shop) · <b>C</b> first person / third person · <b>R</b> roll (dodge — you can't be hit while rolling) · <b>Esc</b> menu · mouse wheel zooms.</p>
+  <p><b>WASD</b> move · <b>mouse / touchpad</b> look and aim (click the game first; it works while you run) · <b>← → ↑ ↓</b> turn the camera with the keyboard · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> pick your attacks & keys (you have them all; equip 3, buy more slots in the Trophy Shop) · <b>C</b> first person / third person · <b>R</b> roll (dodge — you can't be hit while rolling) · <b>Esc</b> menu · mouse wheel zooms.</p>
   <p><b>Jumping:</b> hold <b>Shift</b> to charge, let go to jump. Longer charge = higher jump. You can always jump, even again in the air, to keep flipping longer.</p>
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for your next ${TUNE.boostHits} hits.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
@@ -2065,7 +2069,7 @@ function buildMe() {
 }
 function resetMe(x, z, yaw) { Object.assign(ME, { onGround: true, charging: false, flip: null, flips: [], stumble: 0, slowT: 0, pullT: 0, atk: null, boost: null, dead: false, hurtT: 0, inv: 0, slamming: false, cds: {} }); ME.pos.set(x, 0, z); ME.vel.set(0, 0, 0); ME.knock.set(0, 0, 0); ME.yaw = yaw; camYaw = yaw; ME.maxHp = maxHP(S); ME.hp = ME.maxHp; if (ME.model) { ME.model.userData.body.rotation.set(0, 0, 0); ME.model.visible = true; } }
 function enterGym() {
-  MODE = 'gym'; showGym(); $('hud').classList.remove('arena'); buildMe(); resetMe(0, 12, Math.PI); camPitch = 0.3; spawnPetModels();
+  MODE = 'gym'; showGym(); $('hud').classList.remove('arena'); window.__lockHintAt = now; buildMe(); resetMe(0, 12, Math.PI); camPitch = 0.3; spawnPetModels();
   $('hud').classList.remove('hide'); ['bossbar', 'mehp', 'foehp', 'flip', 'boost'].forEach(i => $(i).classList.add('hide'));
   $('stats').classList.remove('hide'); updateHUD();
 }
