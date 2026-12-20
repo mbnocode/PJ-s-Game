@@ -211,11 +211,12 @@ const ATTACKS = {
   slam:     { name: 'Ground Slam',  em: '💥', dmg: 3.0, range: 3.4, cone: 3.2,  cd: 1.2,  wind: 0.0,  key: 'f',  unlock: 2, heavy: true, air: true },
   dash:     { name: 'Dash Punch',   em: '⚡', dmg: 2.0, range: 2.2, cone: 0.7,  cd: 1.6,  wind: 0.05, key: 'c',  unlock: 1, heavy: true },
   roll:     { name: 'Roll',         em: '🔄', dmg: 0,   range: 0,   cone: 0,    cd: 0.7,  wind: 0,    key: 'r',  unlock: 0, roll: true },   // dodge: can't be hit while rolling
+  jump:     { name: 'Jump',         em: '⬆',  dmg: 0,   range: 0,   cone: 0,    cd: 0,    wind: 0,    key: 'shift', unlock: 0, jump: true },   // hold to charge, let go to jump
 };
-const ATK_ORDER = ['punch', 'kick', 'uppercut', 'spin', 'dash', 'slam', 'roll'];   // everyone has all attacks; equip 3 (more slots in the Trophy Shop). Roll is always on.   // (kick, uppercut and spin are only used for boss animations now)
-const DEFAULT_KEYS = { punch: ' ', kick: 'g', uppercut: 'x', spin: 'v', dash: 'q', slam: 'f', roll: 'r' };
+const ATK_ORDER = ['punch', 'kick', 'uppercut', 'spin', 'dash', 'slam', 'roll', 'jump'];   // everyone has all attacks; equip 3 (more slots in the Trophy Shop). Roll is always on.   // (kick, uppercut and spin are only used for boss animations now)
+const DEFAULT_KEYS = { punch: ' ', kick: 'g', uppercut: 'x', spin: 'v', dash: 'q', slam: 'f', roll: 'r', jump: 'shift' };
 const DEFAULT_EQUIP = ['punch', 'dash', 'slam'];
-const RESERVED = ['w', 'a', 's', 'd', 'shift', 'e', 'escape', 'p', 'k', 'c', 'tab', 'enter'];
+const RESERVED = ['w', 'a', 's', 'd', 'e', 'escape', 'p', 'k', 'c', 'tab', 'enter'];
 
 /* bosses: beat them in order. HP / damage / recommended strength / wins / trick */
 const BOSSES = [
@@ -410,7 +411,7 @@ function bossUnlocked(f, i) {
 function bossesBeaten(f) { let n = 0; for (const b of BOSSES) if (f.beaten[b.id]) n++; return n; }
 function attackUnlocked(f, id) { return true; }   // (all attacks are yours now)
 function atkSlots(f) { return 3 + ['slot4', 'slot5', 'slot6'].filter(id => (f.owned || []).includes(id)).length; }
-function atkEquipped(f, id) { return id === 'roll' || (f.equipAtk || DEFAULT_EQUIP).includes(id); }
+function atkEquipped(f, id) { return id === 'roll' || id === 'jump' || (f.equipAtk || DEFAULT_EQUIP).includes(id); }
 function keyLabel(k) { return k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1); }
 
 /* ---------------- toasts + modal ---------------- */
@@ -1329,7 +1330,7 @@ addEventListener('keydown', e => {
   if (!canPlay()) return;
   if (KEYS[k]) return;   // (held key repeating)
   KEYS[k] = true;
-  if (k === 'shift' && !ME.dead) { ME.charging = true; ME.charge = 0; }
+  if (k === (S.keys.jump || 'shift') && !ME.dead) { ME.charging = true; ME.charge = 0; return; }
   if ('wasd'.includes(k) && k.length === 1 && !ME.onGround) tryFlip(k);
   if (k === 'e' && MODE === 'gym') useStation();
   if (k === 'p' && MODE === 'gym') openPets();
@@ -1338,7 +1339,7 @@ addEventListener('keydown', e => {
   if (/^[1-8]$/.test(k) && !ATK_ORDER.some(id => S.keys[id] === k)) { emoteKey(+k); return; }
   for (const id of ATK_ORDER) if (S.keys[id] === k) { pressAttack(id); break; }
 });
-addEventListener('keyup', e => { const k = keyName(e); KEYS[k] = false; if (k === 'shift' && ME.charging) releaseJump(); });
+addEventListener('keyup', e => { const k = keyName(e); KEYS[k] = false; if (S && k === (S.keys.jump || 'shift') && ME.charging) releaseJump(); });
 addEventListener('blur', () => { clearKeys(); if (ME.charging) releaseJump(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearKeys(); });
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) clearKeys(); });
@@ -1433,6 +1434,7 @@ function showFlip(big, small, color) { $('flip-n').textContent = big; $('flip-n'
 
 /* ---- attacks ---- */
 function pressAttack(id) {
+  if (id === 'jump') return;   // (jumping is handled by key-down/key-up: hold to charge)
   if (!canPlay() || ME.dead || ME.stumble > 0 || ME.flip) return;
   if (id === 'roll') { startRoll(); return; }
   const A = ATTACKS[id]; if (!A) return; if (!atkEquipped(S, id)) { toast(A.em + ' ' + A.name + ' is not equipped — press K to pick your attacks.'); return; }
@@ -1516,7 +1518,7 @@ function updateMe(dt) {
     if (M.pos.y <= 0) { M.pos.y = 0; M.vel.y = 0; M.onGround = true; body.rotation.set(0, 0, 0);
       if (M.slamming) { M.slamming = false; resolveAttack('slam'); M.atk = null; } M.flipWait = 0;
       landFlips(); if (!M.flips.length) burst(M.pos, 0xd8c8a8, 5, 2.5, 0.1, 6, 0.3);
-      if (KEYS.shift && canPlay() && !M.charging) { M.charging = true; M.charge = 0; } }
+      if (KEYS[S.keys.jump || 'shift'] && canPlay() && !M.charging) { M.charging = true; M.charge = 0; } }
   }
   // flips (hold a move key in the air to keep flipping)
   if (M.roll) { M.roll.t += dt; const k = M.roll.t / 0.45; M.pos.x += M.roll.dx * 13 * dt; M.pos.z += M.roll.dz * 13 * dt; M.yaw = Math.atan2(M.roll.dx, M.roll.dz);
@@ -1947,12 +1949,12 @@ function openBosses() {
 
 function openKeys() {
   const eq = S.equipAtk || (S.equipAtk = DEFAULT_EQUIP.slice()), slots = atkSlots(S);
-  const rows = ATK_ORDER.map(id => { const A = ATTACKS[id], on = atkEquipped(S, id), always = id === 'roll';
-    return `<div class="kb" style="${on ? 'border:2px solid #7dff8a' : ''}"><span style="font-size:26px">${A.em}</span><div><b>${A.name}</b><div class="note">${always ? 'Dodge — you can\'t be hit while rolling · always on' : (A.air ? 'Air only · ' : '') + (A.heavy ? 'Heavy (breaks armor) · ' : '') + (A.cone >= 3 ? 'Hits all around · ' : '') + (A.launch ? 'Launches · ' : '') + A.dmg + '× damage · ' + A.cd + 's cooldown'}</div></div>
+  const rows = ATK_ORDER.map(id => { const A = ATTACKS[id], on = atkEquipped(S, id), always = id === 'roll' || id === 'jump';
+    return `<div class="kb" style="${on ? 'border:2px solid #7dff8a' : ''}"><span style="font-size:26px">${A.em}</span><div><b>${A.name}</b><div class="note">${id === 'jump' ? 'Hold to charge, let go to jump · always on' : always ? 'Dodge — you can\'t be hit while rolling · always on' : (A.air ? 'Air only · ' : '') + (A.heavy ? 'Heavy (breaks armor) · ' : '') + (A.cone >= 3 ? 'Hits all around · ' : '') + (A.launch ? 'Launches · ' : '') + A.dmg + '× damage · ' + A.cd + 's cooldown'}</div></div>
       ${always ? '' : `<button class="btn ${on ? '' : 'ghost'}" style="margin-left:auto;padding:6px 10px;font-size:14px" onclick="toggleAtk('${id}')">${on ? '✅ Equipped' : 'Equip'}</button>`}
       <button class="btn ghost key" style="${always ? 'margin-left:auto' : 'margin-left:6px'}" id="kb-${id}" onclick="rebind('${id}')">${escH(keyLabel(S.keys[id]))}</button></div>`; }).join('');
   openModal(`<h2>⚔ Attacks & Keys</h2><p>You have every attack! Equip <b>${eq.length}/${slots}</b>. Get more attack slots in the 🛒 Trophy Shop. Click a key button, then press the new key.</p>${rows}
-    <p class="note">Left click uses Punch (or your first attack). Can't use: W A S D (move), Shift (jump), E (use), P (pets), K (this menu), C (camera), Esc, Tab, Enter.</p>
+    <p class="note">Left click uses Punch (or your first attack). Can't use: W A S D (move), E (use), P (pets), K (this menu), C (camera), Esc, Tab, Enter.</p>
     <button class="btn ghost" onclick="S.keys=Object.assign({},DEFAULT_KEYS);saveGame();renderAttackBar();openKeys()">Reset keys</button>`);
 }
 function toggleAtk(id) {
@@ -1966,7 +1968,7 @@ function rebind(id) {
   rebinding = k => {
     rebinding = null;
     if (k === 'escape') { openKeys(); return; }
-    if (RESERVED.includes(k) || !k || k.length > 1 && !['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'control', 'alt'].includes(k)) { toast('That key is taken by something else. Pick another one.'); openKeys(); return; }
+    if (RESERVED.includes(k) || !k || k.length > 1 && !['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'control', 'alt', 'shift'].includes(k)) { toast('That key is taken by something else. Pick another one.'); openKeys(); return; }
     const other = ATK_ORDER.find(a => a !== id && S.keys[a] === k); if (other) S.keys[other] = S.keys[id];   // swap
     S.keys[id] = k; saveGame(); renderAttackBar(); openKeys();
   };
@@ -1987,7 +1989,7 @@ function openMenu() {
 function openHelp() {
   openModal(`<h2>❓ How to play</h2>
   <p><b>WASD</b> move · <b>mouse / touchpad</b> look and aim (click the game first; it works while you run) · <b>← → ↑ ↓</b> turn the camera with the keyboard · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> pick your attacks & keys (you have them all; equip 3, buy more slots in the Trophy Shop) · <b>C</b> first person / third person · <b>R</b> roll (dodge — you can't be hit while rolling) · <b>Esc</b> menu · mouse wheel zooms.</p>
-  <p><b>Jumping:</b> hold <b>Shift</b> to charge, let go to jump. Longer charge = higher jump. You can always jump, even again in the air, to keep flipping longer.</p>
+  <p><b>Jumping:</b> hold <b>Shift</b> (or the jump key you picked in ⚔ Attacks & Keys) to charge, let go to jump. Longer charge = higher jump. You can always jump, even again in the air, to keep flipping longer.</p>
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for your next ${TUNE.boostHits} hits.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply how much you gain from training.</p>
