@@ -2469,7 +2469,7 @@ const ARM_RAR = [
   { name: 'Epic',      css: '#c06aff', odds: 6.5, f: 4 },
   { name: 'Legendary', css: '#ffc83a', odds: 1.5, f: 7 },
 ];
-TUNE.armBase = 0.10;   // a Common Copper Arm = +10% strength
+TUNE.armBase = 0.05;   // a Common Copper Arm = +5% strength (halved in v39)
 TUNE.armGrow = 1.8;    // each better chest's arms are 1.8× stronger
 // which key a boss drops: bosses go 3 per chest (World 1 = Copper, Silver ... World 5 = Amber, Rainbow)
 function bossKeyTier(i) { return clamp(Math.floor(i / 3), 0, CHESTS.length - 1); }
