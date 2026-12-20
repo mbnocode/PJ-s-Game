@@ -2974,6 +2974,45 @@ function paintPet(i) {
     afterPets(); updateHUD();
   }, 2000);
 }
+
+/* ================= FINAL BOSSES DO FLIPS =================
+   Every world's final boss (Shadow Champ, Flame Ninja King, Captain Cutlass, Toxic Overlord, T-Rex King, Void Emperor)
+   jumps into the air and flips — more flips in later worlds (the Void Emperor corkscrews) — and lands with a shockwave
+   that hits harder for every flip it landed. */
+const FLIP_BOSSES = { shadow: 1, shadowking: 2, pirate: 2, voidlord: 3, trex: 3, voidemperor: 4 };
+const _updateBossNoFlips = updateBoss;
+updateBoss = function (B, dt) {
+  _updateBossNoFlips(B, dt);
+  const n = FLIP_BOSSES[B.def.id]; if (!n || !B.model) return;
+  const inner = B.model.userData.inner; if (!inner) return;
+  if (B.dead || (MATCH && MATCH.state !== 'fight')) { B.bflip = null; return; }
+  if (B.bflipCd === undefined) B.bflipCd = rnd(3, 5);
+  if (!B.bflip) {
+    B.bflipCd -= dt;
+    if (B.bflipCd <= 0 && B.state !== 'pulling' && B.state !== 'leap' && B.state !== 'stun') {
+      const flips = n === 4 ? 3 : n, per = 0.5;
+      B.bflip = { t: 0, dur: flips * per + 0.25, flips, twist: n === 4, h: 2.5 + flips * 0.8 };
+      dmgNum(B.pos.clone().setY(B.height + 0.9), flips > 1 ? flips + 'x FLIP!' : 'FLIP!', '#ffd84a', true); sfx('flip');
+      burst(B.pos.clone().setY(0.3), B.def.fx || 0xffffff, 16, 5, 0.15, 2, 0.6);
+    }
+    return;
+  }
+  const F = B.bflip; F.t += dt;
+  const k = clamp(F.t / F.dur, 0, 1), c = B.height * 0.5;
+  // spin (eased: slow → fast → slow) around the boss's middle, high in the air
+  const spin = (k < 0.1 ? 0 : k > 0.9 ? 1 : (1 - Math.cos((k - 0.1) / 0.8 * Math.PI)) / 2) * F.flips * Math.PI * 2;
+  B.model.position.y += Math.sin(k * Math.PI) * F.h;
+  inner.rotation.x = -spin; if (F.twist) inner.rotation.y = spin * 0.5;
+  inner.position.y += c - c * Math.cos(spin); inner.position.z += c * Math.sin(spin);
+  if (Math.random() < 0.5) burst(B.model.position.clone().setY(B.model.position.y + c), B.def.fx || 0xffffff, 1, 1, 0.12, 0, 0.4);
+  if (k >= 1) {   // landing: a shockwave that's stronger for each flip
+    inner.rotation.x = 0; inner.rotation.y = 0;
+    B.bflip = null; B.bflipCd = rnd(6, 9) - n * 0.6;
+    shockwave(B, B.pos.x, B.pos.z, 11 + F.flips * 2, 9, B.def.dmg * (0.5 + 0.35 * F.flips), B.def.fx || 0xffffff);
+    burst(B.pos.clone().setY(0.4), B.def.fx || 0xffffff, 30, 7, 0.18, 4, 0.9); shake(0.25 + 0.1 * F.flips); sfx('land');
+    ring(B.pos.x, B.pos.z, 0xffffff, 1, 4 + F.flips, 0.5, { op: 0.7 });
+  }
+};
 /* =====================================================================
    GAME FLOW: save slots → gym → arena
    ===================================================================== */
