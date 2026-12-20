@@ -289,6 +289,9 @@ BOSSES.forEach(b => { b.hp *= TUNE.bossPower; b.dmg *= TUNE.bossPower; b.rec *= 
   ['hp', 'dmg', 'rec'].forEach(k => { const a = prev[k] * 0.8, z = last[k]; list.forEach((b, i) => { if (i < list.length - 1) b[k] = Math.round(a * Math.pow(z / a, i / (list.length - 1))); }); });
 });
 
+// v50: every boss has 1.5× less health (damage and suggested strength stay the same)
+BOSSES.forEach(b => { b.hp = b.hp / 1.5; });
+
 /* pets: rarity gives the TRAINING multiplier (each rep gives weight × pet multiplier). Golden (merge 3 of the same) doubles the bonus */
 const RARITY = { Common: 1.1, Rare: 1.25, Epic: 1.5, Legendary: 2, Mythic: 3 };
 const RAR_ORDER = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'];
@@ -427,7 +430,7 @@ function power(f) { return strength(f); }   // (pets boost training instead, see
 function upLv(f, id) { return (f && f.up && f.up[id]) || 0; }
 function petSlots(f) { return 3 + upLv(f, 'slots'); }
 function repTime() { return TUNE.repTime * Math.pow(0.85, upLv(S, 'speed')); }
-function maxHP(f) { return Math.round((TUNE.baseHealth + strength(f) * TUNE.healthPerStrength) * (1 + 0.25 * upLv(f, 'health'))); }
+function maxHP(f) { return Math.round((TUNE.baseHealth + strength(f) * TUNE.healthPerStrength) * (1 + 0.25 * upLv(f, 'health')) / 1.5); }   // (÷1.5 since v50)
 function baseDmg(f) { return TUNE.baseDamage + power(f) * TUNE.damagePerStrength; }
 function world2Open(f) { return !!f.beaten.shadow; }
 function world3Open(f) { return !!f.beaten.shadowking; }
