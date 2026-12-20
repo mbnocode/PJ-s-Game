@@ -2954,32 +2954,54 @@ makePet = function (t, gold, pet) {
   setInterval(() => { if (!g.visible) return; prism.rotation.y += 0.05; prism.rotation.x += 0.02; prism.position.y = 1.5 + Math.sin(performance.now() / 400) * 0.15; }, 30);
 })();
 
-let RB_BUSY = false;
+let RB_BUSY = false, RB_TICK = null;
+TUNE.rainbowTime = 60;   // seconds a pet spends in the Rainbow Machine
 function openRainbowMachine() {
   if (RB_BUSY) return;
+  clearInterval(RB_TICK); RB_TICK = null;
+  const R = S.rbm;
+  if (R) {   // a pet is being painted: show the countdown (it updates by itself)
+    const left = Math.max(0, Math.ceil((R.done - Date.now()) / 1000));
+    openModal(`<h2>🌈 Rainbow Machine</h2><p><b>${escH(petName(R.pet))}</b>${petMutTag(R.pet)} is getting a new skin...</p>
+      ${left > 0 ? `<div class="bar" style="height:22px"><i class="g" id="rb-bar" style="width:${100 - left / TUNE.rainbowTime * 100}%;background:linear-gradient(90deg,#ff3a4a,#ffe41a,#3aff6a,#3ab8ff,#8a5aff)"></i></div><p id="rb-left">⏳ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left — you can train or fight while you wait.</p>`
+        : `<p>✅ Done!</p><button class="btn" onclick="collectRainbow()">🌈 Open the machine!</button>`}`);
+    if (left > 0) RB_TICK = setInterval(() => {
+      if ($('modal').classList.contains('hide') || !$('rb-left')) { clearInterval(RB_TICK); RB_TICK = null; return; }
+      const l = Math.max(0, Math.ceil((R.done - Date.now()) / 1000));
+      if (l <= 0) { openRainbowMachine(); return; }
+      $('rb-left').textContent = `⏳ ${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')} left — you can train or fight while you wait.`; $('rb-bar').style.width = (100 - l / TUNE.rainbowTime * 100) + '%';
+    }, 500);
+    return;
+  }
   const odds = PET_SKINS.map(k => `<div class="armodd" style="border-color:${k.css}"><b>${k.em} ${k.name} skin</b><small style="color:${k.css}">${k.chance}% · ×${k.mult} bonus</small></div>`).join('');
   const order = S.pets.map((p, i) => i).sort((a, b) => petBonus(S.pets[b]) - petBonus(S.pets[a]));
   const can = S.wins >= TUNE.rainbowCost;
   openModal(`<h2>🌈 Rainbow Machine</h2>
-    <p>Put a pet on the rainbow pad to give it a new <b>skin</b>. It changes how the pet looks and <b>multiplies its bonus</b>. Each try costs <b>🏆 ${fmt(TUNE.rainbowCost)}</b> (you have 🏆 ${fmt(S.wins)}). A new skin replaces the old one.</p>
+    <p>Put a pet on the rainbow pad. After <b>1 minute</b> it comes out with a new <b>skin</b> that changes how it looks and <b>multiplies its bonus</b>. Each try costs <b>🏆 ${fmt(TUNE.rainbowCost)}</b> (you have 🏆 ${fmt(S.wins)}). A new skin replaces the old one.</p>
     <div class="armodds" style="margin-bottom:10px">${odds}</div>
     ${S.pets.length ? `<div class="grid">${order.map(i => { const p = S.pets[i], d = PETS[p.t];
       return `<button class="card" ${can ? '' : 'disabled'} onclick="paintPet(${i})"><div class="em">${d.em}</div><b class="r-${d.rar}">${escH(petName(p))}</b>${petMutTag(p)}<div>×${fmt(1 + petBonus(p))}</div><div class="note">${can ? 'Tap to paint' : 'Need more 🏆'}</div></button>`; }).join('')}</div>` : '<p class="note">No pets yet!</p>'}`);
 }
 function rollSkin() { let x = Math.random() * 100; for (const k of PET_SKINS) { x -= k.chance; if (x < 0) return k; } return PET_SKINS[0]; }
 function paintPet(i) {
-  const p = S.pets[i]; if (!p || S.wins < TUNE.rainbowCost || RB_BUSY) return;
-  S.wins -= TUNE.rainbowCost; const sk = rollSkin(), before = 1 + petBonus(p);
-  p.sk = sk.id; saveGame(); RB_BUSY = true;
+  const p = S.pets[i]; if (!p || S.rbm || S.wins < TUNE.rainbowCost) return;
+  S.wins -= TUNE.rainbowCost; removePets([i]);
+  S.rbm = { pet: p, done: Date.now() + TUNE.rainbowTime * 1000 }; saveGame(); afterPets(); sfx('crack');
+  toast('🌈 ' + escH(petName(p)) + ' went into the Rainbow Machine. Back in 1 minute!'); openRainbowMachine();
+}
+function collectRainbow() {
+  const R = S.rbm; if (!R || Date.now() < R.done || RB_BUSY) return;
+  const p = R.pet, before = 1 + petBonus(p), sk = rollSkin();
+  p.sk = sk.id; S.rbm = null; S.pets.push(p); saveGame(); RB_BUSY = true;
   // a quick color-flash reveal
   const d = PETS[p.t];
-  openModal(`<h2>🌈 Rainbow Machine</h2><div style="text-align:center"><div id="rb-pet" style="font-size:90px;transition:filter .1s">${d.em}</div><h3 id="rb-txt">Painting ${escH(petName(p))}...</h3></div>`, true);
+  openModal(`<h2>🌈 Rainbow Machine</h2><div style="text-align:center"><div id="rb-pet" style="font-size:90px;transition:filter .1s">${d.em}</div><h3 id="rb-txt">Opening...</h3></div>`, true);
   const el = $('rb-pet'), t0 = performance.now(); sfx('crack');
   const tick = setInterval(() => { const k = (performance.now() - t0) / 2000; el.style.filter = `hue-rotate(${Math.round(k * 1440)}deg) saturate(3) drop-shadow(0 0 18px ${PET_SKINS[Math.floor(Math.random() * 3)].css})`; if (Math.random() < 0.5) sfx('tick'); }, 90);
   setTimeout(() => {
     clearInterval(tick); RB_BUSY = false;
     el.style.filter = sk.id === 'gold' ? 'sepia(1) saturate(4) brightness(1.2) drop-shadow(0 0 20px #ffd84a)' : sk.id === 'void' ? 'brightness(.35) drop-shadow(0 0 22px #8a5aff)' : 'saturate(3) drop-shadow(0 0 22px #ff5ad1)';
-    $('rb-txt').innerHTML = `<span style="color:${sk.css}">${sk.em} ${sk.name.toUpperCase()} SKIN!</span><br>×${fmt(before)} → <b style="color:#7dff8a">×${fmt(1 + petBonus(p))}</b>`;
+    $('rb-txt').innerHTML = `<span style="color:${sk.css}">${sk.em} ${sk.name.toUpperCase()} SKIN!</span><br>${escH(petName(p))} ×${fmt(before)} → <b style="color:#7dff8a">×${fmt(1 + petBonus(p))}</b><br><small class="note">Equip it in 🐾 Pets (P)</small>`;
     $('modal-c').insertAdjacentHTML('beforeend', `<div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="btn" onclick="openRainbowMachine()">🌈 Paint another</button><button class="btn ghost" onclick="closeModal()">Done</button></div>`);
     $('modal-x').classList.remove('hide');
     sfx(sk.id === 'gold' ? 'coin' : 'win'); if (sk.id !== 'gold') shake(0.3);
@@ -2987,6 +3009,16 @@ function paintPet(i) {
     afterPets(); updateHUD();
   }, 2000);
 }
+// the pet inside the machine spins on the rainbow pad while it waits
+let rbPetModel = null;
+setInterval(() => {
+  const g = machines.rainbow; if (!g) return;
+  const want = S && S.rbm ? S.rbm.pet : null, key = want ? JSON.stringify(want) : null;
+  if (!want && rbPetModel) { g.remove(rbPetModel); rbPetModel = null; }
+  if (want && (!rbPetModel || rbPetModel.userData.key !== key)) { if (rbPetModel) g.remove(rbPetModel); rbPetModel = makePet(want.t, want.g, want); rbPetModel.userData.key = key; rbPetModel.scale.multiplyScalar(1.6); g.add(rbPetModel); }
+  if (rbPetModel) { rbPetModel.rotation.y += 0.06; rbPetModel.position.y = 0.6 + Math.sin(performance.now() / 300) * 0.1; }
+  if (g.userData.prism) g.userData.prism.visible = !rbPetModel;
+}, 30);
 
 /* ================= FINAL BOSSES DO FLIPS =================
    Every world's final boss (Shadow Champ, Flame Ninja King, Captain Cutlass, Toxic Overlord, T-Rex King, Void Emperor)
