@@ -184,7 +184,7 @@ const TUNE = {
   jumpMin: 8, jumpMax: 17, chargeTime: 0.8,      // hold Shift up to 0.8 s for the biggest jump
   flipTime: 0.6,                                  // seconds for one flip (slower = easier to see)
   flipBoost: { front: 0.30, back: 0.25, side: 0.20, twist: 0.45 },   // twist = corkscrew (two keys, like W+D) // damage boost per landed flip
-  boostTime: 6, boostHits: 3,                     // the boost lasts 6 s or 3 hits
+  boostTime: 10,                                  // the flip boost lasts 10 s (every hit in that time is boosted)
   balanceMax: 0.5,                                // perfectly balanced = +50% strength
   baseDamage: 10, damagePerStrength: 0.1,
   baseHealth: 100, healthPerStrength: 0.2,
@@ -1419,7 +1419,7 @@ function landFlips() {
   const n = ME.flips.length; if (!n) return;
   let add = 0; ME.flips.forEach(t => add += TUNE.flipBoost[t] * (1 + 0.25 * upLv(S, 'flip')));
   const mult = 1 + add;
-  ME.boost = { mult, until: now + TUNE.boostTime, hits: TUNE.boostHits, n };
+  ME.boost = { mult, until: now + TUNE.boostTime, n };
   if (n > (S.bestFlips || 0)) { S.bestFlips = n; if (n >= 3) toast('🤸 New best: ' + n + ' flips in one jump!'); }
   const names = { front: 'Front', back: 'Back', side: 'Side', twist: 'Corkscrew' };
   showFlip((n > 1 ? n + 'x ' : '') + 'FLIP!', '+' + Math.round(add * 100) + '% damage · ' + ME.flips.map(t => names[t]).join(' + '));
@@ -1463,7 +1463,6 @@ function resolveAttack(id) {
     T.takeHit(dmg, { heavy: !!A.heavy || (boosted && ME.boost.mult >= 1.5), air: ME.pos.y > 0.6 || id === 'slam', crit, boosted, launch: A.launch, from: ME.pos, id });
     hit = true;
   }
-  if (hit && ME.boost && ME.boost.until > now) { ME.boost.hits--; if (ME.boost.hits <= 0) ME.boost = null; }
   if (hit) { sfx(ATTACKS[id].heavy ? 'bighit' : 'hit'); shake(ATTACKS[id].heavy ? 0.35 : 0.15); }
   if (id === 'slam') { ring(ME.pos.x, ME.pos.z, 0xffd84a, 0.5, A.range, 0.35); burst(ME.pos, 0xd8c8a8, 16, 7, 0.16, 10, 0.5); shake(0.4); }
 }
@@ -1860,7 +1859,7 @@ function updateHUDFrame(dt) {
   for (const id of ATK_ORDER) { const el = $('cd-' + id); if (!el) continue; const left = (ME.cds[id] || 0) - now; el.style.height = left > 0 ? Math.min(100, left / ATTACKS[id].cd * 100) + '%' : '0'; }
   $('charge').classList.toggle('hide', !ME.charging); if (ME.charging) $('charge-i').style.width = clamp(ME.charge / TUNE.chargeTime, 0, 1) * 100 + '%';
   const b = ME.boost && ME.boost.until > now; $('boost').classList.toggle('hide', !b);
-  if (b) $('boost').textContent = '🔥 FLIP BOOST +' + Math.round((ME.boost.mult - 1) * 100) + '% · ' + ME.boost.hits + ' hit' + (ME.boost.hits > 1 ? 's' : '') + ' · ' + Math.ceil(ME.boost.until - now) + 's';
+  if (b) $('boost').textContent = '🔥 FLIP BOOST +' + Math.round((ME.boost.mult - 1) * 100) + '% · ' + Math.ceil(ME.boost.until - now) + 's';
   if (flipHide > 0) { flipHide -= dt; if (flipHide <= 0) $('flip').classList.add('hide'); }
   const st = !TRAIN && nearStation();
   if (st && canPlay()) { $('prompt').textContent = 'Press E · ' + st.name; $('prompt').classList.remove('hide'); } else $('prompt').classList.add('hide');
@@ -1990,7 +1989,7 @@ function openHelp() {
   openModal(`<h2>❓ How to play</h2>
   <p><b>WASD</b> move · <b>mouse / touchpad</b> look and aim (click the game first; it works while you run) · <b>← → ↑ ↓</b> turn the camera with the keyboard · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> pick your attacks & keys (you have them all; equip 3, buy more slots in the Trophy Shop) · <b>C</b> first person / third person · <b>R</b> roll (dodge — you can't be hit while rolling) · <b>Esc</b> menu · mouse wheel zooms.</p>
   <p><b>Jumping:</b> hold <b>Shift</b> (or the jump key you picked in ⚔ Attacks & Keys) to charge, let go to jump. Longer charge = higher jump. You can always jump, even again in the air, to keep flipping longer.</p>
-  <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for your next ${TUNE.boostHits} hits.</p>
+  <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for ${TUNE.boostTime} seconds.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply how much you gain from training.</p>
   <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Pet Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}, the strongest bosses). Beat each world's final boss to open the next.</p>
