@@ -1697,7 +1697,7 @@ function blocked(B, msg) { dmgNum(B.pos.clone().setY(B.height + 0.4), '🛡', '#
 function bossDie(B) {
   B.dead = true; B.state = 'dead'; sfx('win'); shake(0.5); burst(B.pos.clone().setY(2), 0xffd84a, 40, 10, 0.2, 10, 1.2);
   if (MATCH) MATCH.excited = 3;
-  setTimeout(() => victory(B), 1600);
+  setTimeout(() => victory(B), 600);
 }
 /* the players a boss can hit: you, plus your friend in co-op (host only) */
 function bossTargets() { const t = []; if (!ME.dead) t.push({ pos: ME.pos, me: true }); if (MATCH && MATCH.mode === 'coop' && FOE && FOE.alive && !FOE.dead) t.push({ pos: FOE.pos, me: false }); return t; }
@@ -2088,13 +2088,13 @@ function victory(B) {
   if (!MATCH || MATCH.state === 'over') return; MATCH.state = 'over';
   const first = !S.beaten[B.def.id]; S.beaten[B.def.id] = (S.beaten[B.def.id] || 0) + 1; const got = Math.round(B.def.wins * (1 + 0.25 * upLv(S, 'trophy'))); S.wins += got; S.totalWins += got;
   const newAtk = null;
-  banner('VICTORY!', '+' + fmt(got) + ' 🏆 wins' + (newAtk ? ' · New attack: ' + ATTACKS[newAtk].name + '!' : ''), 3200);
-  const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('🔓 New boss: ' + nx.name), 1500);
-  if (first && B.def.id === 'shadow') setTimeout(() => { banner('🌋 WORLD 2 UNLOCKED!', 'Go through the purple portal in the gym', 3500); updateWorldPortal(); }, 3900);
-  if (first && B.def.id === 'shadowking') setTimeout(() => { banner('🌌 WORLD 3 UNLOCKED!', 'Go through the World Portal to Galaxy World', 3500); }, 3900);
+  banner('VICTORY!', '+' + fmt(got) + ' 🏆 wins' + (newAtk ? ' · New attack: ' + ATTACKS[newAtk].name + '!' : ''), 1500);
+  const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('🔓 New boss: ' + nx.name), 1700);
+  if (first && B.def.id === 'shadow') setTimeout(() => { banner('🌋 WORLD 2 UNLOCKED!', 'Go through the purple portal in the gym', 3500); updateWorldPortal(); }, 1700);
+  if (first && B.def.id === 'shadowking') setTimeout(() => { banner('🌌 WORLD 3 UNLOCKED!', 'Go through the World Portal to Galaxy World', 3500); }, 1700);
   if (first && B.def.id === 'voidlord') setTimeout(() => toast('🕳 You beat the Void Emperor! You are the champion of ALL the worlds!', 6000), 1500);
   const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0) || (B.def.id === 'shadowking' && e.world === 3 && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
-  saveGame(); setTimeout(() => leaveArena(), 3800);
+  saveGame(); setTimeout(() => leaveArena(), 1600);
 }
 function onMeKO() {
   sfx('fail');
@@ -2192,7 +2192,7 @@ function netMsg(ev, d) {
     if (d.k === 'poof') burst(BOSS.pos.clone().setY(1.2), 0x6a3a8a, 14, 5, 0.18, 0, 0.6);
     if (d.k === 'dizzy') { shake(0.5); dmgNum(BOSS.pos.clone().setY(BOSS.height + 0.5), 'DIZZY! ×2 damage', '#ffd84a', true); }
   }
-  else if (ev === 'bdead' && BOSS && !BOSS.dead) { BOSS.hp = 0; BOSS.dead = true; BOSS.state = 'dead'; sfx('win'); burst(BOSS.pos.clone().setY(2), 0xffd84a, 40, 10, 0.2, 10, 1.2); MATCH.excited = 3; setTimeout(() => victory(BOSS), 1600); }
+  else if (ev === 'bdead' && BOSS && !BOSS.dead) { BOSS.hp = 0; BOSS.dead = true; BOSS.state = 'dead'; sfx('win'); burst(BOSS.pos.clone().setY(2), 0xffd84a, 40, 10, 0.2, 10, 1.2); MATCH.excited = 3; setTimeout(() => victory(BOSS), 600); }
   else if (ev === 'ko' && MATCH && MATCH.mode === 'pvp') { if (FOE) FOE.dead = true; pvpRound(true); }
   else if (ev === 'dead' && MATCH && MATCH.mode === 'coop') { if (FOE) FOE.dead = true; coopCheckLose(); }
   else if (ev === 'lose' && MATCH && MATCH.mode === 'coop') coopLose();
