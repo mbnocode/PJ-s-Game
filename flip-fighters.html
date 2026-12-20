@@ -137,6 +137,10 @@ table.lb { width: 100%; border-collapse: collapse; } table.lb td, table.lb th { 
 .tcb.big { width: 92px; height: 92px; font-size: 34px; background: #ff8a1acc; border-color: #ffd84a; }
 .tcb.down { transform: scale(0.9); background: #ffd84acc; }
 body.touchui #attacks, body.touchui #lockmsg { display: none !important; }
+.multigrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.reelcard.multi { width: auto; margin: 0; height: 132px; animation: popin .35s ease-out both; }
+@keyframes popin { from { transform: scale(0.2) rotateY(180deg); opacity: 0; } to { transform: scale(1) rotateY(0); opacity: 1; } }
+@media (max-width: 700px) { .multigrid { grid-template-columns: repeat(3, 1fr); } }
 .okmsg { color: #5ee07a; font-weight: 700; }
 </style></head><body>
 <canvas id="cv"></canvas>
@@ -2799,7 +2803,7 @@ function openChests(msg) {
     return `<div class="chestrow" style="border-color:${C.css}">
       <div class="chestico" style="background:${C.rainbow ? 'linear-gradient(135deg,#ff5ad1,#ffd84a,#5ee07a,#4aa8ff)' : C.css}">🧰</div>
       <div style="flex:1"><b>${C.name} Chest</b><br><small>🗝 ${n} key${n === 1 ? '' : 's'} · ${keyUnlockText(t)} · arms ×${fmtMult(1 + armBonus(t, 0))}–×${fmtMult(1 + armBonus(t, 4))}</small></div>
-      <button class="btn ${n ? '' : 'ghost'}" ${n ? '' : 'disabled'} onclick="spinChest(${t})">Open</button></div>`;
+      <div style="display:flex;flex-direction:column;gap:4px"><button class="btn ${n ? '' : 'ghost'}" ${n ? '' : 'disabled'} onclick="spinChest(${t})">Open</button>${n >= 2 ? `<button class="btn blue" style="padding:4px 10px" onclick="openChestMany(${t})">Open ×${Math.min(10, n)}</button>` : ''}</div></div>`;
   }).join('');
   openModal(`<h2>🗝 Chests & Arms</h2>
     ${msg ? `<p class="okmsg">${msg}</p>` : ''}
@@ -2849,6 +2853,7 @@ function spinChest(t) {
     $('spin-res').innerHTML = `<h3 style="margin:8px 0;color:${ARM_RAR[r].css}">${ARM_RAR[r].name}! ${C.arms[r]} · ×${fmtMult(1 + armBonus(t, r))} strength${auto}</h3>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
       ${left ? `<button class="btn" onclick="spinChest(${t})">🧰 Open another (${left} key${left === 1 ? '' : 's'})</button>` : ''}
+      ${left >= 2 ? `<button class="btn blue" onclick="openChestMany(${t})">🧰 Open ×${Math.min(10, left)}</button>` : ''}
       <button class="btn blue" onclick="openArms()">💪 My arms</button>
       <button class="btn ghost" onclick="openChests()">◀ Chests</button>
       <button class="btn ghost" onclick="closeModal()">Done</button></div>`;
@@ -2917,6 +2922,27 @@ openFuse = function (tab) {
   _openPetFuse();
   const c = $('modal-c'), h = c.querySelector('h2'); if (h) { h.textContent = '⚡ Fusion'; h.insertAdjacentHTML('afterend', tabs); }
 };
+
+/* ---- open up to 10 chests at once: all the arms flip in one after another ---- */
+function openChestMany(t) {
+  armFix(S); if (SPIN) return;
+  const n = Math.min(10, S.chestKeys[t] || 0); if (n < 1) return;
+  S.chestKeys[t] -= n;
+  const got = [];
+  for (let i = 0; i < n; i++) { const r = rollArm(), k = armKey(t, r); S.armInv[k] = (S.armInv[k] || 0) + 1; got.push(r); }
+  if (typeof stAdd === 'function') stAdd('chests', n);
+  saveGame();
+  const C = CHESTS[t], best = Math.max(...got), left = S.chestKeys[t] || 0;
+  openModal(`<h2>🧰 ${n} ${C.name} Chests!</h2>
+    <div class="multigrid">${got.map((r, i) => `<div class="reelcard multi ${r === best && r >= 2 ? 'won' : ''}" style="animation-delay:${i * 0.22}s;border-color:${ARM_RAR[r].css};background:linear-gradient(180deg,${ARM_RAR[r].css}33,#0d1220)"><div class="armpic" style="background:${C.rainbow ? 'linear-gradient(135deg,#ff5ad1,#ffd84a,#5ee07a,#4aa8ff,#c06aff)' : C.css}">💪</div><b>${C.arms[r]}</b><small style="color:${ARM_RAR[r].css}">${ARM_RAR[r].name}</small><small>×${fmtMult(1 + armBonus(t, r))}</small></div>`).join('')}</div>
+    <p style="text-align:center;margin:10px 0 4px">Best: <b style="color:${ARM_RAR[best].css}">${ARM_RAR[best].name} ${C.arms[best]}</b>${S.armEq.some(e => e == null) ? ' — put arms on in 💪 My arms!' : ''}</p>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      ${left ? `<button class="btn" onclick="${left >= 2 ? 'openChestMany' : 'spinChest'}(${t})">🧰 Open ${left >= 2 ? '×' + Math.min(10, left) : 'another'} (${left} key${left === 1 ? '' : 's'} left)</button>` : ''}
+      <button class="btn blue" onclick="openArms()">💪 My arms</button><button class="btn ghost" onclick="openChests()">◀ Chests</button><button class="btn ghost" onclick="closeModal()">Done</button></div>`);
+  got.forEach((r, i) => setTimeout(() => sfx(r >= 3 ? 'win' : 'tick'), i * 220));
+  setTimeout(() => { if (best >= 3) shake(0.3); sfx('coin'); }, n * 220);
+  updateHUD();
+}
 
 /* ---- hook into the rest of the game ---- */
 const _victoryNoKeys = victory;
@@ -3240,7 +3266,8 @@ achLine('fuse', '⚡', 'Fusion Master', 'fuses', [1, 10, 50], n => `Fuse ${n} ti
 achLine('pvp', '🥊', 'Duelist', 'pvp', [1, 10, 50], n => `Win ${n} online battle${n > 1 ? 's' : ''}`);
 achLine('trade', '🤝', 'Trader', 'trades', [1, 10], n => `Finish ${n} trade${n > 1 ? 's' : ''}`);
 achLine('paint', '🌈', 'Painter', 'paints', [1, 10], n => `Paint ${n} pet${n > 1 ? 's' : ''} in the Rainbow Machine`);
-function achReward(A) { return { keys: 1 + A.lvl * 2, tok: A.lvl >= 2 ? A.lvl - 1 : 0, tro: (A.lvl + 1) * 2 * trophyUnit() }; }
+// (v54: much smaller than before — achievements are mostly for bragging)
+function achReward(A) { return { tro: Math.max(1, Math.round((A.lvl + 1) * 0.5 * trophyUnit())), keys: A.lvl >= 2 ? 1 : 0, tok: A.lvl >= 4 ? 1 : 0 }; }
 function achDone(A) { return stGet(A.st) >= A.n; }
 function claimAch(id) {
   const A = ACH.find(a => a.id === id); if (!A || S.ach[id] || !achDone(A)) return;
