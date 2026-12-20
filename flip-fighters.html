@@ -193,7 +193,7 @@ const TUNE = {
   levelBonus: 0.25,                               // each weight level adds +25% per rep on top of the weight (level 10 = ×3.5)
   unlockAt: 50,                                   // next weight unlocks when that stat ≥ 50 × the new weight
   repTime: 1,                                     // training is automatic: one rep every 1 s
-  worldTrain: [1, 1, 2, 4, 8],                    // World 2 machines give 2× training, World 3 give 4×, World 4 give 8×
+  worldTrain: [1, 1, 2, 4, 8, 16],                // training boost in each world: 1, 2, 4, 8, 16
   rebirthNeed: 200000, rebirthGrow: 2,            // first rebirth at 200K strength, each next one needs 2× more (×5 and ×10 rebirths need what the 5th / 10th would)
   rebirthBonus: 1,                                // each rebirth = +100% training forever
   fuseBoost: 2.5, fuseMax: 5,                     // World 2 Pet Fusion: 2 same pets → 1 pet with 2.5× bonus (up to level 5)
@@ -232,25 +232,32 @@ const BOSSES = [
   { id: 'inferno', world: 2, ai: 'bull', look: 'inferno', special: 'trail', fx: 0xffa21a, name: 'Lava Rhino', em: '🦏', hp: 10500000000,  dmg: 11700000,  rec: 700000000,    wins: 320, color: 0xffd21a, arena: 0xff2a1a, note: 'Charges and leaves a trail of FIRE. Make it crash into the wall.' },
   { id: 'volcano', world: 2, ai: 'titan', look: 'volcano', special: 'pull', fx: 0xff3a1a, name: 'Living Volcano', em: '🌋', hp: 45000000000,  dmg: 50000000,  rec: 3000000000,   wins: 500, color: 0xff3a1a, arena: 0xff6a1a, note: 'A walking volcano. It SUCKS you in, erupts shockwaves and rains rocks.' },
   { id: 'shadowking', world: 2, ai: 'shadow', look: 'shadowking', special: 'shots', fx: 0xff1a4a, name: 'Flame Ninja King', em: '👑', hp: 225000000000, dmg: 250000000, rec: 15000000000, wins: 800, color: 0x1a0a14, arena: 0xff1a4a, note: 'Fast flame swords, teleports and fire slashes. The Volcano World final boss.' },
-  // ---- WORLD 3: Toxic World (unlocks after the Shadow King) — goes with the Mutation Lab ----
-  { id: 'meteor',  world: 3, ai: 'sam', look: 'sludge', special: 'pull', fx: 0x7dff3a, name: 'Sludge Brute', em: '🧪', hp: 1.2e12,  dmg: 1.35e9,  rec: 8e10,   wins: 1200,  color: 0x2a1a5a, arena: 0x3aff6a, note: 'A huge pile of toxic sludge with barrels spinning around it. It PULLS you in!' },
-  { id: 'starhawk',world: 3, ai: 'sky', look: 'toxbat', special: 'shots', fx: 0xc8ff3a, name: 'Acid Bat', em: '🦇', hp: 6e12,    dmg: 6.7e9,   rec: 4e11,   wins: 1900,  color: 0x5affff, arena: 0x9aff3a, note: 'A giant mutant bat. Only AIR hits work. Dodge its acid blobs!' },
-  { id: 'crystal', world: 3, ai: 'turtle', look: 'scorpion', special: 'webs', fx: 0x7dff3a, name: 'Mutant Scorpion', em: '🦂', hp: 3e13,    dmg: 3.3e10,  rec: 2e12,   wins: 3000,  color: 0xff8aff, arena: 0x5aff5a, note: 'Armored plates and a glowing stinger. Its slime WEBS slow you down.' },
-  { id: 'comet',   world: 3, ai: 'bull', look: 'rat', special: 'trail', fx: 0x9aff3a, name: 'Radioactive Rat', em: '🐀', hp: 1.5e14,  dmg: 1.7e11,  rec: 1e13,   wins: 4500, color: 0x5a8aff, arena: 0x7aff3a, note: 'A giant glowing rat. It charges and leaves a slime trail.' },
-  { id: 'nebula',  world: 3, ai: 'titan', look: 'kraken', special: 'shots', fx: 0xb8ff3a, name: 'Sewer Kraken', em: '🐙', hp: 7.5e14,  dmg: 8.3e11,  rec: 5e13,   wins: 7000, color: 0xb48aff, arena: 0x8aff5a, note: 'A huge kraken from the sewers. Shockwaves, acid storms and shots.' },
-  { id: 'voidlord',world: 3, ai: 'shadow', look: 'hazmat', special: 'pull', fx: 0x7dff3a, name: 'Toxic Overlord', em: '☢', hp: 3.75e15, dmg: 4.2e12,  rec: 2.5e14, wins: 12000, color: 0x0a0a1a, arena: 0x5aff3a, note: 'The Toxic World final boss: a giant hazmat mutant with a gas mask. It pulls you in!' },
-  // ---- WORLD 4: Galaxy World (unlocks after the Toxic Overlord) — a LOT stronger ----
-  { id: 'moonsmash', world: 4, ai: 'sam',    look: 'meteor',   special: 'pull',    fx: 0x8a5aff, name: 'Moon Smasher',     em: '🌑', hp: 1, dmg: 1, rec: 1, wins: 20000,  color: 0x2a1a5a, arena: 0x8a5aff, note: 'A cratered rock with moons spinning around it. Its GRAVITY pulls you in!' },
-  { id: 'starray',   world: 4, ai: 'sky',    look: 'starhawk', special: 'shots',   fx: 0x5affff, name: 'Star Ray',         em: '🌠', hp: 1, dmg: 1, rec: 1, wins: 30000,  color: 0x5affff, arena: 0x3ad8ff, note: 'A giant space manta. Only AIR hits work. Dodge its star lasers!' },
-  { id: 'crystalsp', world: 4, ai: 'turtle', look: 'crystal',  special: 'webs',    fx: 0xff8aff, name: 'Crystal Spider',   em: '🕷', hp: 1, dmg: 1, rec: 1, wins: 45000,  color: 0xff8aff, arena: 0xff5aff, note: 'Crystal armor and sticky WEBS that slow you down.' },
-  { id: 'cometshark',world: 4, ai: 'bull',   look: 'comet',    special: 'trail',   fx: 0x5a8aff, name: 'Comet Shark',      em: '🦈', hp: 1, dmg: 1, rec: 1, wins: 65000,  color: 0x5a8aff, arena: 0x5a6aff, note: 'Swims through space at crazy speed and leaves ice trails.' },
-  { id: 'nebjelly',  world: 4, ai: 'titan',  look: 'nebula',   special: 'shots',   fx: 0xb48aff, name: 'Nebula Jellyfish', em: '🪼', hp: 1, dmg: 1, rec: 1, wins: 90000,  color: 0xb48aff, arena: 0xc77dff, note: 'A giant glowing jellyfish. Shockwaves, star storms and zaps.' },
-  { id: 'voidemp',   world: 4, ai: 'shadow', look: 'voidlord', special: 'pull',    fx: 0x6a3aff, name: 'Void Emperor',     em: '🕳', hp: 3.75e20, dmg: 4.2e17, rec: 2.5e19, wins: 130000, color: 0x0a0a1a, arena: 0x6a3aff, note: 'The final boss of the whole game: a black hole with eyes. It pulls you in!' },
+  // ---- WORLD 3: Beach World (unlocks after the Flame Ninja King) ----
+  { id: 'sandcastle', world: 3, ai: 'sam',    look: 'sandcastle', special: 'webs',   fx: 0xe8c878, name: 'Sandcastle Golem', em: '🏰', hp: 1, dmg: 1, rec: 1, wins: 1200,  color: 0xe8c878, arena: 0x5ad8ff, note: 'A giant walking sandcastle. Its QUICKSAND slows you down!' },
+  { id: 'seagull',    world: 3, ai: 'sky',    look: 'seagull',    special: 'shots',  fx: 0xffffff, name: 'Mega Seagull',     em: '🐦', hp: 1, dmg: 1, rec: 1, wins: 1900,  color: 0xffffff, arena: 0x8ad8ff, note: 'It steals snacks and throws fish. Only AIR hits work!' },
+  { id: 'puffer',     world: 3, ai: 'turtle', look: 'puffer',     special: 'shots',  fx: 0xffd21a, name: 'Puffer King',      em: '🐡', hp: 1, dmg: 1, rec: 1, wins: 3000,  color: 0xffd21a, arena: 0x3ac8ff, note: 'It puffs up into a spiky ball (armor!). Heavy hits pop it.' },
+  { id: 'greatwhite', world: 3, ai: 'bull',   look: 'shark',      special: 'trail',  fx: 0x5ad8ff, name: 'Great White',      em: '🦈', hp: 1, dmg: 1, rec: 1, wins: 4500,  color: 0x8a9aaa, arena: 0x2a8aff, note: 'Charges through the sand and leaves a splash trail. Make it hit the wall!' },
+  { id: 'boxjelly',   world: 3, ai: 'titan',  look: 'beachjelly', special: 'shots',  fx: 0xff8ad8, name: 'Giant Jellyfish',  em: '🪼', hp: 1, dmg: 1, rec: 1, wins: 7000,  color: 0xff8ad8, arena: 0xff8ad8, note: 'Stinging shockwaves and zaps. Keep jumping!' },
+  { id: 'pirate',     world: 3, ai: 'shadow', look: 'pirate',     special: 'shots',  fx: 0xffa21a, name: 'Captain Cutlass',  em: '🏴‍☠️', hp: 1.9e14, dmg: 2.1e11, rec: 1.25e13, wins: 12000, color: 0x5a3a1a, arena: 0xffa21a, note: 'The Beach World final boss: a pirate captain with a hook and cannonballs.' },
+  // ---- WORLD 4: Mutant World (toxic) — goes with the Mutation Lab ----
+  { id: 'meteor',  world: 4, ai: 'sam', look: 'sludge', special: 'pull', fx: 0x7dff3a, name: 'Sludge Brute', em: '🧪', hp: 1.2e12,  dmg: 1.35e9,  rec: 8e10,   wins: 20000,  color: 0x2a1a5a, arena: 0x3aff6a, note: 'A huge pile of toxic sludge with barrels spinning around it. It PULLS you in!' },
+  { id: 'starhawk',world: 4, ai: 'sky', look: 'toxbat', special: 'shots', fx: 0xc8ff3a, name: 'Acid Bat', em: '🦇', hp: 6e12,    dmg: 6.7e9,   rec: 4e11,   wins: 30000,  color: 0x5affff, arena: 0x9aff3a, note: 'A giant mutant bat. Only AIR hits work. Dodge its acid blobs!' },
+  { id: 'crystal', world: 4, ai: 'turtle', look: 'scorpion', special: 'webs', fx: 0x7dff3a, name: 'Mutant Scorpion', em: '🦂', hp: 3e13,    dmg: 3.3e10,  rec: 2e12,   wins: 45000,  color: 0xff8aff, arena: 0x5aff5a, note: 'Armored plates and a glowing stinger. Its slime WEBS slow you down.' },
+  { id: 'comet',   world: 4, ai: 'bull', look: 'rat', special: 'trail', fx: 0x9aff3a, name: 'Radioactive Rat', em: '🐀', hp: 1.5e14,  dmg: 1.7e11,  rec: 1e13,   wins: 65000, color: 0x5a8aff, arena: 0x7aff3a, note: 'A giant glowing rat. It charges and leaves a slime trail.' },
+  { id: 'nebula',  world: 4, ai: 'titan', look: 'kraken', special: 'shots', fx: 0xb8ff3a, name: 'Sewer Kraken', em: '🐙', hp: 7.5e14,  dmg: 8.3e11,  rec: 5e13,   wins: 90000, color: 0xb48aff, arena: 0x8aff5a, note: 'A huge kraken from the sewers. Shockwaves, acid storms and shots.' },
+  { id: 'voidlord',world: 4, ai: 'shadow', look: 'hazmat', special: 'pull', fx: 0x7dff3a, name: 'Toxic Overlord', em: '☢', hp: 3.75e17, dmg: 4.2e14, rec: 2.5e16, wins: 130000, color: 0x0a0a1a, arena: 0x5aff3a, note: 'The Mutant World final boss: a giant hazmat mutant with a gas mask. It pulls you in!' },
+  // ---- WORLD 5: Prehistoric Land (unlocks after the Toxic Overlord) — a LOT stronger ----
+  { id: 'caveman',    world: 5, ai: 'sam',    look: 'caveman',    special: 'puddles', fx: 0x2a2a2a, name: 'Caveman Brute',    em: '🪨', hp: 1, dmg: 1, rec: 1, wins: 200000,  color: 0x8a5a3a, arena: 0xffa24a, note: 'A huge caveman with a club. He makes sticky TAR PITS — get out of them!' },
+  { id: 'ptero',      world: 5, ai: 'sky',    look: 'ptero',      special: 'shots',   fx: 0xa08a6a, name: 'Pterodactyl',      em: '🦅', hp: 1, dmg: 1, rec: 1, wins: 300000,  color: 0xc87a4a, arena: 0xffb86a, note: 'It dives from the sky and drops rocks. Only AIR hits work!' },
+  { id: 'ankylo',     world: 5, ai: 'turtle', look: 'ankylo',     special: 'webs',    fx: 0x3a2a1a, name: 'Ankylosaurus',     em: '🦕', hp: 1, dmg: 1, rec: 1, wins: 450000,  color: 0x7a8a4a, arena: 0x9aca5a, note: 'Spiky armor and a club tail. Heavy hits break the armor. Watch the mud!' },
+  { id: 'trike',      world: 5, ai: 'bull',   look: 'trike',      special: 'trail',   fx: 0xc8a06a, name: 'Triceratops',      em: '🦏', hp: 1, dmg: 1, rec: 1, wins: 650000,  color: 0x6a8a5a, arena: 0xd8a04a, note: 'Three horns and a big charge. Make it crash into the wall!' },
+  { id: 'bronto',     world: 5, ai: 'titan',  look: 'bronto',     special: 'pull',    fx: 0x8aca6a, name: 'Brontosaurus',     em: '🦕', hp: 1, dmg: 1, rec: 1, wins: 900000,  color: 0x6a9a6a, arena: 0x7aca5a, note: 'So big the ground shakes. Its stomps pull you in!' },
+  { id: 'trex',       world: 5, ai: 'shadow', look: 'trex',       special: 'puddles', fx: 0xff5a1a, name: 'T-Rex King',       em: '🦖', hp: 3.75e20, dmg: 4.2e17, rec: 2.5e19, wins: 1300000, color: 0x5a6a3a, arena: 0xff6a2a, note: 'The final boss of the whole game: the T-Rex King. Fast bites, huge leaps, ground quakes.' },
 ];
 
 BOSSES.forEach(b => { b.hp *= TUNE.bossPower; b.dmg *= TUNE.bossPower; b.rec *= TUNE.bossPower; });
 // each world's first boss is a little easier (80%) than the previous world's final boss; the bosses in between go up smoothly to that world's final boss
-[2, 3, 4].forEach(w => {
+[2, 3, 4, 5].forEach(w => {
   const list = BOSSES.filter(b => b.world === w), prev = BOSSES.filter(b => b.world === w - 1).pop(), first = list[0], last = list[list.length - 1];
   ['hp', 'dmg', 'rec'].forEach(k => { const a = prev[k] * 0.8, z = last[k]; list.forEach((b, i) => { if (i < list.length - 1) b[k] = Math.round(a * Math.pow(z / a, i / (list.length - 1))); }); });
 });
@@ -288,6 +295,18 @@ const PETS = {
   astrofox:{ name: 'Nebula Fox',   em: '🦊', rar: 'Epic',      body: 0x8a5aff, ears: 'point', tail: 1, glow: 0xff8aff },
   cosmodragon2:{ name: 'Cosmic Dragon', em: '🐉', rar: 'Legendary', body: 0x3a2aa0, horn: 0x5affff, wings: 1, fly: 1, tail: 1, glow: 0x5affff, big: 1 },
   voidcat2:{ name: 'Void Cat',     em: '🐈‍⬛', rar: 'Mythic',   body: 0x111122, ears: 'point', tail: 1, glow: 0xb48aff, fly: 1 },
+  crabby:  { name: 'Crabby',       em: '🦀', rar: 'Common',    body: 0xe84a2a, eyesTop: 1 },
+  beachpup:{ name: 'Beach Pup',    em: '🐕', rar: 'Rare',      body: 0xf0d8a0, ears: 'flop', tail: 1 },
+  dolphin: { name: 'Dolphin',      em: '🐬', rar: 'Epic',      body: 0x5aa8e8, tail: 1, fly: 1 },
+  parrot:  { name: 'Parrot',       em: '🦜', rar: 'Legendary', body: 0x2ad84a, beak: 1, wings: 1, fly: 1, glow: 0xffd21a },
+  seadragon:{ name: 'Sea Dragon',  em: '🐉', rar: 'Mythic',    body: 0x2a8ad8, horn: 0x8affff, wings: 1, fly: 1, tail: 1, glow: 0x5affff, big: 1 },
+  mermcat: { name: 'Mer-Cat',      em: '🧜', rar: 'Mythic',    body: 0xff8ad8, ears: 'point', tail: 1, glow: 0x5affff, fly: 1 },
+  raptor:  { name: 'Baby Raptor',  em: '🦖', rar: 'Rare',      body: 0x8aa04a, tail: 1, eyesTop: 1 },
+  trikebaby:{ name: 'Baby Trike',  em: '🦏', rar: 'Epic',      body: 0x6a9a5a, horn: 0xfff0c0, tail: 1 },
+  pteropup:{ name: 'Ptero Pup',    em: '🦅', rar: 'Legendary', body: 0xc87a4a, beak: 1, wings: 1, fly: 1 },
+  trexbaby:{ name: 'Baby T-Rex',   em: '🦖', rar: 'Mythic',    body: 0x5a7a3a, tail: 1, eyesTop: 1, big: 1, glow: 0xffa21a },
+  mammoth: { name: 'Woolly Mammoth', em: '🦣', rar: 'Mythic',  body: 0x7a5a3a, ears: 'flop', horn: 0xfff0d0, big: 1, glow: 0xffd8a0 },
+  dinoking:{ name: 'Dino King',    em: '👑', rar: 'Mythic',    body: 0x3a5a2a, horn: 0xffd21a, wings: 1, fly: 1, tail: 1, glow: 0xffd21a, big: 1 },
   galaxy:  { name: 'Galaxy Whale', em: '🐋', rar: 'Mythic',    body: 0x3a2aa0, fly: 1, tail: 1, glow: 0xff5ad1, big: 1 },
 };
 const EGGS = [
@@ -297,11 +316,15 @@ const EGGS = [
   { id: 'cosmic', world: 1, name: 'Cosmic Egg', em: '🌌', power: 20, cost: 80, needBoss: 5,  color: 0x2a2a6a, spots: 0xff5ad1, pool: { robocat: 40, alien: 30, starcat: 18, dragon: 8, galaxy: 3, phoenix: 1 } },
   { id: 'magma',  world: 2, name: 'Magma Egg',  em: '🔥', power: 60,  cost: 300, needBoss: -1, color: 0xff5a1a, spots: 0x3a1a0a, pool: { lavapup: 35, embercat: 30, salamander: 18, lavagolem: 12, phoenix: 4, inferno: 1 } },
   { id: 'dragon', world: 2, name: 'Dragon Egg', em: '🐲', power: 200, cost: 1500, needBoss: 9,  color: 0x8a1a2a, spots: 0xffd21a, pool: { embercat: 35, lavagolem: 30, dragon: 20, phoenix: 10, inferno: 5 } },
-  { id: 'star',   world: 3, name: 'Toxic Egg',  em: '🧪', power: 700,  cost: 6000,  needBoss: -1, color: 0x5aff3a, spots: 0x1a3a1a, pool: { starcat: 35, nebfox: 30, alien: 20, cosmodragon: 10, galaxy: 5 } },
-  { id: 'void',   world: 3, name: 'Radioactive Egg', em: '☢', power: 2500, cost: 25000, needBoss: 14, color: 0x1a2a0a, spots: 0xc8ff3a, pool: { nebfox: 35, cosmodragon: 30, galaxy: 20, inferno: 10, voidcat: 5 } },
+  { id: 'star',   world: 4, name: 'Toxic Egg',  em: '🧪', power: 12000,  cost: 150000, needBoss: -1, color: 0x5aff3a, spots: 0x1a3a1a, pool: { starcat: 35, nebfox: 30, alien: 20, cosmodragon: 10, galaxy: 5 } },
+  { id: 'void',   world: 4, name: 'Radioactive Egg', em: '☢', power: 50000, cost: 600000, needBoss: 20, color: 0x1a2a0a, spots: 0xc8ff3a, pool: { nebfox: 35, cosmodragon: 30, galaxy: 20, inferno: 10, voidcat: 5 } },
   { id: 'phoenixegg', world: 2, name: 'Phoenix Egg', em: '🪺', power: 450, cost: 5000, needBoss: 10, color: 0xffa21a, spots: 0xff2a1a, pool: { lavagolem: 30, dragon: 25, magmaserpent: 20, phoenix: 15, inferno: 10 } },
-  { id: 'starw4', world: 4, name: 'Star Egg',   em: '⭐', power: 12000, cost: 150000, needBoss: -1, color: 0x2a2a8a, spots: 0xfff36b, pool: { starcat: 30, astrofox: 30, galaxy: 15, cosmodragon2: 15, alien: 10 } },
-  { id: 'blackhole', world: 4, name: 'Black Hole Egg', em: '🕳', power: 50000, cost: 600000, needBoss: 20, color: 0x0a0a1a, spots: 0x8a5aff, pool: { astrofox: 30, cosmodragon2: 30, galaxy: 20, voidcat2: 15, phoenix: 5 } },
+  { id: 'starw4', world: 0, name: 'Star Egg',   em: '⭐', power: 12000, cost: 150000, needBoss: -1, color: 0x2a2a8a, spots: 0xfff36b, pool: { starcat: 30, astrofox: 30, galaxy: 15, cosmodragon2: 15, alien: 10 } },
+  { id: 'blackhole', world: 0, name: 'Black Hole Egg', em: '🕳', power: 50000, cost: 600000, needBoss: 20, color: 0x0a0a1a, spots: 0x8a5aff, pool: { astrofox: 30, cosmodragon2: 30, galaxy: 20, voidcat2: 15, phoenix: 5 } },
+  { id: 'shell',  world: 3, name: 'Shell Egg',  em: '🐚', power: 700,    cost: 6000,    needBoss: -1, color: 0xffd8c8, spots: 0xff8a8a, pool: { crabby: 35, beachpup: 30, dolphin: 20, parrot: 12, seadragon: 3 } },
+  { id: 'pearl',  world: 3, name: 'Pearl Egg',  em: '🦪', power: 2500,   cost: 25000,   needBoss: 14, color: 0xf0f0ff, spots: 0x8ad8ff, pool: { crabby: 30, dolphin: 30, parrot: 25, seadragon: 12, mermcat: 3 } },
+  { id: 'dino',   world: 5, name: 'Dino Egg',   em: '🦕', power: 150000, cost: 2000000, needBoss: -1, color: 0xc8d88a, spots: 0x5a7a3a, pool: { raptor: 35, trikebaby: 30, pteropup: 20, trexbaby: 12, mammoth: 3 } },
+  { id: 'fossil', world: 5, name: 'Fossil Egg', em: '🦴', power: 600000, cost: 8000000, needBoss: 26, color: 0xe8e0d0, spots: 0x8a7a6a, pool: { trikebaby: 30, pteropup: 30, trexbaby: 25, mammoth: 12, dinoking: 3 } },
 ];
 /* World 3 mutations: rarity decides the multiplier on the pet's bonus */
 const MUTATIONS = [
@@ -374,8 +397,9 @@ function maxHP(f) { return Math.round((TUNE.baseHealth + strength(f) * TUNE.heal
 function baseDmg(f) { return TUNE.baseDamage + power(f) * TUNE.damagePerStrength; }
 function world2Open(f) { return !!f.beaten.shadow; }
 function world3Open(f) { return !!f.beaten.shadowking; }
-function world4Open(f) { return !!f.beaten.voidlord; }
-function worldOpen(f, w) { return w === 1 || (w === 2 && world2Open(f)) || (w === 3 && world3Open(f)) || (w === 4 && world4Open(f)); }
+function world4Open(f) { return !!f.beaten.pirate; }
+function world5Open(f) { return !!f.beaten.voidlord; }
+function worldOpen(f, w) { return w === 1 || (w === 2 && world2Open(f)) || (w === 3 && world3Open(f)) || (w === 4 && world4Open(f)) || (w === 5 && world5Open(f)); }
 function worldBosses(w) { return BOSSES.map((b, i) => i).filter(i => (BOSSES[i].world || 1) === w); }
 function bossUnlocked(f, i) {
   const w = BOSSES[i].world || 1, list = worldBosses(w), k = list.indexOf(i);
@@ -874,6 +898,130 @@ Object.assign(BOSS_LOOKS, {
     U.anim = (B, dt, s) => { if (Math.random() < 0.2) burst(new THREE.Vector3(B.pos.x + rnd(-0.5, 0.5), 2.6, B.pos.z + rnd(-0.5, 0.5)), 0x7dff3a, 1, 0.6, 0.12, -2, 0.8); };
   },
 });
+
+/* ---- World 3 (Beach World) and World 5 (Prehistoric Land) bosses ---- */
+function recolor(inner, toward, amt) { const c = new THREE.Color(toward); inner.traverse(m => { if (m.isMesh && m.material && m.material.color) { m.material = m.material.clone(); m.material.color.lerp(c, amt); if (m.material.emissive && m.material.emissiveIntensity > 0.2) m.material.emissive.lerp(c, amt); } }); }
+Object.assign(BOSS_LOOKS, {
+  sandcastle(inner, U) {   // Sandcastle Golem: towers, a flag and a gate mouth
+    const sand = mat(0xe8c878, { roughness: 1, flatShading: true }), dark = mat(0xc8a058, { roughness: 1 });
+    inner.add(mesh(GEO.box, sand, 2.6, 2.2, 2.2, 0, 2.0, 0));
+    [[-1.2, -1], [1.2, -1], [-1.2, 1], [1.2, 1]].forEach(([x, z]) => { inner.add(mesh(GEO.cyl, sand, 0.55, 3.4, 0.55, x, 1.7, z)); inner.add(mesh(GEO.cone, dark, 0.65, 0.8, 0.65, x, 3.8, z)); });
+    for (let i = 0; i < 5; i++) inner.add(mesh(GEO.box, sand, 0.35, 0.4, 0.3, -1 + i * 0.5, 3.3, 1.1));
+    inner.add(mesh(GEO.cyl, mat(0x5a3a1a), 0.03, 1.4, 0.03, 0, 4.0, 0)); const flag = mesh(GEO.box, mat(0xff3a3a), 0.6, 0.35, 0.02, 0.3, 4.5, 0); inner.add(flag); U.parts.flag = flag;
+    inner.add(mesh(GEO.box, mat(0x3a2a1a), 0.8, 1.0, 0.1, 0, 1.6, 1.11)); eyePair(inner, 0.5, 2.6, 1.12, 0.14, 0x2a8aff);
+    for (let i = 0; i < 6; i++) inner.add(mesh(GEO.sphere, mat([0xffffff, 0xff8a8a, 0xffd8a0][i % 3]), 0.12, 0.08, 0.12, -1 + (i % 3) * 1, 1.0 + Math.floor(i / 3) * 0.6, 1.12, false));
+    U.parts.armL = limb(inner, -1.7, 2.8, 0, 0.4, 1.0, sand); U.parts.armR = limb(inner, 1.7, 2.8, 0, 0.4, 1.0, sand);
+    [U.parts.armL, U.parts.armR].forEach(a => a.add(mesh(GEO.box, sand, 0.8, 0.8, 0.8, 0, -1.9, 0)));
+    U.radius = 1.7; U.height = 4.6;
+    U.anim = (B, dt, s, k) => { U.parts.flag.rotation.y = Math.sin(now * 6) * 0.3; const sw = s === 'chase' ? Math.sin(now * 4) * 0.4 : 0; U.parts.armL.rotation.x = s === 'smash' ? -2.6 * k : sw; U.parts.armR.rotation.x = s === 'smash' ? -2.6 * k : -sw; if (s === 'chase' && Math.random() < 0.1) burst(new THREE.Vector3(B.pos.x + rnd(-1, 1), 0.3, B.pos.z + rnd(-1, 1)), 0xe8c878, 1, 1.5, 0.12, 6, 0.5); };
+  },
+  seagull(inner, U) {   // Mega Seagull: white bird, orange beak, grumpy eyebrows
+    const white = mat(0xf8f8f8), grey = mat(0x9aa4b0), orange = mat(0xffa21a);
+    inner.add(mesh(GEO.sphere, white, 1.0, 0.95, 1.4, 0, 2.5, 0));
+    const head = new THREE.Group(); head.position.set(0, 3.4, 1.0); inner.add(head); head.add(mesh(GEO.sphere, white, 0.6));
+    const beak = mesh(GEO.cone, orange, 0.18, 0.8, 0.18, 0, -0.05, 0.7); beak.rotation.x = Math.PI / 2; head.add(beak); head.add(mesh(GEO.sphere, mat(0xff3a1a), 0.05, 0.05, 0.05, 0, -0.12, 0.95));
+    eyePair(head, 0.25, 0.12, 0.48, 0.09, 0x111111); [-1, 1].forEach(k => { const b = mesh(GEO.box, mat(0x333333), 0.25, 0.05, 0.05, 0.25 * k, 0.28, 0.5); b.rotation.z = 0.4 * k; head.add(b); });
+    U.parts.wings = [-1, 1].map(k => { const w = new THREE.Group(); w.position.set(0.9 * k, 2.8, 0); const p = mesh(GEO.box, grey, 2.6, 0.12, 1.0, 1.3 * k, 0, 0); w.add(p); w.add(mesh(GEO.box, mat(0x222222), 0.6, 0.13, 1.0, 2.4 * k, 0, 0)); inner.add(w); return w; });
+    const tail = mesh(GEO.box, white, 0.8, 0.1, 0.8, 0, 2.5, -1.5); inner.add(tail);
+    [-0.3, 0.3].forEach(x => inner.add(mesh(GEO.cyl, orange, 0.06, 1.2, 0.06, x, 1.2, 0)));
+    U.parts.shield = mesh(GEO.sphere, new THREE.MeshStandardMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.16, emissive: 0x5ab8ff, emissiveIntensity: 0.5, depthWrite: false }), 2.8, 2.2, 2.8, 0, 2.6, 0, false); inner.add(U.parts.shield); U.parts.shield.userData.keep = 1;
+    U.radius = 1.4; U.height = 4.0;
+    U.anim = (B, dt, s) => { U.parts.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(now * (s === 'rise' ? 15 : 7)) * 0.45); };
+  },
+  puffer(inner, U) {   // Puffer King: a round yellow fish with spikes (the spikes are its armor) and a crown
+    const body = mat(0xffd21a, { roughness: 0.4 }), belly = mat(0xfff4c8), gold = mat(0xffd21a, { metalness: 0.8, roughness: 0.2 });
+    inner.add(mesh(GEO.sphere, body, 1.7, 1.6, 1.7, 0, 2.2, 0)); inner.add(mesh(GEO.sphere, belly, 1.5, 1.3, 1.4, 0, 1.9, 0.3));
+    U.parts.armor = [];
+    for (let i = 0; i < 26; i++) { const t = Math.acos(1 - 2 * (i + 0.5) / 26), p = i * 2.4; const x = Math.sin(t) * Math.cos(p), y = Math.cos(t), z = Math.sin(t) * Math.sin(p); const sp = mesh(GEO.cone, mat(0xe8a01a), 0.12, 0.6, 0.12, x * 1.75, 2.2 + y * 1.65, z * 1.75); sp.lookAt(x * 10, 2.2 + y * 10, z * 10); sp.rotateX(Math.PI / 2); inner.add(sp); U.parts.armor.push(sp); }
+    eyePair(inner, 0.6, 2.7, 1.45, 0.25, 0xffffff); [-1, 1].forEach(k => inner.add(mesh(GEO.sphere, mat(0x111111), 0.12, 0.12, 0.08, 0.6 * k, 2.7, 1.68, false)));
+    inner.add(mesh(GEO.torus, mat(0xe86a4a), 0.25, 0.25, 0.6, 0, 1.9, 1.62, false));
+    [-1, 1].forEach(k => { const f = mesh(GEO.cone, mat(0xffa21a), 0.4, 0.8, 0.1, 1.8 * k, 2.0, 0); f.rotation.z = k * Math.PI / 2; inner.add(f); });
+    const tail = mesh(GEO.cone, mat(0xffa21a), 0.6, 1.0, 0.12, 0, 2.2, -2.0); tail.rotation.x = -Math.PI / 2; inner.add(tail);
+    for (let i = 0; i < 5; i++) inner.add(mesh(GEO.cone, gold, 0.1, 0.35, 0.1, Math.sin(i * 1.26) * 0.4, 4.0, Math.cos(i * 1.26) * 0.4)); inner.add(mesh(GEO.cyl, gold, 0.45, 0.15, 0.45, 0, 3.8, 0));
+    U.radius = 1.9; U.height = 4.2;
+    U.anim = (B, dt, s) => { const p = s === 'shellspin' || s === 'special' ? 1.15 : 1 + Math.sin(now * 2) * 0.03; inner.children[0].scale.set(1.7 * p, 1.6 * p, 1.7 * p); inner.position.y += 0.3 + Math.sin(now * 1.6) * 0.15; };
+  },
+  shark(inner, U) { BOSS_LOOKS.comet(inner, U); recolor(inner, 0x8a9aaa, 0.6); },          // Great White (the space shark, in beach colors)
+  beachjelly(inner, U) { BOSS_LOOKS.nebula(inner, U); recolor(inner, 0xff8ad8, 0.45); },     // Giant Jellyfish (pink sea jelly)
+  pirate(inner, U) {   // Captain Cutlass: pirate hat, eye patch, hook, sword, red coat
+    const f = makeFighter({ skin: '#e0ac69', shirt: '#b8211a', glove: '#3a2a1a', pants: 0x2a2a3a }); f.scale.setScalar(1.45); inner.add(f); U.fighter = f; const P = f.userData.P;
+    const hat = new THREE.Group(); hat.position.y = 0.2; P.head.add(hat); hat.add(mesh(GEO.box, mat(0x111111), 0.75, 0.12, 0.45, 0, 0.02, 0)); hat.add(mesh(GEO.sphere, mat(0x111111), 0.27, 0.22, 0.27, 0, 0.12, 0)); hat.add(mesh(GEO.box, mat(0xffffff), 0.1, 0.1, 0.02, 0, 0.12, 0.27));
+    P.head.add(mesh(GEO.sphere, mat(0x111111), 0.07, 0.07, 0.03, 0.09, 0.0, 0.24, false)); const strap = mesh(GEO.torus, mat(0x111111), 0.26, 0.26, 0.5, 0, 0.03, 0, false); strap.rotation.z = 0.3; P.head.add(strap);
+    P.head.add(mesh(GEO.sphere, mat(0x3a2210), 0.2, 0.12, 0.12, 0, -0.18, 0.17));
+    const hook = mesh(GEO.torus, mat(0xcfd8e8, { metalness: 0.9, roughness: 0.2 }), 0.12, 0.12, 0.6, 0, -0.75, 0.05); P.armL.add(hook); P.armL.userData.glove.visible = false;
+    P.armR.add(mesh(GEO.box, mat(0xdddddd, { metalness: 0.9, roughness: 0.2 }), 0.05, 0.05, 1.1, 0, -0.68, 0.55));
+    U.radius = 0.9; U.height = 3.1;
+  },
+  caveman(inner, U) {   // Caveman Brute: huge furry caveman with a big club
+    const f = makeFighter({ skin: '#c68642', shirt: '#7a5a2a', glove: '#c68642', pants: 0x6a4a1a }); f.scale.setScalar(2.0); inner.add(f); U.fighter = f; const P = f.userData.P;
+    P.head.add(mesh(GEO.sphere, mat(0x2a1a0a, { flatShading: true }), 0.29, 0.2, 0.29, 0, 0.14, -0.03)); P.head.add(mesh(GEO.sphere, mat(0x2a1a0a, { flatShading: true }), 0.2, 0.16, 0.12, 0, -0.18, 0.16));
+    P.torso.add(mesh(GEO.box, mat(0xd8b04a, { flatShading: true }), 0.7, 0.5, 0.55, 0, 0.05, 0)); for (let i = 0; i < 4; i++) P.torso.add(mesh(GEO.sphere, mat(0x5a3a1a), 0.06, 0.06, 0.03, -0.2 + i * 0.13, 0.1, 0.28, false));
+    const club = new THREE.Group(); club.position.set(0, -0.7, 0.05); P.armR.add(club); club.add(mesh(GEO.cyl, mat(0x6a4a2a), 0.06, 0.9, 0.06, 0, -0.1, 0.35).rotateX(Math.PI / 2)); club.add(mesh(GEO.lowSphere, mat(0x7a5a3a, { flatShading: true }), 0.22, 0.22, 0.34, 0, -0.1, 0.85));
+    U.radius = 1.2; U.height = 4.4;
+  },
+  ptero(inner, U) {   // Pterodactyl: crest, long beak, leathery wings
+    const skin = mat(0xc87a4a, { roughness: 0.7 }), wing = mat(0xa85a3a, { side: THREE.DoubleSide });
+    inner.add(mesh(GEO.sphere, skin, 0.7, 0.7, 1.2, 0, 2.6, 0));
+    const head = new THREE.Group(); head.position.set(0, 3.2, 1.0); inner.add(head); head.add(mesh(GEO.sphere, skin, 0.4, 0.4, 0.5));
+    const beak = mesh(GEO.cone, mat(0xe8c890), 0.15, 1.2, 0.15, 0, 0, 1.0); beak.rotation.x = Math.PI / 2; head.add(beak); const crest = mesh(GEO.cone, skin, 0.15, 1.0, 0.08, 0, 0.3, -0.6); crest.rotation.x = -1.9; head.add(crest);
+    eyePair(head, 0.22, 0.12, 0.3, 0.07, 0xffd21a);
+    U.parts.wings = [-1, 1].map(k => { const w = new THREE.Group(); w.position.set(0.5 * k, 2.8, 0); const m = mesh(GEO.cone, wing, 1.0, 3.2, 0.05, 1.6 * k, 0, -0.2); m.rotation.z = -k * Math.PI / 2; w.add(m); w.add(mesh(GEO.cyl, skin, 0.05, 3.2, 0.05, 1.6 * k, 0.05, 0.3).rotateZ(Math.PI / 2)); inner.add(w); return w; });
+    [-0.3, 0.3].forEach(x => inner.add(mesh(GEO.cyl, skin, 0.06, 1.2, 0.06, x, 1.4, -0.2)));
+    U.parts.shield = mesh(GEO.sphere, new THREE.MeshStandardMaterial({ color: 0xffd8a0, transparent: true, opacity: 0.14, emissive: 0xffa24a, emissiveIntensity: 0.4, depthWrite: false }), 3.0, 2.0, 3.0, 0, 2.6, 0, false); inner.add(U.parts.shield); U.parts.shield.userData.keep = 1;
+    U.radius = 1.4; U.height = 3.8;
+    U.anim = (B, dt, s) => { U.parts.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(now * (s === 'rise' ? 12 : 5)) * 0.5); };
+  },
+  ankylo(inner, U) {   // Ankylosaurus: wide armored back with spikes and a club tail
+    const skin = mat(0x7a8a4a, { roughness: 0.8 }), plate = mat(0x5a5a3a, { roughness: 0.6, flatShading: true }), bone = mat(0xe8dcc0);
+    inner.add(mesh(GEO.sphere, skin, 1.6, 0.9, 2.2, 0, 1.4, 0));
+    U.parts.armor = [];
+    for (let i = 0; i < 12; i++) { const x = (i % 4 - 1.5) * 0.7, z = (Math.floor(i / 4) - 1) * 1.0; const p = mesh(GEO.cone, bone, 0.2, 0.55, 0.2, x, 2.25, z); inner.add(p); U.parts.armor.push(p); }
+    for (let i = 0; i < 3; i++) { const p = mesh(GEO.box, plate, 2.6, 0.2, 0.7, 0, 2.05, (i - 1) * 1.0); inner.add(p); U.parts.armor.push(p); }
+    const head = mesh(GEO.sphere, skin, 0.55, 0.45, 0.7, 0, 1.3, 2.4); inner.add(head); eyePair(inner, 0.3, 1.5, 2.85, 0.07, 0x111111);
+    U.parts.tail = new THREE.Group(); U.parts.tail.position.set(0, 1.3, -2.0); inner.add(U.parts.tail); const t = capsule(0.25, 1.6, skin, 0, 0, -1.0); t.rotation.x = Math.PI / 2; U.parts.tail.add(t); U.parts.tail.add(mesh(GEO.lowSphere, plate, 0.55, 0.45, 0.55, 0, 0, -2.1));
+    U.parts.legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]) => { const l = capsule(0.3, 0.5, skin, 1.1 * x, 0.5, 1.2 * z); inner.add(l); return l; });
+    U.radius = 2.0; U.height = 2.8;
+    U.anim = (B, dt, s, k) => { U.parts.tail.rotation.y = Math.sin(now * (s === 'bite' ? 12 : 2)) * 0.5; U.parts.legs.forEach((l, i) => l.rotation.x = s === 'chase' ? Math.sin(now * 6 + i * 1.6) * 0.35 : 0); };
+  },
+  trike(inner, U) {   // Triceratops: frill and three horns
+    const skin = mat(0x6a8a5a, { roughness: 0.8 }), frill = mat(0xc85a3a), horn = mat(0xfff0d0);
+    const b = capsule(1.0, 1.8, skin, 0, 1.6, 0); b.rotation.x = Math.PI / 2; inner.add(b);
+    const head = new THREE.Group(); head.position.set(0, 1.9, 1.9); inner.add(head); U.parts.head = head;
+    head.add(mesh(GEO.sphere, skin, 0.7, 0.6, 0.9)); const fr = mesh(GEO.cyl, frill, 1.3, 0.12, 1.3, 0, 0.5, -0.3); fr.rotation.x = -1.1; head.add(fr);
+    for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.6; head.add(mesh(GEO.sphere, horn, 0.1, 0.1, 0.1, Math.sin(a) * 1.25, 0.5 + Math.cos(a) * 0.55, -0.75, false)); }
+    [-1, 1].forEach(k => { const h = mesh(GEO.cone, horn, 0.12, 1.0, 0.12, 0.35 * k, 0.45, 0.6); h.rotation.x = 1.0; head.add(h); });
+    const nose = mesh(GEO.cone, horn, 0.1, 0.5, 0.1, 0, 0.05, 0.95); nose.rotation.x = 1.2; head.add(nose); eyePair(head, 0.4, 0.2, 0.6, 0.07, 0x111111);
+    const tail = mesh(GEO.cone, skin, 0.5, 1.8, 0.5, 0, 1.5, -2.2); tail.rotation.x = -Math.PI / 2 - 0.2; inner.add(tail);
+    U.parts.legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]) => { const l = capsule(0.32, 0.6, skin, 0.7 * x, 0.6, 1.1 * z); inner.add(l); return l; });
+    U.radius = 1.7; U.height = 3.0;
+    U.anim = (B, dt, s, k) => { const run = s === 'charge' ? 3 : 1; U.parts.legs.forEach((l, i) => l.rotation.x = Math.sin(now * 6 * run + i * 1.6) * (s === 'chase' || s === 'charge' ? 0.5 : 0)); U.parts.head.rotation.x = s === 'paw' ? 0.35 * k : s === 'toss' ? -0.7 * k : 0; };
+  },
+  bronto(inner, U) {   // Brontosaurus: giant body, very long neck and tail
+    const skin = mat(0x6a9a6a, { roughness: 0.8 }), belly = mat(0xb8c89a);
+    inner.add(mesh(GEO.sphere, skin, 2.2, 1.8, 3.0, 0, 3.4, 0)); inner.add(mesh(GEO.sphere, belly, 2.0, 1.4, 2.6, 0, 3.0, 0.1));
+    U.parts.neck = new THREE.Group(); U.parts.neck.position.set(0, 4.2, 2.4); inner.add(U.parts.neck);
+    for (let i = 0; i < 7; i++) U.parts.neck.add(mesh(GEO.sphere, skin, 0.55 - i * 0.03, 0.55 - i * 0.03, 0.55 - i * 0.03, 0, i * 0.55, i * 0.32));
+    const head = mesh(GEO.sphere, skin, 0.55, 0.45, 0.75, 0, 4.0, 2.45); U.parts.neck.add(head); eyePair(U.parts.neck, 0.3, 4.15, 2.95, 0.1, 0x111111);
+    for (let i = 0; i < 7; i++) inner.add(mesh(GEO.sphere, skin, 0.7 - i * 0.09, 0.7 - i * 0.09, 0.7 - i * 0.09, 0, 3.2 - i * 0.25, -2.8 - i * 0.55));
+    U.parts.legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]) => { const l = mesh(GEO.cyl, skin, 0.6, 2.4, 0.6, 1.3 * x, 1.2, 1.6 * z); inner.add(l); return l; });
+    U.radius = 2.6; U.height = 8.6;
+    U.anim = (B, dt, s, k) => { U.parts.neck.rotation.x = Math.sin(now * 1.2) * 0.1 + (s === 'smash' ? 0.8 * k : 0); U.parts.legs.forEach((l, i) => l.position.y = 1.2 + (s === 'chase' ? Math.max(0, Math.sin(now * 3 + i * 1.6)) * 0.3 : 0)); };
+  },
+  trex(inner, U) {   // T-Rex King: big head, tiny arms, crown
+    const skin = mat(0x6e9a48, { roughness: 0.75 }), belly = mat(0xd8d8aa), gold = mat(0xffd21a, { metalness: 0.8, roughness: 0.2 });
+    const body = capsule(1.1, 1.6, skin, 0, 2.8, -0.2); body.rotation.x = 1.1; inner.add(body);
+    const head = new THREE.Group(); head.position.set(0, 4.3, 1.2); inner.add(head); U.parts.head = head;
+    head.add(mesh(GEO.box, skin, 1.0, 0.8, 1.6, 0, 0, 0.3)); const jaw = mesh(GEO.box, belly, 0.9, 0.3, 1.4, 0, -0.5, 0.35); head.add(jaw); U.parts.jaw = jaw;
+    for (let i = 0; i < 6; i++) head.add(mesh(GEO.cone, mat(0xffffff), 0.05, 0.18, 0.05, (i % 2 ? 0.38 : -0.38), -0.32, -0.2 + Math.floor(i / 2) * 0.45).rotateX(Math.PI));
+    eyePair(head, 0.45, 0.25, 0.6, 0.1, 0xffa21a);
+    for (let i = 0; i < 5; i++) head.add(mesh(GEO.cone, gold, 0.08, 0.3, 0.08, -0.3 + i * 0.15, 0.55, -0.2)); head.add(mesh(GEO.box, gold, 0.8, 0.12, 0.3, 0, 0.42, -0.2));
+    [-1, 1].forEach(k => { const a = capsule(0.1, 0.35, skin, 0.6 * k, 3.4, 0.9); a.rotation.x = 1.2; inner.add(a); });
+    U.parts.legs = [-1, 1].map(k => { const l = new THREE.Group(); l.position.set(0.7 * k, 2.2, -0.3); l.add(capsule(0.42, 1.2, skin, 0, -1.0, 0)); l.add(mesh(GEO.box, skin, 0.6, 0.25, 0.9, 0, -2.0, 0.25)); inner.add(l); return l; });
+    const tail = mesh(GEO.cone, skin, 0.7, 3.2, 0.7, 0, 2.6, -2.6); tail.rotation.x = -Math.PI / 2 - 0.25; inner.add(tail); U.parts.tail = tail;
+    U.radius = 1.6; U.height = 5.2;
+    U.anim = (B, dt, s, k) => { U.parts.legs.forEach((l, i) => l.rotation.x = s === 'chase' ? Math.sin(now * 8 + i * Math.PI) * 0.5 : 0); U.parts.jaw.rotation.x = s === 'combo' || s === 'special' ? Math.sin(k * Math.PI) * 0.6 : Math.max(0, Math.sin(now * 2)) * 0.1; U.parts.head.rotation.x = s === 'combo' ? 0.3 * Math.sin(k * Math.PI) : 0; U.parts.tail.rotation.y = Math.sin(now * 3) * 0.2; };
+  },
+});
 /* =====================================================================
    WORLD: the gym (home base) and the arena
    ===================================================================== */
@@ -1028,7 +1176,7 @@ const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: fals
 const sky = new THREE.Mesh(new THREE.SphereGeometry(160, 32, 16), skyMat); arena.add(sky);
 function paintArena(color) {
   const c = new THREE.Color(color); skyMat.uniforms.mid.value.copy(c).multiplyScalar(0.55); skyMat.uniforms.top.value.copy(c).multiplyScalar(0.06); arenaGlowMats.forEach(m => { if (m.emissive) m.emissive.setHex(color); m.color.setHex(color); }); scene.background = null; scene.fog = new THREE.Fog(new THREE.Color(color).multiplyScalar(0.4), 40, 120); }
-function showGym() { gym.visible = true; arena.visible = false; const w = (S && S.world) || 1, c = [0, SKY_GYM, SKY_W2, 0x0a1a08, 0x080a1e][w]; scene.background = new THREE.Color(c); scene.fog = new THREE.Fog(c, 40, 90); applyWorldLook(w); }
+function showGym() { gym.visible = true; arena.visible = false; const w = (S && S.world) || 1, c = [0, SKY_GYM, SKY_W2, 0x6ac8f0, 0x0a1a08, 0x5a3a24][w]; scene.background = new THREE.Color(c); scene.fog = new THREE.Fog(c, 40, 90); applyWorldLook(w); }
 
 /* ---- WORLD 2: Volcano World look (same gym, re-painted, plus lava pools) ---- */
 const w2deco = new THREE.Group(); gym.add(w2deco); w2deco.visible = false;
@@ -1047,10 +1195,10 @@ GYMLOOK.sign3 = textSprite('GALAXY GYM', 2.4, '#5affff'); GYMLOOK.sign3.position
 const crystalMats = [0x5affff, 0xff8aff, 0xb48aff].map(c => mat(c, { emissive: c, emissiveIntensity: 0.9, roughness: 0.2, flatShading: true }));
 [[-3, 21], [16, 21], [-18, -16], [19, -18], [-3, -20], [-22, 16], [22, 4], [21, 18], [-22, -14]].forEach(([x, z], i) => {
   const c = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), crystalMats[i % 3]); c.scale.set(0.8, 1.8, 0.8); c.position.set(x, 1.8, z); c.castShadow = true; w3deco.add(c); c.userData.spin = 0.4 + (i % 3) * 0.3;
-  SOLIDS.push({ x, z, r: 0.9, world: 4 }); });
+  SOLIDS.push({ x, z, r: 0.9, world: 99 }); });   // (old galaxy look, not used now)
 const planet = mesh(GEO.sphere, mat(0xff8a5a, { emissive: 0x5a2a1a, emissiveIntensity: 0.5 }), 6, 6, 6, -30, 22, -60, false); w3deco.add(planet);
 const pring = mesh(GEO.torus, mat(0xffd8a0, { emissive: 0x5a4a2a }), 10, 10, 10, -30, 22, -60, false); pring.rotation.x = 1.2; w3deco.add(pring);
-/* ---- WORLD 3: Toxic World look (goes with the Mutation Lab) ---- */
+/* ---- WORLD 4: Mutant (toxic) World look (goes with the Mutation Lab) ---- */
 const wTox = new THREE.Group(); gym.add(wTox); wTox.visible = false;
 GYMLOOK.tex3 = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#1e2a1a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#24321f' : '#1a2616'; x.fillRect(i * w / 8 + 2, j * h / 8 + 2, w / 8 - 4, h / 8 - 4); }
   x.fillStyle = '#7dff3a'; x.globalAlpha = 0.55; for (let k = 0; k < 9; k++) { x.beginPath(); x.ellipse((k * 131) % w, (k * 89) % h, 14 + (k % 3) * 10, 8 + (k % 2) * 6, k, 0, 7); x.fill(); } x.globalAlpha = 1; }, 6);
@@ -1058,17 +1206,42 @@ GYMLOOK.wall3 = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#1e2e1c'; x.fi
   x.fillStyle = '#7dff3a'; for (let i = 0; i < 8; i++) x.fillRect(i * 32 + 10, 0, 6, 14 + (i * 23) % 40); }, 1); GYMLOOK.wall3.repeat.set(6, 1);
 GYMLOOK.signTox = textSprite('☢ TOXIC GYM', 2.4, '#7dff3a'); GYMLOOK.signTox.position.set(0, 6.5, -23.4); wTox.add(GYMLOOK.signTox);
 const slimeMat = new THREE.MeshBasicMaterial({ color: 0x7dff3a }), barrelM = mat(0xffd21a, { metalness: 0.4, roughness: 0.5 }), barrelBand = mat(0x111111);
-[[-2, 21, 1.8], [17, 21, 1.6], [-18, -16, 1.4], [19, -18, 1.6], [-4, -19, 1.5]].forEach(([x, z, r]) => { const p = new THREE.Mesh(DISC, slimeMat); p.rotation.x = -Math.PI / 2; p.scale.setScalar(r); p.position.set(x, 0.03, z); wTox.add(p); p.userData.slime = 1; SOLIDS.push({ x, z, r, world: 3 }); });
+[[-2, 21, 1.8], [17, 21, 1.6], [-18, -16, 1.4], [19, -18, 1.6], [-4, -19, 1.5]].forEach(([x, z, r]) => { const p = new THREE.Mesh(DISC, slimeMat); p.rotation.x = -Math.PI / 2; p.scale.setScalar(r); p.position.set(x, 0.03, z); wTox.add(p); p.userData.slime = 1; SOLIDS.push({ x, z, r, world: 4 }); });
 [[-22, 16], [22, 4], [21, 18], [-22, -14], [-21, 7]].forEach(([x, z], i) => { const b = new THREE.Group(); b.position.set(x, 0, z); b.add(mesh(GEO.cyl, barrelM, 0.6, 1.5, 0.6, 0, 0.75, 0)); [0.3, 1.2].forEach(y => b.add(mesh(GEO.cyl, barrelBand, 0.62, 0.1, 0.62, 0, y, 0)));
-  b.add(mesh(GEO.cyl, mat(0x7dff3a, { emissive: 0x7dff3a, emissiveIntensity: 1.2 }), 0.5, 0.05, 0.5, 0, 1.52, 0, false)); const sym = textSprite('☢', 0.5); sym.position.set(0, 0.8, 0.65); b.add(sym); b.rotation.y = i; wTox.add(b); SOLIDS.push({ x, z, r: 0.7, world: 3 }); });
+  b.add(mesh(GEO.cyl, mat(0x7dff3a, { emissive: 0x7dff3a, emissiveIntensity: 1.2 }), 0.5, 0.05, 0.5, 0, 1.52, 0, false)); const sym = textSprite('☢', 0.5); sym.position.set(0, 0.8, 0.65); b.add(sym); b.rotation.y = i; wTox.add(b); SOLIDS.push({ x, z, r: 0.7, world: 4 }); });
 for (let i = 0; i < 3; i++) { const pipe = mesh(GEO.cyl, mat(0x4a5a48, { metalness: 0.6, roughness: 0.4 }), 0.35, 48, 0.35, 0, 7.2 - i * 0.6, -23 + i * 0.8, false); pipe.rotation.z = Math.PI / 2; wTox.add(pipe); }
+/* ---- WORLD 3: Beach World look ---- */
+const wBeach = new THREE.Group(); gym.add(wBeach); wBeach.visible = false;
+GYMLOOK.texB = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#ecd7a0'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2500; i++) { x.fillStyle = Math.random() < 0.5 ? '#d8c088' : '#f8e8b8'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } for (let i = 0; i < 10; i++) { x.fillStyle = ['#ffffff', '#ff8a8a', '#ffd8a0'][i % 3]; x.beginPath(); x.arc((i * 97) % w, (i * 151) % h, 5, 0, 7); x.fill(); } }, 6);
+GYMLOOK.wallB = canvasTex(256, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8ad8ff'); g.addColorStop(0.55, '#2a8ad8'); g.addColorStop(1, '#1a5aa8'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.strokeStyle = '#ffffffcc'; x.lineWidth = 5; for (let r = 0; r < 3; r++) { x.beginPath(); for (let i = 0; i <= w; i += 8) x.lineTo(i, h * (0.6 + r * 0.12) + Math.sin(i / 20 + r) * 6); x.stroke(); } }, 1); GYMLOOK.wallB.repeat.set(6, 1);
+GYMLOOK.signB = textSprite('🏖 BEACH GYM', 2.4, '#ffd21a'); GYMLOOK.signB.position.set(0, 6.5, -23.4); wBeach.add(GYMLOOK.signB);
+const waterMat = new THREE.MeshStandardMaterial({ color: 0x3ab8ff, transparent: true, opacity: 0.8, roughness: 0.1, emissive: 0x1a6aaa, emissiveIntensity: 0.3 });
+[[-2, 21, 1.8], [17, 21, 1.6], [-18, -16, 1.4], [19, -18, 1.6], [-4, -19, 1.5]].forEach(([x, z, r]) => { const p = new THREE.Mesh(DISC, waterMat); p.rotation.x = -Math.PI / 2; p.scale.setScalar(r); p.position.set(x, 0.04, z); wBeach.add(p); SOLIDS.push({ x, z, r, world: 3 }); });
+[[-22, 16], [22, 4], [21, 18], [-22, -14], [-21, 7]].forEach(([x, z], i) => { const t = new THREE.Group(); t.position.set(x, 0, z); for (let k = 0; k < 6; k++) t.add(mesh(GEO.cyl, mat(0x8a6a3a), 0.25 - k * 0.02, 0.9, 0.25 - k * 0.02, Math.sin(k * 0.3) * 0.3, 0.45 + k * 0.85, 0));
+  for (let k = 0; k < 6; k++) { const lf = mesh(GEO.sphere, mat(0x3aaa3a, { flatShading: true }), 1.6, 0.1, 0.4, Math.cos(k * 1.05) * 1.2 + 0.4, 5.0, Math.sin(k * 1.05) * 1.2); lf.rotation.y = -k * 1.05; lf.rotation.z = -0.35; t.add(lf); }
+  for (let k = 0; k < 3; k++) t.add(mesh(GEO.sphere, mat(0x6a4a2a), 0.2, 0.2, 0.2, 0.4 + Math.cos(k * 2) * 0.3, 4.8, Math.sin(k * 2) * 0.3)); wBeach.add(t); SOLIDS.push({ x, z, r: 0.5, world: 3 }); });
+[[-8, 13, 0xff5a5a], [8, 13, 0x5ab8ff], [-14, -3, 0xffd21a]].forEach(([x, z, c]) => { wBeach.add(mesh(GEO.cyl, mat(0xffffff), 0.05, 2.6, 0.05, x, 1.3, z)); const u = mesh(GEO.cone, mat(c, { side: THREE.DoubleSide }), 1.5, 0.6, 1.5, x, 2.7, z); wBeach.add(u); SOLIDS.push({ x, z, r: 0.2, world: 3 }); });
+const balls = []; [[4, 8], [-6, 6], [12, 2]].forEach(([x, z], i) => { const b = mesh(GEO.sphere, mat([0xff3a3a, 0x3a8aff, 0xffd21a][i], { roughness: 0.3 }), 0.4, 0.4, 0.4, x, 0.4, z); wBeach.add(b); balls.push(b); });
+
+/* ---- WORLD 5: Prehistoric Land look ---- */
+const wDino = new THREE.Group(); gym.add(wDino); wDino.visible = false;
+GYMLOOK.texD = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#7a5a3a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 1800; i++) { x.fillStyle = Math.random() < 0.5 ? '#6a4a2e' : '#8a6a48'; x.fillRect(Math.random() * w, Math.random() * h, 3, 3); } for (let i = 0; i < 40; i++) { x.fillStyle = '#5a8a2a'; const px = (i * 97) % w, py = (i * 61) % h; for (let k = 0; k < 4; k++) x.fillRect(px + k * 3, py - k * 2, 2, 8); } }, 6);
+GYMLOOK.wallD = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#6a5a4a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 30; i++) { x.fillStyle = ['#5a4a3a', '#7a6a5a', '#4a3a2a'][i % 3]; x.beginPath(); x.ellipse((i * 53) % w, (i * 37) % h, 20 + (i % 4) * 6, 12 + (i % 3) * 5, 0, 0, 7); x.fill(); }
+  x.fillStyle = '#c84a2a'; x.font = 'bold 30px sans-serif'; ['🦕', '🦖'].forEach((e, i) => x.fillText(e, 40 + i * 120, 80)); }, 1); GYMLOOK.wallD.repeat.set(6, 1);
+GYMLOOK.signD = textSprite('🦖 DINO GYM', 2.4, '#ffb341'); GYMLOOK.signD.position.set(0, 6.5, -23.4); wDino.add(GYMLOOK.signD);
+const tarMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.15, metalness: 0.3 });
+[[-2, 21, 1.8], [17, 21, 1.6], [-18, -16, 1.4], [19, -18, 1.6], [-4, -19, 1.5]].forEach(([x, z, r]) => { const p = new THREE.Mesh(DISC, tarMat); p.rotation.x = -Math.PI / 2; p.scale.setScalar(r); p.position.set(x, 0.04, z); wDino.add(p); p.userData.tar = 1; SOLIDS.push({ x, z, r, world: 5 }); });
+[[-22, 16], [22, 4], [21, 18], [-22, -14], [-21, 7]].forEach(([x, z], i) => { const f = new THREE.Group(); f.position.set(x, 0, z); for (let k = 0; k < 7; k++) { const l = mesh(GEO.cone, mat(0x3a8a2a, { flatShading: true }), 0.35, 2.4, 0.08, Math.cos(k * 0.9) * 0.5, 1.1, Math.sin(k * 0.9) * 0.5); l.rotation.z = Math.cos(k * 0.9) * -0.6; l.rotation.x = Math.sin(k * 0.9) * 0.6; f.add(l); } wDino.add(f); SOLIDS.push({ x, z, r: 0.7, world: 5 }); });
+(function () { const rib = new THREE.Group(); rib.position.set(-12, 0, 14); for (let i = 0; i < 6; i++) { const r = mesh(GEO.torus, mat(0xe8dcc0), 1.0 - Math.abs(i - 2.5) * 0.1, 1.2, 1.4, 0, 0.6, i * 0.45, false); rib.add(r); } rib.add(mesh(GEO.cyl, mat(0xe8dcc0), 0.12, 3.2, 0.12, 0, 1.6, 1.1).rotateX(Math.PI / 2)); wDino.add(rib); SOLIDS.push({ x: -12, z: 15, r: 1.4, world: 5 }); })();
+const volc = new THREE.Mesh(new THREE.CylinderGeometry(4, 16, 18, 12, 1, true), mat(0x4a3a30, { flatShading: true, side: THREE.DoubleSide })); volc.position.set(-30, 4, -60); wDino.add(volc); wDino.add(mesh(GEO.cyl, mat(0xff5a1a, { emissive: 0xff5a1a, emissiveIntensity: 1.5 }), 4, 0.3, 4, -30, 13, -60, false));
+
 function applyWorldLook(w) {
-  GYMLOOK.floor.map = [null, GYMLOOK.tex1, GYMLOOK.tex2, GYMLOOK.tex3, GYMLOOK.tex4][w]; GYMLOOK.floor.needsUpdate = true;
-  GYMLOOK.wall.map = [null, GYMLOOK.wall1, GYMLOOK.wall2, GYMLOOK.wall3, GYMLOOK.wall4][w]; GYMLOOK.wall.needsUpdate = true;
-  GYMLOOK.sign1.visible = w === 1; w2deco.visible = w === 2; wTox.visible = w === 3; w3deco.visible = w === 4;
-  hemi.color.setHex([0, 0xcfe2ff, 0xffc8a8, 0xd8ffc8, 0xc8c8ff][w]); sun.color.setHex([0, 0xfff1dc, 0xffb07a, 0xe8ffd0, 0xd8d0ff][w]);
+  GYMLOOK.floor.map = [null, GYMLOOK.tex1, GYMLOOK.tex2, GYMLOOK.texB, GYMLOOK.tex3, GYMLOOK.texD][w]; GYMLOOK.floor.needsUpdate = true;
+  GYMLOOK.wall.map = [null, GYMLOOK.wall1, GYMLOOK.wall2, GYMLOOK.wallB, GYMLOOK.wall3, GYMLOOK.wallD][w]; GYMLOOK.wall.needsUpdate = true;
+  GYMLOOK.sign1.visible = w === 1; w2deco.visible = w === 2; wBeach.visible = w === 3; wTox.visible = w === 4; wDino.visible = w === 5; w3deco.visible = false;
+  hemi.color.setHex([0, 0xcfe2ff, 0xffc8a8, 0xe8f4ff, 0xd8ffc8, 0xffe0b8][w]); sun.color.setHex([0, 0xfff1dc, 0xffb07a, 0xfff8e8, 0xe8ffd0, 0xffc890][w]);
   eggMeshes.forEach(e => e.visible = (e.userData.world || 1) === w);
-  machines.fuse.visible = w === 2; machines.lab.visible = w === 3;
+  machines.fuse.visible = w === 2; machines.lab.visible = w === 4;
   updateWorldPortal();
 }
 
@@ -1103,16 +1276,18 @@ const machines = {};
   const tube = mesh(GEO.cyl, new THREE.MeshStandardMaterial({ color: 0x7dff3a, transparent: true, opacity: 0.28, emissive: 0x3aff6a, emissiveIntensity: 0.4, roughness: 0.1 }), 1.1, 2.6, 1.1, 0, 1.9, 0, false); lab.add(tube); lab.userData.tube = tube;
   lab.add(mesh(GEO.cyl, mat(0x2a2f4c, { metalness: 0.6 }), 1.3, 0.3, 1.3, 0, 3.3, 0));
   const ll = textSprite('🧬 MUTATION LAB', 0.75, '#7dff3a', '#0d1220cc'); ll.position.set(0, 4.3, 0); lab.add(ll);
-  machines.lab = lab; lab.visible = false; STATIONS.push({ id: 'lab', world: 3, name: '🧬 Mutation Lab', x: 9, z: 16.2, r: 2.4 }); SOLIDS.push({ x: 9, z: 18, r: 1.4, world: 3 });
+  machines.lab = lab; lab.visible = false; STATIONS.push({ id: 'lab', world: 4, name: '🧬 Mutation Lab', x: 9, z: 16.2, r: 2.4 }); SOLIDS.push({ x: 9, z: 18, r: 1.4, world: 4 });
 })();
 let labPetModel = null;
 function updateMachines(dt) {
   machines.reb.userData.orb.position.y = 1.6 + Math.sin(now * 2) * 0.15; machines.reb.userData.r1.rotation.x = now; machines.reb.userData.r1.rotation.y = now * 0.7;
   if (machines.fuse.visible) machines.fuse.userData.core.scale.setScalar(0.35 + Math.sin(now * 6) * 0.06);
   w3deco.children.forEach(c => { if (c.userData.spin) c.rotation.y += dt * c.userData.spin; });
+  if (wBeach.visible) balls.forEach((b, i) => { b.position.y = 0.4 + Math.abs(Math.sin(now * 2 + i)) * 0.8; b.rotation.x += dt * 2; });
+  if (wDino.visible && Math.random() < 0.08) { const p = wDino.children.filter(c => c.userData.tar)[Math.floor(Math.random() * 5)]; if (p) burst(new THREE.Vector3(p.position.x + rnd(-1, 1), 0.1, p.position.z + rnd(-1, 1)), 0x222222, 1, 0.8, 0.15, 3, 0.8); }
   if (wTox.visible && Math.random() < 0.25) { const p = wTox.children.filter(c => c.userData.slime)[Math.floor(Math.random() * 5)]; if (p) burst(new THREE.Vector3(p.position.x + rnd(-1, 1), 0.1, p.position.z + rnd(-1, 1)), 0x9aff3a, 1, 1.2, 0.12, 2, 0.8); }
   // the pet in the mutation tube
-  const want = S && S.lab && S.world === 3 ? S.lab.pet : null;
+  const want = S && S.lab && S.world === 4 ? S.lab.pet : null;
   if (!want && labPetModel) { machines.lab.remove(labPetModel); labPetModel = null; }
   if (want && (!labPetModel || labPetModel.userData.key !== JSON.stringify(want))) { if (labPetModel) machines.lab.remove(labPetModel); labPetModel = makePet(want.t, want.g, want); labPetModel.userData.key = JSON.stringify(want); labPetModel.scale.multiplyScalar(1.4); labPetModel.position.y = 1.2; machines.lab.add(labPetModel); }
   if (labPetModel) { labPetModel.rotation.y += dt * 2; labPetModel.position.y = 1.3 + Math.sin(now * 3) * 0.15; }
@@ -1407,11 +1582,11 @@ function useStation() {
   if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline(); else if (s.id === 'world') openWorlds(); else if (s.id === 'rebirth') openRebirth(); else if (s.id === 'fuse') openFuse(); else if (s.id === 'lab') openLab(); else if (s.id === 'shop') openShop();
 }
 /* ---- worlds ---- */
-const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { name: 'Volcano World', em: '🌋', need: 'Beat 🥷 Shadow Champ' }, { name: 'Toxic World', em: '☢', need: 'Beat 👑 the Shadow King' }, { name: 'Galaxy World', em: '🌌', need: 'Beat ☢ the Toxic Overlord' }];
+const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { name: 'Volcano World', em: '🌋', need: 'Beat 🥷 Shadow Champ' }, { name: 'Beach World', em: '🏖', need: 'Beat 👑 the Flame Ninja King' }, { name: 'Mutant World', em: '☢', need: 'Beat 🏴‍☠️ Captain Cutlass' }, { name: 'Prehistoric Land', em: '🦖', need: 'Beat ☢ the Toxic Overlord' }];
 function openWorlds() {
   if (!world2Open(S)) { toast('🔒 The portal opens after you beat the final boss, 🥷 Shadow Champ.'); return; }
-  openModal(`<h2>🌀 World Portal</h2>${[1, 2, 3, 4].map(w => { const open = worldOpen(S, w), here = (S.world || 1) === w;
-    return `<div class="boss ${open ? '' : 'locked'}"><div class="em">${WORLDS[w].em}</div><div class="grow"><h3>World ${w}: ${WORLDS[w].name}</h3><div class="note">${open ? 'Training ×' + TUNE.worldTrain[w] + (w === 2 ? ' · ⚡ Pet Fusion' : w === 3 ? ' · 🧬 Mutation Lab' : w === 4 ? ' · the strongest bosses' : '') : '🔒 ' + WORLDS[w].need}</div></div>
+  openModal(`<h2>🌀 World Portal</h2>${[1, 2, 3, 4, 5].map(w => { const open = worldOpen(S, w), here = (S.world || 1) === w;
+    return `<div class="boss ${open ? '' : 'locked'}"><div class="em">${WORLDS[w].em}</div><div class="grow"><h3>World ${w}: ${WORLDS[w].name}</h3><div class="note">${open ? 'Training ×' + TUNE.worldTrain[w] + (w === 2 ? ' · ⚡ Pet Fusion' : w === 4 ? ' · 🧬 Mutation Lab' : w === 5 ? ' · the strongest bosses' : '') : '🔒 ' + WORLDS[w].need}</div></div>
     <button class="btn" ${open && !here ? '' : 'disabled'} onclick="goWorld(${w})">${here ? 'You are here' : open ? 'Go' : '🔒'}</button></div>`; }).join('')}`);
 }
 function goWorld(w) {
@@ -1766,7 +1941,7 @@ function openHelp() {
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for your next ${TUNE.boostHits} hits.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply how much you gain from training.</p>
-  <p><b>Worlds:</b> beat 🥷 Shadow Champ to open World 2 (Volcano, training ×${TUNE.worldTrain[2]}, ⚡ Pet Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}). Beat 👑 the Shadow King to open World 3 (Toxic, training ×${TUNE.worldTrain[3]}, 🧬 Mutation Lab: 2 minutes for a random mutation). Beat ☢ the Toxic Overlord to open World 4 (Galaxy, training ×${TUNE.worldTrain[4]}, the strongest bosses). Use the purple World Portal.</p>
+  <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Pet Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}, the strongest bosses). Beat each world's final boss to open the next.</p>
   <p><b>♻ Rebirth</b> (golden orb in every gym): start your strength over to make training stronger forever. You keep everything else.</p>
   <p><b>🛒 Trophy Shop</b> (pink stall): spend 🏆 on emotes (press 1–8 to play them), hats and trails. <b>🛍 Rebirth Shop</b> (at the rebirth orb): spend ♻ tokens on forever upgrades like more pet slots and faster reps.</p>
   <p><b>Online:</b> host a battle and tell a friend the 4-number code. Fight each other, or fight a boss together.</p>`);
@@ -2155,7 +2330,7 @@ function renderSlots() {
   $('who').textContent = ARC ? 'Signed in as ' + ARC.user : '';
   $('slots').innerHTML = [0, 1].map(i => { const f = SAVE.slots[i];
     if (!f) return `<div class="slot"><h3>Slot ${i + 1}</h3><div class="sm">Empty</div><div class="row"><button class="btn" onclick="newSlot(${i})">+ New fighter</button></div></div>`;
-    return `<div class="slot"><h3 style="color:${escH(f.shirt)}">${escH(f.name)}</h3><div class="sm">💪 ${fmt(power(f))} strength · 🏆 ${fmt(f.wins)} wins</div><div class="sm">${f.world === 4 ? '🌌 Galaxy World · ' : f.world === 3 ? '☢ Toxic World · ' : f.world === 2 ? '🌋 Volcano World · ' : ''}${f.rebirths ? '♻ ' + f.rebirths + ' · ' : ''}⚔ ${bossesBeaten(f)}/${BOSSES.length} bosses · 🐾 ${f.pets.length} pets</div>
+    return `<div class="slot"><h3 style="color:${escH(f.shirt)}">${escH(f.name)}</h3><div class="sm">💪 ${fmt(power(f))} strength · 🏆 ${fmt(f.wins)} wins</div><div class="sm">${f.world > 1 && WORLDS[f.world] ? WORLDS[f.world].em + ' ' + WORLDS[f.world].name + ' · ' : ''}${f.rebirths ? '♻ ' + f.rebirths + ' · ' : ''}⚔ ${bossesBeaten(f)}/${BOSSES.length} bosses · 🐾 ${f.pets.length} pets</div>
       <div class="row"><button class="btn" onclick="playSlot(${i})">▶ Play</button><button class="btn ghost" onclick="delSlot(${i})">🗑</button></div></div>`; }).join('');
   $('savestatus').textContent = CLOUD === 'ok' ? '☁ Saved to your account — play on any computer.' : CLOUD === 'notsetup' ? '💾 Saved on this computer (account saving needs a one-time setup).' : '💾 Saved on this computer.';
 }
@@ -2175,7 +2350,7 @@ $('c-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-go').
 $('b-switch').onclick = () => { location.href = '/'; };
 function playSlot(i, fresh) {
   SLOT = i; S = SAVE.slots[i]; S.keys = Object.assign({}, DEFAULT_KEYS, S.keys || {}); if (S.keys.dash === 'c') S.keys.dash = 'q'; if (S.keys.slam === 'c') S.keys.slam = 'f';
-  if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave']; S.equipAtk = S.equipAtk || DEFAULT_EQUIP.slice(); { const used = {}; ATK_ORDER.forEach(a => { if (used[S.keys[a]]) S.keys[a] = DEFAULT_KEYS[a]; used[S.keys[a]] = 1; }); }
+  if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave']; S.equipAtk = S.equipAtk || DEFAULT_EQUIP.slice(); if (!worldOpen(S, S.world || 1)) { let w = 1; for (let k = 2; k <= 5; k++) if (worldOpen(S, k)) w = k; S.world = w; } { const used = {}; ATK_ORDER.forEach(a => { if (used[S.keys[a]]) S.keys[a] = DEFAULT_KEYS[a]; used[S.keys[a]] = 1; }); }
   show(null); $('scr-slots').classList.add('hide'); $('scr-create').classList.add('hide');
   enterGym(); if (fresh) setTimeout(openHelp, 400);
 }
@@ -2215,11 +2390,10 @@ function victory(B) {
   const newAtk = null;
   banner('VICTORY!', '+' + fmt(got) + ' 🏆 wins' + (newAtk ? ' · New attack: ' + ATTACKS[newAtk].name + '!' : ''), 1500);
   const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('🔓 New boss: ' + nx.name), 1700);
-  if (first && B.def.id === 'shadow') setTimeout(() => { banner('🌋 WORLD 2 UNLOCKED!', 'Go through the purple portal in the gym', 3500); updateWorldPortal(); }, 1700);
-  if (first && B.def.id === 'shadowking') setTimeout(() => { banner('☢ WORLD 3 UNLOCKED!', 'Go through the World Portal to Toxic World', 3500); }, 1700);
-  if (first && B.def.id === 'voidlord') setTimeout(() => { banner('🌌 WORLD 4 UNLOCKED!', 'Go through the World Portal to Galaxy World', 3500); }, 1700);
-  if (first && B.def.id === 'voidemp') setTimeout(() => toast('🕳 You beat the Void Emperor! You are the champion of ALL the worlds!', 6000), 1500);
-  const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0) || (B.def.id === 'shadowking' && e.world === 3 && e.needBoss < 0) || (B.def.id === 'voidlord' && e.world === 4 && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
+  const nextWorld = { shadow: 2, shadowking: 3, pirate: 4, voidlord: 5 }[B.def.id];
+  if (first && nextWorld) setTimeout(() => { banner(WORLDS[nextWorld].em + ' WORLD ' + nextWorld + ' UNLOCKED!', 'Go through the World Portal to ' + WORLDS[nextWorld].name, 3500); updateWorldPortal(); }, 1700);
+  if (first && B.def.id === 'trex') setTimeout(() => toast('🦖 You beat the T-Rex King! You are the champion of ALL the worlds!', 6000), 1500);
+  const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0) || (B.def.id === 'shadowking' && e.world === 3 && e.needBoss < 0) || (B.def.id === 'pirate' && e.world === 4 && e.needBoss < 0) || (B.def.id === 'voidlord' && e.world === 5 && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
   saveGame(); setTimeout(() => leaveArena(), 1600);
 }
 function onMeKO() {
@@ -2278,7 +2452,7 @@ function openOnline() {
     <p>One player <b>hosts</b> and gets a 4-number code. The other player <b>joins</b> with that code.</p>
     <div class="boss"><div class="em">⚔</div><div class="grow"><h3>Battle a friend</h3><div class="note">Best of 3 rounds. Strength, pets and flips all count. Winner gets 🏆 1.</div></div><button class="btn" onclick="hostGame('pvp')">Host</button></div>
     <div class="boss"><div class="em">🤝</div><div class="grow"><h3>Fight a boss together</h3><div class="note">Pick a boss you've beaten or are up to. It has more health. You both get the 🏆 wins.</div>
-      <select id="coop-boss" style="font:700 15px system-ui;padding:6px;border-radius:8px;margin-top:4px">${BOSSES.map((b, i) => bossUnlocked(S, i) ? `<option value="${i}">${(b.world || 1) === 4 ? '🌌 ' : (b.world || 1) === 3 ? '☢ ' : (b.world || 1) === 2 ? '🌋 ' : ''}${b.em} ${b.name}</option>` : '').join('')}</select></div><button class="btn" onclick="hostGame('coop')">Host</button></div>
+      <select id="coop-boss" style="font:700 15px system-ui;padding:6px;border-radius:8px;margin-top:4px">${BOSSES.map((b, i) => bossUnlocked(S, i) ? `<option value="${i}">${(b.world || 1) > 1 ? WORLDS[b.world].em + ' ' : ''}${b.em} ${b.name}</option>` : '').join('')}</select></div><button class="btn" onclick="hostGame('coop')">Host</button></div>
     <div class="boss"><div class="em">🔑</div><div class="grow"><h3>Join a friend</h3><input id="join-code" maxlength="4" placeholder="0000" inputmode="numeric" autocomplete="off" style="font:800 24px system-ui;letter-spacing:.3em;width:130px;padding:6px 10px;border-radius:10px;border:2px solid #3c4a6e;background:#0d1220;color:#fff"></div><button class="btn blue" onclick="joinGame()">Join</button></div>
     <p class="note">Testing on one computer? Put two windows side by side.</p>`);
   setTimeout(() => { const i = $('join-code'); if (i) i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') joinGame(); }); }, 50);
