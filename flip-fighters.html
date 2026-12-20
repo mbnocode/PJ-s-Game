@@ -1468,10 +1468,12 @@ function landFlips() {
   const n = ME.flips.length; if (!n) return;
   let add = 0; ME.flips.forEach(t => add += TUNE.flipBoost[t] * (1 + 0.25 * upLv(S, 'flip')));
   const mult = 1 + add;
-  ME.boost = { mult, until: now + TUNE.boostTime, n };
+  // a worse flip doesn't replace a better boost you already have (an equal or better one replaces it and restarts the 10 s)
+  const kept = ME.boost && ME.boost.until > now && ME.boost.mult > mult;
+  if (!kept) ME.boost = { mult, until: now + TUNE.boostTime, n };
   if (n > (S.bestFlips || 0)) { S.bestFlips = n; if (n >= 3) toast('🤸 New best: ' + n + ' flips in one jump!'); }
   const names = { front: 'Front', back: 'Back', side: 'Side', twist: 'Corkscrew' };
-  showFlip((n > 1 ? n + 'x ' : '') + 'FLIP!', '+' + Math.round(add * 100) + '% damage · ' + ME.flips.map(t => names[t]).join(' + '));
+  showFlip((n > 1 ? n + 'x ' : '') + 'FLIP!', kept ? 'kept your bigger +' + Math.round((ME.boost.mult - 1) * 100) + '% boost' : '+' + Math.round(add * 100) + '% damage · ' + ME.flips.map(t => names[t]).join(' + '));
   const col = FLIP_COL[ME.flips[ME.flips.length - 1]] || 0xfff36b;
   ring(ME.pos.x, ME.pos.z, col, 0.4, 2 + n * 0.8, 0.45, { op: 0.9 }); if (n >= 2) ring(ME.pos.x, ME.pos.z, 0xffffff, 0.3, 1.2 + n * 0.5, 0.35, { op: 0.7 });
   burst(new THREE.Vector3(ME.pos.x, 0.4, ME.pos.z), col, 6 + n * 4, 4 + n, 0.11, 6, 0.6); if (n >= 3) { shake(0.25); sfx('win'); }
