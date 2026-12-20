@@ -1307,10 +1307,18 @@ const ME = { model: null, pos: new THREE.Vector3(), vel: new THREE.Vector3(), ya
 
 function canMove() { return canPlay() || (TRAIN && TRAIN.mobile && (MODE === 'gym') && !modalOpen() && $('hatch').classList.contains('hide')); }
 function canPlay() { return (MODE === 'gym' || MODE === 'arena') && !modalOpen() && $('hatch').classList.contains('hide') && !TRAIN; }
-function keyName(e) { if (e.key === ' ' || e.code === 'Space') return ' '; return (e.key || '').toLowerCase(); }
+function keyName(e) {
+  if (e.key === ' ' || e.code === 'Space') return ' ';
+  // movement keys by their spot on the keyboard, so Shift/Caps Lock/Alt or another keyboard layout can't confuse key-up
+  const c = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd' }[e.code]; if (c) return c;
+  return (e.key || '').toLowerCase();
+}
+const KEYTIME = {};   // when each key last said "still down" (held keys repeat), to catch a lost key-up
+function clearKeys() { for (const k in KEYS) KEYS[k] = false; }
 let rebinding = null;   // set by the Keys menu
 addEventListener('keydown', e => {
-  const k = keyName(e);
+  const k = keyName(e); KEYTIME[k] = performance.now();
+  if (e.key === 'Meta' || e.ctrlKey || e.metaKey) { clearKeys(); }   // shortcuts (and Mac ⌘) swallow key-ups
   if (rebinding) { e.preventDefault(); rebinding(k); return; }
   if (e.target && e.target.tagName === 'INPUT') return;
   if (k === ' ' || k === 'tab' || k.startsWith('arrow')) e.preventDefault();
@@ -1331,7 +1339,13 @@ addEventListener('keydown', e => {
   for (const id of ATK_ORDER) if (S.keys[id] === k) { pressAttack(id); break; }
 });
 addEventListener('keyup', e => { const k = keyName(e); KEYS[k] = false; if (k === 'shift' && ME.charging) releaseJump(); });
-addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; if (ME.charging) releaseJump(); });
+addEventListener('blur', () => { clearKeys(); if (ME.charging) releaseJump(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearKeys(); });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) clearKeys(); });
+addEventListener('contextmenu', () => clearKeys());
+addEventListener('mouseleave', () => {});
+// safety net: if a movement key hasn't sent its "still held" repeat for 1.5 s, it was really let go
+setInterval(() => { const t = performance.now(); ['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].forEach(k => { if (KEYS[k] && t - (KEYTIME[k] || 0) > 1500) KEYS[k] = false; }); }, 250);
 
 /* mouse / touchpad aiming */
 cv.addEventListener('mousedown', e => {
