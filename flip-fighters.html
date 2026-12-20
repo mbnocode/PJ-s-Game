@@ -192,7 +192,7 @@ const TUNE = {
   unlockAt: 50,                                   // next weight unlocks when that stat ≥ 50 × the new weight
   repTime: 1,                                     // training is automatic: one rep every 1 s
   worldTrain: [1, 1, 2, 4],                       // World 2 machines give 2× training, World 3 give 4×
-  rebirthNeed: 200000, rebirthGrow: 5,            // first rebirth at 200K strength, each next one needs 5× more
+  rebirthNeed: 200000, rebirthGrow: 2,            // first rebirth at 200K strength, each next one needs 2× more (×5 and ×10 rebirths need what the 5th / 10th would)
   rebirthBonus: 1,                                // each rebirth = +100% training forever
   fuseBoost: 2.5, fuseMax: 5,                     // World 2 Pet Fusion: 2 same pets → 1 pet with 2.5× bonus (up to level 5)
   mutateTime: 120,                                // World 3 Mutation Lab: 2 minutes                                   // training is automatic: one rep every 1.5 s
@@ -346,7 +346,7 @@ function balanceMult(f) { return 1 + TUNE.balanceMax * balance(f); }
 function petBonus(p) { const egg = EGGS[p.e || 0] || EGGS[0]; let b = (RARITY[PETS[p.t].rar] - 1) * egg.power; if (p.g) b *= 2; if (p.f) b *= Math.pow(TUNE.fuseBoost, p.f); const m = p.m && MUTATIONS.find(x => x.id === p.m); if (m) b *= m.mult; return b; }
 function petName(p) { const m = p.m && MUTATIONS.find(x => x.id === p.m); return (m ? m.name + ' ' : '') + (p.g ? 'Golden ' : '') + PETS[p.t].name + (p.f ? ' ⚡' + (p.f + 1) : ''); }
 function rebirthMult(f) { return 1 + (f.rebirths || 0) * TUNE.rebirthBonus; }
-function rebirthNeed(f) { return TUNE.rebirthNeed * Math.pow(TUNE.rebirthGrow, f.rebirths || 0); }
+function rebirthNeed(f, n) { return TUNE.rebirthNeed * Math.pow(TUNE.rebirthGrow, (f.rebirths || 0) + (n || 1) - 1); }   // n = how many rebirths at once (1, 5 or 10)
 function petMult(f) { let m = 1; for (const i of f.equipped) { const p = f.pets[i]; if (p) m += petBonus(p); } return m; }
 function strength(f) { return rawStr(f) * balanceMult(f); }
 function power(f) { return strength(f); }   // (pets boost training instead, see doRep)
@@ -1304,7 +1304,7 @@ const REB_UPS = [
   { id: 'health', em: '❤', name: 'Tough Skin',      desc: '+25% health', max: 4 },
 ];
 function upCost(id) { return upLv(S, id) + 1; }
-function openRebirth(tab) {
+function openRebirth(tab, msg) {
   const need = rebirthNeed(S), pw = power(S), ok = pw >= need, r = S.rebirths || 0, tk = S.rtokens || 0;
   const tabs = `<div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn ${tab === 'shop' ? 'ghost' : ''}" onclick="openRebirth()">♻ Rebirth</button><button class="btn ${tab === 'shop' ? '' : 'ghost'}" onclick="openRebirth('shop')">🛍 Rebirth Shop (${tk} ♻)</button></div>`;
   if (tab === 'shop') {
@@ -1314,11 +1314,15 @@ function openRebirth(tab) {
         <button class="btn" ${maxed || tk < c ? 'disabled' : ''} onclick="buyUp('${u.id}')">${maxed ? 'MAX' : c + ' ♻'}</button></div>`; }).join('')}`);
     return;
   }
-  openModal(`<h2>♻ Rebirth</h2>${tabs}<p>Rebirths: <b>${r}</b> · training boost now <b>×${fmt(rebirthMult(S))}</b> · tokens <b>${tk} ♻</b></p>
-    <p>Rebirth to make your training <b>×${fmt(rebirthMult(S) + TUNE.rebirthBonus)}</b> forever, and get <b>1 ♻ token</b> for the Rebirth Shop.</p>
-    <p class="note">You start over with 0 Punch, Arms and Back (so 0 strength). You keep your wins, pets, eggs, beaten bosses, worlds, upgrades and items.</p>
-    <p>Needs <b>💪 ${fmt(need)}</b> strength — you have <b style="color:${ok ? '#7dff8a' : '#ff8a6b'}">${fmt(pw)}</b>.</p>
-    <button class="btn" ${ok ? '' : 'disabled'} onclick="doRebirth()">♻ Rebirth now</button> <button class="btn ghost" onclick="closeModal()">Not yet</button>`);
+  const pw2 = power(S);
+  openModal(`<h2>♻ Rebirth</h2>${tabs}${msg ? `<div class="panel" style="border-color:#ffd84a;margin-bottom:10px;font-weight:800">${msg}</div>` : ''}
+    <p>Rebirths: <b>${r}</b> · training boost now <b>×${fmt(rebirthMult(S))}</b> · tokens <b>${tk} ♻</b> · your strength <b>💪 ${fmt(pw2)}</b></p>
+    <p class="note">Rebirthing starts you over with 0 Punch, Arms and Back. You keep your wins, pets, eggs, beaten bosses, worlds, upgrades and items. Bigger rebirths count as 5 or 10 at once but need a lot more strength.</p>
+    ${[1, 5, 10].map(n => { const need = rebirthNeed(S, n), ok = pw2 >= need;
+      return `<div class="boss"><div class="em">${n === 1 ? '♻' : n === 5 ? '🌟' : '💫'}</div><div class="grow"><h3>${n === 1 ? 'Rebirth' : 'Rebirth ×' + n}</h3>
+        <div class="note">+${n} rebirth${n > 1 ? 's' : ''} → training <b>×${fmt(rebirthMult(S) + TUNE.rebirthBonus * n)}</b> · +${n} ♻ token${n > 1 ? 's' : ''}</div>
+        <div class="note">Needs 💪 <b style="color:${ok ? '#7dff8a' : '#ff8a6b'}">${fmt(need)}</b></div></div>
+        <button class="btn" ${ok ? '' : 'disabled'} onclick="doRebirth(${n})">${ok ? 'Rebirth' + (n > 1 ? ' ×' + n : '') : '🔒'}</button></div>`; }).join('')}`);
 }
 function buyUp(id) {
   const u = REB_UPS.find(x => x.id === id), c = upCost(id); if (!u || upLv(S, id) >= u.max || (S.rtokens || 0) < c) return;
@@ -1326,13 +1330,15 @@ function buyUp(id) {
   if (id === 'health') ME.maxHp = maxHP(S); if (id === 'slots') afterPets();
   saveGame(); updateHUD(); openRebirth('shop');
 }
-function doRebirth() {
+function doRebirth(n) {
+  n = n || 1;
   if (MODE === 'arena') { toast('♻ Finish or leave the fight first, then rebirth.'); return; }
-  if (power(S) < rebirthNeed(S)) return;
-  S.rebirths = (S.rebirths || 0) + 1; S.rtokens = (S.rtokens || 0) + 1; S.punch = S.arms = S.back = 0; saveGame(); closeModal();
+  if (power(S) < rebirthNeed(S, n)) return;
+  S.rebirths = (S.rebirths || 0) + n; S.rtokens = (S.rtokens || 0) + n; S.punch = S.arms = S.back = 0; saveGame();
   growFighter(ME.model, S); ME.maxHp = maxHP(S); updateHUD(); sfx('win'); shake(0.4);
-  burst(ME.pos.clone().setY(1.5), 0xffd84a, 40, 8, 0.18, 4, 1.2);
-  banner('♻ REBIRTH ' + S.rebirths + '!', 'Training is now ×' + fmt(rebirthMult(S)) + ' forever · +1 ♻ token for the Rebirth Shop', 3200);
+  burst(ME.pos.clone().setY(1.5), 0xffd84a, 40 + n * 4, 8, 0.18, 4, 1.2);
+  // stay in the rebirth menu, with a message at the top
+  openRebirth(null, `♻ REBIRTH${n > 1 ? ' ×' + n : ''}! You now have ${S.rebirths} rebirths · training ×${fmt(rebirthMult(S))} forever · +${n} ♻ token${n > 1 ? 's' : ''}`);
 }
 
 /* ---- World 2: Pet Fusion — 2 of the exact same pet → 1 stronger pet ---- */
