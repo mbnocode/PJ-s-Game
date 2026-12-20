@@ -100,6 +100,21 @@ input.txt { font: 800 22px system-ui; padding: 8px 12px; border-radius: 12px; bo
 #hud.arena #b-pets, #hud.arena #b-keys, #hud.arena #wins, #hud.arena #petbar { display: none; }
 #bossbar.pvp .bar { display: none; }
 #fps { position: absolute; right: 10px; bottom: 80px; font-size: 11px; opacity: .5; }
+.chestrow { display: flex; align-items: center; gap: 10px; border: 2px solid; border-radius: 12px; padding: 8px 10px; background: #0d1220; }
+.chestico { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 26px; flex: none; }
+.armcard { border: 2px solid #444; border-radius: 12px; padding: 8px; background: #0d1220; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 120px; }
+.armcard.empty { color: #8892a6; min-height: 80px; justify-content: center; border-style: dashed; }
+.armcard small { font-size: 12px; }
+.armpic { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: inset 0 -6px 10px #0006; }
+.armgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.armodds { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.armodd { border: 2px solid; border-radius: 10px; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; font-size: 13px; background: #0d1220; }
+.reelwrap { position: relative; overflow: hidden; width: min(600px, 86vw); margin: 14px auto 6px; border: 3px solid #ffc83a; border-radius: 14px; background: #070a12; padding: 8px 0; }
+.reel { display: flex; will-change: transform; }
+.reelcard { flex: none; width: 110px; margin: 0 4px; height: 128px; border: 3px solid; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; font-size: 13px; }
+.reelcard.won { transform: scale(1.08); box-shadow: 0 0 24px #ffd84a; transition: transform .25s; }
+.reelmark { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #ffd84a; box-shadow: 0 0 12px #ffd84a; z-index: 2; }
+.okmsg { color: #5ee07a; font-weight: 700; }
 </style></head><body>
 <canvas id="cv"></canvas>
 
@@ -131,6 +146,7 @@ input.txt { font: 800 22px system-ui; padding: 8px 12px; border-radius: 12px; bo
     <div class="line"><span>⚖ Balance bonus</span><b id="h-bal">+0%</b></div>
     <div class="line"><span>🐾 Pets (training)</span><b id="h-pet">×1</b></div>
     <div class="line"><span>♻ Rebirths</span><b id="h-reb">0</b></div>
+    <div class="line"><span>🦾 Arms (chests)</span><b id="h-armx">×1</b></div>
   </div>
   <div id="topright">
     <div class="panel" id="wins">🏆 0</div>
@@ -442,6 +458,8 @@ function sfx(kind) {
   else if (kind === 'rep') tone('triangle', 520, 780, 0.15, 0.35);
   else if (kind === 'fail') tone('sawtooth', 200, 90, 0.25, 0.25);
   else if (kind === 'crack') noise(0.12, 0.5, 2000);
+  else if (kind === 'tick') tone('square', 1400, 1200, 0.03, 0.12);
+  else if (kind === 'coin') tone('triangle', 988, 1480, 0.16, 0.3);
   else if (kind === 'win') { [523, 659, 784, 1046].forEach((f, i) => { const o = AC.createOscillator(), gg = AC.createGain(); o.type = 'triangle'; o.frequency.value = f; gg.gain.setValueAtTime(0.001, t + i * 0.12); gg.gain.linearRampToValueAtTime(0.3, t + i * 0.12 + 0.02); gg.gain.exponentialRampToValueAtTime(0.001, t + i * 0.12 + 0.4); o.connect(gg); gg.connect(g); o.start(t + i * 0.12); o.stop(t + i * 0.12 + 0.45); }); }
   else if (kind === 'zap') { tone('sawtooth', 900, 80, 0.3, 0.3); noise(0.3, 0.3, 1500); }
 }
@@ -1625,7 +1643,7 @@ let TRAIN = null;
 function nearStation() { if (MODE !== 'gym') return null; let best = null, bd = 1e9; for (const s of STATIONS) { if (s.world && s.world !== (S.world || 1)) continue; const d = Math.hypot(ME.pos.x - s.x, ME.pos.z - s.z); if (d < s.r && d < bd) { bd = d; best = s; } } return best; }
 function useStation() {
   const s = nearStation(); if (!s) return;
-  if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline(); else if (s.id === 'world') openWorlds(); else if (s.id === 'rebirth') openRebirth(); else if (s.id === 'fuse') openFuse(); else if (s.id === 'lab') openLab(); else if (s.id === 'shop') openShop();
+  if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline(); else if (s.id === 'world') openWorlds(); else if (s.id === 'rebirth') openRebirth(); else if (s.id === 'fuse') openFuse(); else if (s.id === 'lab') openLab(); else if (s.id === 'shop') openShop(); else if (s.id === 'chests') openChests();
 }
 /* ---- worlds ---- */
 const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { name: 'Volcano World', em: '🌋', need: 'Beat 🥷 Shadow Champ' }, { name: 'Beach World', em: '🏖', need: 'Beat 👑 the Flame Ninja King' }, { name: 'Mutant World', em: '☢', need: 'Beat 🏴‍☠️ Captain Cutlass' }, { name: 'Prehistoric Land', em: '🦖', need: 'Beat ☢ the Toxic Overlord' }];
@@ -1835,7 +1853,7 @@ function updateTraining(dt) {
 function updateHUD() {
   if (!S) return;
   $('h-str').textContent = fmt(power(S)); $('h-p').textContent = fmt(S.punch); $('h-a').textContent = fmt(S.arms); $('h-b').textContent = fmt(S.back);
-  $('h-bal').textContent = '+' + Math.round((balanceMult(S) - 1) * 100) + '%'; $('h-pet').textContent = '×' + (petMult(S) < 100 ? petMult(S).toFixed(2).replace(/\.?0+$/, '') : fmt(petMult(S))); $('h-reb').textContent = (S.rebirths || 0) + ' (×' + fmt(rebirthMult(S)) + ')';
+  $('h-bal').textContent = '+' + Math.round((balanceMult(S) - 1) * 100) + '%'; $('h-pet').textContent = '×' + (petMult(S) < 100 ? petMult(S).toFixed(2).replace(/\.?0+$/, '') : fmt(petMult(S))); $('h-reb').textContent = (S.rebirths || 0) + ' (×' + fmt(rebirthMult(S)) + ')'; if ($('h-armx') && typeof armMult === 'function') $('h-armx').textContent = '×' + fmtMult(armMult(S));
   $('wins').textContent = '🏆 ' + fmt(S.wins);
   $('petbar').innerHTML = S.equipped.map(i => S.pets[i]).filter(Boolean).map(p => `<span class="r-${PETS[p.t].rar}">${PETS[p.t].em}${p.g ? '✨' : ''}</span>`).join('');
   drawBalance();
@@ -1980,6 +1998,7 @@ function openMenu() {
       ${MODE === 'arena' ? '<button class="btn red" onclick="closeModal();leaveArena(true)">🏳 Leave the fight</button>' : ''}
       <button class="btn blue" onclick="openHelp()">❓ How to play</button>
       <button class="btn ghost" onclick="openSettings()">⚙ Settings</button>
+      <button class="btn ghost" onclick="openChests()">🗝 Chests & Arms</button>
       <button class="btn ghost" onclick="openRebirth()">♻ Rebirth & Rebirth Shop</button>
       <button class="btn ghost" onclick="closeModal();toSlots()">💾 Save slots</button>
       <button class="btn ghost" onclick="location.href='/'">🎮 Switch game</button>
@@ -2421,6 +2440,215 @@ function trailFor(id, pos, moving, dt) {
   const l = textSprite('🛒 TROPHY SHOP', 0.75, '#ff8ad1', '#0d1220cc'); l.position.set(0, 3.6, 0); g.add(l);
   STATIONS.push({ id: 'shop', name: '🛒 Trophy Shop', x: 3, z: 18.2, r: 2.4 }); SOLIDS.push({ x: 3, z: 20, r: 0, box: [1.2, 19.3, 4.8, 20.7] });
 })();
+
+/* ================= CHESTS, KEYS & ARMS =================
+   Every boss drops a key. Each key opens one chest of its kind. A chest spins through
+   its arms and lands on one. You wear 2 arms (left + right); each one multiplies strength. */
+const CHESTS = [
+  { id: 'copper',  name: 'Copper',      em: '🟫', col: 0xc9733a, css: '#c9733a', arms: ['Rusty Arm', 'Copper Arm', 'Bolted Copper Arm', 'Shiny Copper Arm', 'Copper King Arm'] },
+  { id: 'silver',  name: 'Silver',      em: '⬜', col: 0xd8dde6, css: '#d8dde6', arms: ['Tin Arm', 'Silver Arm', 'Knight Arm', 'Moonlit Silver Arm', 'Silver Dragon Arm'] },
+  { id: 'gold',    name: 'Gold',        em: '🟨', col: 0xffc83a, css: '#ffc83a', arms: ['Gold Arm', 'Golden Glove Arm', 'Treasure Arm', 'Pharaoh Arm', 'Midas Arm'] },
+  { id: 'magma',   name: 'Magma',       em: '🟥', col: 0xff4a1a, css: '#ff4a1a', arms: ['Ember Arm', 'Lava Arm', 'Obsidian Arm', 'Volcano Arm', 'Inferno Fist'] },
+  { id: 'coral',   name: 'Coral',       em: '🐚', col: 0xff7a8a, css: '#ff7a8a', arms: ['Shell Arm', 'Coral Arm', 'Shark Fin Arm', 'Tidal Arm', 'Kraken Arm'] },
+  { id: 'diamond', name: 'Diamond',     em: '💎', col: 0x7af0ff, css: '#7af0ff', arms: ['Crystal Arm', 'Diamond Arm', 'Prism Arm', 'Gem Gauntlet', 'Pure Diamond Arm'] },
+  { id: 'toxic',   name: 'Toxic',       em: '🟩', col: 0x7dff3a, css: '#7dff3a', arms: ['Slime Arm', 'Toxic Arm', 'Acid Arm', 'Sludge Fist', 'Toxic Titan Arm'] },
+  { id: 'radio',   name: 'Radioactive', em: '☢',  col: 0xd8ff1a, css: '#d8ff1a', arms: ['Glow Arm', 'Radioactive Arm', 'Reactor Arm', 'Atomic Fist', 'Meltdown Arm'] },
+  { id: 'amber',   name: 'Amber',       em: '🦴', col: 0xff9a1a, css: '#ff9a1a', arms: ['Bone Arm', 'Amber Arm', 'Raptor Claw Arm', 'Fossil Fist', 'T-Rex Arm'] },
+  { id: 'rainbow', name: 'Rainbow',     em: '🌈', col: 0xff5ad1, css: '#ff5ad1', arms: ['Neon Arm', 'Rainbow Arm', 'Starlight Arm', 'Galaxy Fist', 'Mythic Rainbow Arm'], rainbow: true },
+];
+const ARM_RAR = [
+  { name: 'Common',    css: '#b8c0cc', odds: 50,  f: 1 },
+  { name: 'Uncommon',  css: '#5ee07a', odds: 28,  f: 1.5 },
+  { name: 'Rare',      css: '#4aa8ff', odds: 14,  f: 2.5 },
+  { name: 'Epic',      css: '#c06aff', odds: 6.5, f: 4 },
+  { name: 'Legendary', css: '#ffc83a', odds: 1.5, f: 7 },
+];
+TUNE.armBase = 0.10;   // a Common Copper Arm = +10% strength
+TUNE.armGrow = 1.8;    // each better chest's arms are 1.8× stronger
+// which key a boss drops: bosses go 3 per chest (World 1 = Copper, Silver ... World 5 = Amber, Rainbow)
+function bossKeyTier(i) { return clamp(Math.floor(i / 3), 0, CHESTS.length - 1); }
+function armBonus(t, r) { return TUNE.armBase * Math.pow(TUNE.armGrow, t) * ARM_RAR[r].f; }
+function armKey(t, r) { return t + '_' + r; }
+function armParse(k) { const [t, r] = String(k).split('_').map(Number); return { t, r }; }
+function armName(k) { const a = armParse(k); return CHESTS[a.t].arms[a.r]; }
+function armMult(f) { let m = 1; for (const k of (f.armEq || [])) if (k != null) { const a = armParse(k); m *= 1 + armBonus(a.t, a.r); } return m; }
+function armTiers(f) { return (f.armEq || [null, null]).map(k => k == null ? -1 : armParse(k).t); }
+function armFix(f) {
+  if (!f.chestKeys) f.chestKeys = {};
+  if (!f.armInv) f.armInv = {};
+  if (!Array.isArray(f.armEq)) f.armEq = [null, null];
+  // never wear more copies than you own
+  const n = {}; f.armEq = f.armEq.map(k => { if (k == null) return null; n[k] = (n[k] || 0) + 1; return n[k] <= (f.armInv[k] || 0) ? k : null; });
+}
+// arms multiply strength directly
+const _strengthNoArms = strength;
+strength = function (f) { return _strengthNoArms(f) * armMult(f); };
+
+/* ---- what your arms look like ---- */
+const ARM_MATS = {};
+function armMat(t) {
+  if (ARM_MATS[t]) return ARM_MATS[t];
+  const C = CHESTS[t];
+  return (ARM_MATS[t] = mat(C.col, { roughness: 0.25, metalness: t === 0 || t === 1 || t === 2 ? 0.7 : 0.3, emissive: t >= 3 ? C.col : 0x000000, emissiveIntensity: t >= 3 ? 0.35 : 0 }));
+}
+function wearArms(model, tiers) {
+  const P = model.userData.P; if (!P) return;
+  [P.armL, P.armR].forEach((a, i) => {
+    const up = a.userData.upper; if (!up) return;
+    if (!up.userData.skin) up.userData.skin = up.material;
+    const t = tiers ? tiers[i] : -1;
+    up.material = t >= 0 ? armMat(t) : up.userData.skin;
+    up.userData.rainbow = t >= 0 && CHESTS[t].rainbow;
+  });
+}
+const _growNoArms = growFighter;
+growFighter = function (model, f) { _growNoArms(model, f); wearArms(model, f.armT || armTiers(f)); };
+// rainbow arms cycle colors
+setInterval(() => {
+  const m = ARM_MATS[9]; if (!m) return;
+  const c = new THREE.Color().setHSL((performance.now() / 2500) % 1, 1, 0.6); m.color.copy(c); m.emissive && m.emissive.copy(c);
+}, 60);
+
+/* ---- keys from bosses ---- */
+function dropKey(B) {
+  const t = bossKeyTier(B.i), first = (S.beaten[B.def.id] || 0) <= 1;
+  const n = first ? 2 : 1;   // the first win gives 2 keys
+  S.chestKeys[t] = (S.chestKeys[t] || 0) + n;
+  return '+' + n + ' 🗝 ' + CHESTS[t].name + ' Key' + (n > 1 ? 's' : '');
+}
+
+/* ---- the chest stand in the gym ---- */
+(function () {
+  const g = new THREE.Group(); g.position.set(-3, 0, 20); gym.add(g);
+  g.add(mesh(GEO.box, mat(0x3a2a4a), 3.6, 0.5, 1.6, 0, 0.25, 0));
+  const cols = [0xc9733a, 0xffc83a, 0x7af0ff];
+  cols.forEach((c, i) => {
+    const x = -1.15 + i * 1.15;
+    g.add(mesh(GEO.box, mat(c, { roughness: 0.3, metalness: 0.5 }), 0.9, 0.55, 0.7, x, 0.78, 0));
+    const lid = mesh(GEO.box, mat(c, { roughness: 0.3, metalness: 0.5 }), 0.94, 0.22, 0.74, x, 1.16, 0); g.add(lid);
+    g.add(mesh(GEO.box, mat(0x2a1a10), 0.95, 0.08, 0.75, x, 1.04, 0));
+    g.add(mesh(GEO.box, mat(0xffe27a, { emissive: 0xffc83a, emissiveIntensity: 0.6 }), 0.14, 0.18, 0.05, x, 0.95, 0.37));
+  });
+  const k = textSprite('🗝', 0.8); k.position.set(0, 2.1, 0); g.add(k); g.userData.key = k;
+  const l = textSprite('🗝 CHESTS & ARMS', 0.75, '#ffc83a', '#0d1220cc'); l.position.set(0, 3.2, 0); g.add(l);
+  STATIONS.push({ id: 'chests', name: '🗝 Chests & Arms', x: -3, z: 18.2, r: 2.4 }); SOLIDS.push({ x: -3, z: 20, r: 0, box: [-4.8, 19.2, -1.2, 20.8] });
+  setInterval(() => { k.position.y = 2.1 + Math.sin(performance.now() / 400) * 0.15; }, 50);
+})();
+
+/* ---- menus ---- */
+function armCard(k, extra) {
+  const a = armParse(k), C = CHESTS[a.t], R = ARM_RAR[a.r];
+  return `<div class="armcard" style="border-color:${R.css}">
+    <div class="armpic" style="background:${C.rainbow ? 'linear-gradient(135deg,#ff5ad1,#ffd84a,#5ee07a,#4aa8ff,#c06aff)' : C.css}">💪</div>
+    <b>${C.arms[a.r]}</b><small style="color:${R.css}">${R.name}</small><small>×${fmtMult(1 + armBonus(a.t, a.r))} strength</small>${extra || ''}</div>`;
+}
+function fmtMult(m) { return m < 10 ? m.toFixed(2).replace(/0$/, '') : fmt(Math.round(m)); }
+function keyUnlockText(t) { const w = Math.floor(t / 2) + 1; return 'drops from World ' + w + ' bosses'; }
+
+function openChests(msg) {
+  armFix(S);
+  const rows = CHESTS.map((C, t) => {
+    const n = S.chestKeys[t] || 0;
+    return `<div class="chestrow" style="border-color:${C.css}">
+      <div class="chestico" style="background:${C.rainbow ? 'linear-gradient(135deg,#ff5ad1,#ffd84a,#5ee07a,#4aa8ff)' : C.css}">🧰</div>
+      <div style="flex:1"><b>${C.name} Chest</b><br><small>🗝 ${n} key${n === 1 ? '' : 's'} · ${keyUnlockText(t)} · arms ×${fmtMult(1 + armBonus(t, 0))}–×${fmtMult(1 + armBonus(t, 4))}</small></div>
+      <button class="btn ${n ? '' : 'ghost'}" ${n ? '' : 'disabled'} onclick="spinChest(${t})">Open</button></div>`;
+  }).join('');
+  openModal(`<h2>🗝 Chests & Arms</h2>
+    ${msg ? `<p class="okmsg">${msg}</p>` : ''}
+    <p>Beat bosses to get keys. Each key opens a chest, and the chest spins to give you an <b>arm</b>.
+    You wear 2 arms, one on each side, and each arm <b>multiplies your strength</b>.</p>
+    <p>Your arms: <b>×${fmtMult(armMult(S))} strength</b> · <button class="btn blue" style="padding:6px 12px" onclick="openArms()">💪 My arms</button></p>
+    <div style="display:flex;flex-direction:column;gap:8px">${rows}</div>`);
+}
+
+let SPIN = null;
+function rollArm() { let x = Math.random() * 100; for (let r = 0; r < ARM_RAR.length; r++) { x -= ARM_RAR[r].odds; if (x < 0) return r; } return 0; }
+function spinChest(t) {
+  armFix(S);
+  if (SPIN) return;
+  if (!(S.chestKeys[t] > 0)) { openChests(); return; }
+  S.chestKeys[t]--;
+  const r = rollArm(), k = armKey(t, r);
+  S.armInv[k] = (S.armInv[k] || 0) + 1;
+  // wear it if it's better than your weakest arm
+  let auto = '';
+  const weakest = S.armEq.map((e, i) => [e == null ? 0 : armBonus(armParse(e).t, armParse(e).r), i]).sort((a, b) => a[0] - b[0])[0];
+  const owned = S.armEq.filter(e => e === k).length;
+  if (armBonus(t, r) > weakest[0] && owned < S.armInv[k]) { S.armEq[weakest[1]] = k; auto = ' — and you put it on!'; }
+  saveGame();
+  // build the reel: random arms, with the prize at spot 38
+  const C = CHESTS[t], N = 46, WIN = 38, reel = [];
+  for (let i = 0; i < N; i++) reel.push(i === WIN ? r : rollArm());
+  const odds = ARM_RAR.map((R, i) => `<div class="armodd" style="border-color:${R.css}"><b>${C.arms[i]}</b><small style="color:${R.css}">${R.name} · ${R.odds}%</small><small>×${fmtMult(1 + armBonus(t, i))}</small></div>`).join('');
+  openModal(`<h2>🧰 ${C.name} Chest</h2>
+    <p style="margin:4px 0 8px">What's inside:</p>
+    <div class="armodds">${odds}</div>
+    <div class="reelwrap"><div class="reelmark"></div><div class="reel" id="reel">${reel.map(i => `<div class="reelcard" style="border-color:${ARM_RAR[i].css};background:linear-gradient(180deg,${ARM_RAR[i].css}33,#0d1220)"><div class="armpic" style="background:${C.rainbow ? 'linear-gradient(135deg,#ff5ad1,#ffd84a,#5ee07a,#4aa8ff,#c06aff)' : C.css}">💪</div><b>${C.arms[i]}</b><small style="color:${ARM_RAR[i].css}">${ARM_RAR[i].name}</small></div>`).join('')}</div></div>
+    <div id="spin-res" style="min-height:70px;text-align:center"></div>`, true);
+  sfx('crack');
+  const reelEl = $('reel'), cardW = 118, wrapW = reelEl.parentElement.clientWidth;
+  const target = WIN * cardW + cardW / 2 - wrapW / 2 + (Math.random() - 0.5) * cardW * 0.6;
+  const dur = 4200, t0 = performance.now(); let lastCard = -1;
+  SPIN = { done: false };
+  function step() {
+    const p = Math.min(1, (performance.now() - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+    const x = target * e; reelEl.style.transform = `translateX(${-x}px)`;
+    const c = Math.floor((x + wrapW / 2) / cardW); if (c !== lastCard) { lastCard = c; sfx('tick'); }
+    if (p < 1) requestAnimationFrame(step); else finish();
+  }
+  function finish() {
+    SPIN = null;
+    const cards = reelEl.children; if (cards[WIN]) cards[WIN].classList.add('won');
+    sfx(r >= 3 ? 'win' : 'coin'); if (r >= 3) shake(0.3);
+    growFighter(ME.model, S); ME.maxHp = maxHP(S); updateHUD();
+    const left = S.chestKeys[t] || 0;
+    $('spin-res').innerHTML = `<h3 style="margin:8px 0;color:${ARM_RAR[r].css}">${ARM_RAR[r].name}! ${C.arms[r]} · ×${fmtMult(1 + armBonus(t, r))} strength${auto}</h3>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      ${left ? `<button class="btn" onclick="spinChest(${t})">🧰 Open another (${left} key${left === 1 ? '' : 's'})</button>` : ''}
+      <button class="btn blue" onclick="openArms()">💪 My arms</button>
+      <button class="btn ghost" onclick="openChests()">◀ Chests</button>
+      <button class="btn ghost" onclick="closeModal()">Done</button></div>`;
+    $('modal-x').classList.remove('hide');
+  }
+  requestAnimationFrame(step);
+}
+
+function openArms() {
+  armFix(S);
+  const keys = Object.keys(S.armInv).filter(k => S.armInv[k] > 0).sort((a, b) => { const A = armParse(a), B = armParse(b); return armBonus(B.t, B.r) - armBonus(A.t, A.r); });
+  const eq = S.armEq.map((k, i) => `<div style="flex:1;min-width:150px"><small>${i ? '➡ Right arm' : '⬅ Left arm'}</small>${k == null ? '<div class="armcard empty">empty</div>' : armCard(k, `<button class="btn ghost" style="padding:4px 10px;margin-top:4px" onclick="armOff(${i})">Take off</button>`)}</div>`).join('');
+  const list = keys.length ? keys.map(k => {
+    const worn = S.armEq.filter(e => e === k).length, free = S.armInv[k] - worn;
+    return armCard(k, `<small>Have ${S.armInv[k]}${worn ? ' · wearing ' + worn : ''}</small>${free > 0 ? `<div style="display:flex;gap:4px;margin-top:4px"><button class="btn" style="padding:4px 8px" onclick="armOn('${k}',0)">⬅ Left</button><button class="btn" style="padding:4px 8px" onclick="armOn('${k}',1)">Right ➡</button></div>` : ''}`);
+  }).join('') : '<p>No arms yet. Beat a boss for a key, then open a chest!</p>';
+  openModal(`<h2>💪 My Arms</h2>
+    <p>Your 2 arms together: <b>×${fmtMult(armMult(S))} strength</b> ·
+    <button class="btn" style="padding:6px 12px" onclick="armBest()">⭐ Wear best</button>
+    <button class="btn ghost" style="padding:6px 12px" onclick="openChests()">🗝 Chests</button></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">${eq}</div>
+    <h3>All your arms</h3><div class="armgrid">${list}</div>`);
+}
+function armChanged() { saveGame(); growFighter(ME.model, S); ME.maxHp = maxHP(S); updateHUD(); openArms(); }
+function armOn(k, i) { const other = S.armEq[1 - i] === k ? 1 : 0; if ((S.armInv[k] || 0) - other < 1) return; S.armEq[i] = k; sfx('coin'); armChanged(); }
+function armOff(i) { S.armEq[i] = null; armChanged(); }
+function armBest() {
+  const all = []; for (const k in S.armInv) for (let n = 0; n < S.armInv[k]; n++) all.push(k);
+  all.sort((a, b) => { const A = armParse(a), B = armParse(b); return armBonus(B.t, B.r) - armBonus(A.t, A.r); });
+  S.armEq = [all[0] ?? null, all[1] ?? null]; sfx('coin'); armChanged();
+}
+
+/* ---- hook into the rest of the game ---- */
+const _victoryNoKeys = victory;
+victory = function (B) {
+  if (!MATCH || MATCH.state === 'over') return;
+  _victoryNoKeys(B);
+  if (!S) return; armFix(S);
+  const msg = dropKey(B); saveGame();
+  setTimeout(() => toast('🗝 ' + msg.slice(1) + '! Open it at the 🗝 Chests stand in the gym.', 4000), 900);
+};
+const _meInfoNoArms = meInfo;
+meInfo = function () { const m = _meInfoNoArms(); m.at = armTiers(S); return m; };
 /* =====================================================================
    GAME FLOW: save slots → gym → arena
    ===================================================================== */
@@ -2452,6 +2680,7 @@ $('b-switch').onclick = () => { location.href = '/'; };
 function playSlot(i, fresh) {
   SLOT = i; S = SAVE.slots[i]; S.keys = Object.assign({}, DEFAULT_KEYS, S.keys || {}); if (S.keys.dash === 'c') S.keys.dash = 'q'; if (S.keys.slam === 'c') S.keys.slam = 'f';
   if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave']; S.equipAtk = S.equipAtk || DEFAULT_EQUIP.slice(); if (!worldOpen(S, S.world || 1)) { let w = 1; for (let k = 2; k <= 5; k++) if (worldOpen(S, k)) w = k; S.world = w; } { const used = {}; ATK_ORDER.forEach(a => { if (used[S.keys[a]]) S.keys[a] = DEFAULT_KEYS[a]; used[S.keys[a]] = 1; }); }
+  armFix(S);
   show(null); $('scr-slots').classList.add('hide'); $('scr-create').classList.add('hide');
   enterGym(); if (fresh) setTimeout(openHelp, 400);
 }
@@ -2608,7 +2837,7 @@ bossDie = function (B) { if (MATCH && MATCH.mode === 'coop' && NET.role === 'hos
 
 function makeFoe(d) {
   removeFoe();
-  const model = makeFighter({ skin: d.skin, shirt: d.shirt, glove: d.glove }); growFighter(model, { punch: d.p, arms: d.a, back: d.b }); wearHat(model, COS(d.hat) ? d.hat : null); scene.add(model);
+  const model = makeFighter({ skin: d.skin, shirt: d.shirt, glove: d.glove }); growFighter(model, { punch: d.p, arms: d.a, back: d.b, armT: d.at }); wearHat(model, COS(d.hat) ? d.hat : null); scene.add(model);
   const tag = textSprite(d.name, 0.45, '#fff', '#0d1220aa'); tag.position.y = 2.8; model.add(tag);
   FOE = { model, trail: COS(d.trail) ? d.trail : null, emote: null, name: d.name, pos: new THREE.Vector3(0, 0, 8), yaw: Math.PI, alive: true, dead: false, hp: d.hp, maxHp: d.hp, power: d.pw || 1, radius: 0.45, height: 2.1, net: null, pets: [] };
   (d.pets || []).slice(0, 6).forEach(p => { if (!PETS[p.t]) return; const m = makePet(p.t, p.g, p); scene.add(m); FOE.pets.push(m); });
