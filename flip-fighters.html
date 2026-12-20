@@ -1297,8 +1297,8 @@ const machines = {};
   fuse.add(mesh(GEO.box, mat(0x3a3f4c, { metalness: 0.6, roughness: 0.35 }), 3.4, 1.0, 1.6, 0, 0.5, 0));
   [-1, 1].forEach(k => { fuse.add(mesh(GEO.cyl, new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.35, roughness: 0.1 }), 0.55, 1.3, 0.55, 1.1 * k, 1.65, 0)); });
   const core = mesh(GEO.sphere, mat(0xff5a1a, { emissive: 0xff7a1a, emissiveIntensity: 1.5 }), 0.35, 0.35, 0.35, 0, 1.6, 0); fuse.add(core); fuse.userData.core = core;
-  const lf = textSprite('⚡ PET FUSION', 0.75, '#ff8a3a', '#0d1220cc'); lf.position.set(0, 3.2, 0); fuse.add(lf);
-  machines.fuse = fuse; fuse.visible = false; STATIONS.push({ id: 'fuse', world: 2, name: '⚡ Pet Fusion', x: 9, z: 16.2, r: 2.4 }); SOLIDS.push({ x: 9, z: 18, r: 1.6, world: 2 });
+  const lf = textSprite('⚡ FUSION', 0.75, '#ff8a3a', '#0d1220cc'); lf.position.set(0, 3.2, 0); fuse.add(lf);
+  machines.fuse = fuse; fuse.visible = false; STATIONS.push({ id: 'fuse', world: 2, name: '⚡ Fusion', x: 9, z: 16.2, r: 2.4 }); SOLIDS.push({ x: 9, z: 18, r: 1.6, world: 2 });
   const lab = new THREE.Group(); lab.position.set(9, 0, 18); gym.add(lab);
   lab.add(mesh(GEO.cyl, mat(0x2a2f4c, { metalness: 0.6, roughness: 0.35 }), 1.4, 0.6, 1.4, 0, 0.3, 0));
   const tube = mesh(GEO.cyl, new THREE.MeshStandardMaterial({ color: 0x7dff3a, transparent: true, opacity: 0.28, emissive: 0x3aff6a, emissiveIntensity: 0.4, roughness: 0.1 }), 1.1, 2.6, 1.1, 0, 1.9, 0, false); lab.add(tube); lab.userData.tube = tube;
@@ -1658,7 +1658,7 @@ const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { nam
 function openWorlds() {
   if (!world2Open(S)) { toast('🔒 The portal opens after you beat the final boss, 🥷 Shadow Champ.'); return; }
   openModal(`<h2>🌀 World Portal</h2>${[1, 2, 3, 4, 5].map(w => { const open = worldOpen(S, w), here = (S.world || 1) === w;
-    return `<div class="boss ${open ? '' : 'locked'}"><div class="em">${WORLDS[w].em}</div><div class="grow"><h3>World ${w}: ${WORLDS[w].name}</h3><div class="note">${open ? 'Training ×' + TUNE.worldTrain[w] + (w === 2 ? ' · ⚡ Pet Fusion' : w === 4 ? ' · 🧬 Mutation Lab' : w === 5 ? ' · the strongest bosses' : '') : '🔒 ' + WORLDS[w].need}</div></div>
+    return `<div class="boss ${open ? '' : 'locked'}"><div class="em">${WORLDS[w].em}</div><div class="grow"><h3>World ${w}: ${WORLDS[w].name}</h3><div class="note">${open ? 'Training ×' + TUNE.worldTrain[w] + (w === 2 ? ' · ⚡ Fusion' : w === 4 ? ' · 🧬 Mutation Lab' : w === 5 ? ' · the strongest bosses' : '') : '🔒 ' + WORLDS[w].need}</div></div>
     <button class="btn" ${open && !here ? '' : 'disabled'} onclick="goWorld(${w})">${here ? 'You are here' : open ? 'Go' : '🔒'}</button></div>`; }).join('')}`);
 }
 function goWorld(w) {
@@ -1735,7 +1735,7 @@ function removePets(idxs) {
 function openFuse() {
   const groups = {}; S.pets.forEach((p, i) => { if ((p.f || 0) < TUNE.fuseMax) (groups[petKey(p)] = groups[petKey(p)] || []).push(i); });
   const ready = Object.values(groups).filter(g => g.length >= 2).sort((a, b) => petBonus(S.pets[b[0]]) - petBonus(S.pets[a[0]]));
-  openModal(`<h2>⚡ Pet Fusion</h2><p>Put in <b>2 of the exact same pet</b> and get <b>1 pet with ${TUNE.fuseBoost}× its bonus</b>. You can fuse up to level ${TUNE.fuseMax + 1}.</p>
+  openModal(`<h2>⚡ Fusion</h2><p>Put in <b>2 of the exact same pet</b> and get <b>1 pet with ${TUNE.fuseBoost}× its bonus</b>. You can fuse up to level ${TUNE.fuseMax + 1}.</p>
     ${ready.length ? `<div class="grid">${ready.map(g => { const p = S.pets[g[0]], d = PETS[p.t], after = Object.assign({}, p, { f: (p.f || 0) + 1 });
       return `<div class="card"><div class="em">${d.em}${d.em}</div><b class="r-${d.rar}">${escH(petName(p))}</b>${petMutTag(p)}<div class="note">You have ${g.length}</div><div>×${fmt(1 + petBonus(p))} → <b style="color:#7dff8a">×${fmt(1 + petBonus(after))}</b></div><button class="btn" style="margin-top:6px" onclick="fusePets('${petKey(p)}')">⚡ Fuse 2</button></div>`; }).join('')}</div>`
       : '<p class="note">You need 2 of the exact same pet (same egg, same golden/mutation, same level). Hatch more eggs!</p>'}
@@ -2019,7 +2019,7 @@ function openHelp() {
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for ${TUNE.boostTime} seconds.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply how much you gain from training.</p>
-  <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Pet Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}, the strongest bosses). Beat each world's final boss to open the next.</p>
+  <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}, the strongest bosses). Beat each world's final boss to open the next.</p>
   <p><b>♻ Rebirth</b> (golden orb in every gym): spend 🏆 trophies to start your strength over and make training stronger forever. You keep everything else, including the rest of your trophies.</p>
   <p><b>🛒 Trophy Shop</b> (pink stall): spend 🏆 on emotes (press 1–8 to play them), hats and trails. <b>🛍 Rebirth Shop</b> (at the rebirth orb): spend ♻ tokens on forever upgrades like more pet slots and faster reps.</p>
   <p><b>Online:</b> host a battle and tell a friend the 4-number code. Fight each other, or fight a boss together.</p>`);
@@ -2552,11 +2552,14 @@ TUNE.armBase = 0.05;   // a Common Copper Arm = +5% strength (halved in v39)
 TUNE.armGrow = 1.8;    // each better chest's arms are 1.8× stronger
 // which key a boss drops: bosses go 3 per chest (World 1 = Copper, Silver ... World 5 = Amber, Rainbow)
 function bossKeyTier(i) { return clamp(Math.floor(i / 3), 0, CHESTS.length - 1); }
-function armBonus(t, r) { return TUNE.armBase * Math.pow(TUNE.armGrow, t) * ARM_RAR[r].f; }
+TUNE.armFuse = 1.5;   // fusing 3 of the same arm → 1 arm with 1.5× the boost
+function armBonus(t, r, f) { return TUNE.armBase * Math.pow(TUNE.armGrow, t) * ARM_RAR[r].f * Math.pow(TUNE.armFuse, f || 0); }
+function keyBonus(k) { const a = armParse(k); return armBonus(a.t, a.r, a.f); }
 function armKey(t, r) { return t + '_' + r; }
-function armParse(k) { const [t, r] = String(k).split('_').map(Number); return { t, r }; }
-function armName(k) { const a = armParse(k); return CHESTS[a.t].arms[a.r]; }
-function armMult(f) { let m = 1; for (const k of (f.armEq || [])) if (k != null) { const a = armParse(k); m *= 1 + armBonus(a.t, a.r); } return m; }
+function armParse(k) { const [t, r, f] = String(k).split('_').map(Number); return { t, r, f: f || 0 }; }
+function armKeyF(t, r, f) { return f ? t + '_' + r + '_' + f : t + '_' + r; }
+function armName(k) { const a = armParse(k); return CHESTS[a.t].arms[a.r] + (a.f ? ' ⚡' + (a.f + 1) : ''); }
+function armMult(f) { let m = 1; for (const k of (f.armEq || [])) if (k != null) { m *= 1 + keyBonus(k); } return m; }
 function armTiers(f) { return (f.armEq || [null, null]).slice(); }   // (sent online: the worn arm keys)
 function armFix(f) {
   if (!f.chestKeys) f.chestKeys = {};
@@ -2587,8 +2590,8 @@ const ARM_STYLE = [
   /* rainbow */ { base: [0xff5ad1, { metalness: 0.45, roughness: .2, emissive: 0xff5ad1, emissiveIntensity: .35 }], trim: [0xffffff, { metalness: 0.45, roughness: .1 }], acc: [0xffffff, { emissive: 0xffffff, emissiveIntensity: 1 }], extra: 'stars', rainbow: true },
 ];
 function armMats(t) { const st = ARM_STYLE[t]; return { base: amat('b' + t, ...st.base), trim: amat('t' + t, ...st.trim), acc: amat('a' + t, ...st.acc) }; }
-function buildArmor(t, r, sd) {   // sd = -1 left, +1 right (which way is "outside")
-  const st = ARM_STYLE[t], M = armMats(t), up = new THREE.Group(), gl = new THREE.Group(), big = 1 + r * 0.06;
+function buildArmor(t, r, sd, fz) {   // sd = -1 left, +1 right (which way is "outside")
+  const st = ARM_STYLE[t], M = armMats(t), up = new THREE.Group(), gl = new THREE.Group(), big = 1 + r * 0.06 + (fz || 0) * 0.05;
   const add = (g, geo, m, sx, sy, sz, x, y, z, rx, ry, rz) => { const o = mesh(geo, m, sx, sy, sz, x, y, z); o.rotation.set(rx || 0, ry || 0, rz || 0); g.add(o); return o; };
   // shoulder plate (layered), a band, the forearm bracer with a trim ring top and bottom
   add(up, GEO.sphere, M.base, 0.16 * big, 0.12 * big, 0.15 * big, sd * 0.03, 0.27, 0);
@@ -2614,6 +2617,8 @@ function buildArmor(t, r, sd) {   // sd = -1 left, +1 right (which way is "outsi
   if (e === 'reactor') { add(up, GEO.cyl, M.acc, 0.03, 0.2, 0.03, sd * 0.12, -0.17, 0.05); for (let k = 0; k < 3; k++) add(up, GEO.cyl, k % 2 ? M.base : M.trim, 0.123, 0.03, 0.123, 0, -0.1 - k * 0.06, 0); add(up, GEO.sphere, M.acc, 0.05, 0.05, 0.05, sd * 0.1, 0.32, 0); }
   if (e === 'bones') { for (let k = 0; k < 2 + Math.min(r, 3); k++) add(up, GEO.cone, M.base, 0.025, 0.12, 0.025, sd * 0.1, 0.33 - k * 0.12, -0.08, 0.3, 0, -sd * 0.9); add(up, GEO.sphere, M.acc, 0.05, 0.05, 0.035, sd * 0.11, 0.25, 0.06); for (let k = 0; k < 3; k++) add(gl, GEO.cone, M.base, 0.12, 0.7, 0.12, -0.4 + k * 0.4, -1.2, 0.55, -1.0, 0, 0); }
   if (e === 'stars') { const h = add(up, GEO.torus, M.acc, 0.2, 0.2, 0.2, 0, -0.17, 0, Math.PI / 2, 0, 0); h.userData.spinHalo = true; for (let k = 0; k < 3; k++) add(up, GEO.sphere, M.acc, 0.02, 0.02, 0.02, Math.cos(k * 2.1) * 0.2, -0.17, Math.sin(k * 2.1) * 0.2); }
+  // fused arms: a glowing ⚡ ring on the forearm for each fusion level (up to 3)
+  for (let k = 0; k < Math.min(fz || 0, 3); k++) add(up, GEO.torus, amat('fz', 0xffe84a, { emissive: 0xffd21a, emissiveIntensity: 1.3 }), 0.135, 0.135, 0.5, 0, -0.1 - k * 0.07, 0, Math.PI / 2, 0, 0);
   // rarity extras: Epic+ glow aura, Legendary orbiting gem
   if (r >= 3) { const g = add(up, GEO.sphere, new THREE.MeshBasicMaterial({ color: CHESTS[t].col, transparent: true, opacity: .16, depthWrite: false, blending: THREE.AdditiveBlending }), 0.2, 0.42, 0.2, 0, -0.02, 0); g.castShadow = false; g.userData.pulse = true; }
   if (r >= 4) { const o = add(up, GEO.star || GEO.sphere, M.acc, 0.04, 0.04, 0.04, 0.22, 0.1, 0); o.userData.orbit = true; }
@@ -2629,7 +2634,7 @@ function wearArms(model, keys) {
     if (a.userData.armor) { up.remove(a.userData.armor.up); glove.remove(a.userData.armor.gl); a.userData.armor = null; }
     if (k == null) return;
     const A = armParse(k); if (!CHESTS[A.t]) return;
-    const built = buildArmor(A.t, A.r, i ? 1 : -1); up.add(built.up); glove.add(built.gl); a.userData.armor = built;
+    const built = buildArmor(A.t, A.r, i ? 1 : -1, A.f); up.add(built.up); glove.add(built.gl); a.userData.armor = built;
   });
 }
 const _growNoArms = growFighter;
@@ -2679,7 +2684,7 @@ function armCard(k, extra) {
   const a = armParse(k), C = CHESTS[a.t], R = ARM_RAR[a.r];
   return `<div class="armcard" style="border-color:${R.css}">
     <div class="armpic" style="background:${C.rainbow ? 'linear-gradient(135deg,#ff5ad1,#ffd84a,#5ee07a,#4aa8ff,#c06aff)' : C.css}">💪</div>
-    <b>${C.arms[a.r]}</b><small style="color:${R.css}">${R.name}</small><small>×${fmtMult(1 + armBonus(a.t, a.r))} strength</small>${extra || ''}</div>`;
+    <b>${armName(k)}</b><small style="color:${R.css}">${R.name}${a.f ? ' · ⚡ Fused Lv ' + (a.f + 1) : ''}</small><small>×${fmtMult(1 + keyBonus(k))} strength</small>${extra || ''}</div>`;
 }
 function fmtMult(m) { return m < 10 ? m.toFixed(2).replace(/0$/, '') : fmt(Math.round(m)); }
 function keyUnlockText(t) { const w = Math.floor(t / 2) + 1; return 'drops from World ' + w + ' bosses'; }
@@ -2751,7 +2756,7 @@ function spinChest(t) {
 
 function openArms() {
   armFix(S);
-  const keys = Object.keys(S.armInv).filter(k => S.armInv[k] > 0).sort((a, b) => { const A = armParse(a), B = armParse(b); return armBonus(B.t, B.r) - armBonus(A.t, A.r); });
+  const keys = Object.keys(S.armInv).filter(k => S.armInv[k] > 0).sort((a, b) => keyBonus(b) - keyBonus(a));
   const eq = S.armEq.map((k, i) => `<div style="flex:1;min-width:150px"><small>${i ? '➡ Right arm' : '⬅ Left arm'}</small>${k == null ? '<div class="armcard empty">empty</div>' : armCard(k, `<button class="btn ghost" style="padding:4px 10px;margin-top:4px" onclick="armOff(${i})">Take off</button>`)}</div>`).join('');
   const list = keys.length ? keys.map(k => {
     const worn = S.armEq.filter(e => e === k).length, free = S.armInv[k] - worn;
@@ -2760,7 +2765,8 @@ function openArms() {
   openModal(`<h2>💪 My Arms</h2>
     <p>Your 2 arms together: <b>×${fmtMult(armMult(S))} strength</b> ·
     <button class="btn" style="padding:6px 12px" onclick="armBest()">⭐ Wear best</button>
-    <button class="btn ghost" style="padding:6px 12px" onclick="openChests()">🗝 Chests</button></p>
+    <button class="btn ghost" style="padding:6px 12px" onclick="openChests()">🗝 Chests</button>
+    <button class="btn ghost" style="padding:6px 12px" onclick="openArmFuse()">⚡ Fuse arms${armFuseList().length ? ' (' + armFuseList().length + ' ready)' : ''}</button></p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">${eq}</div>
     <h3>All your arms</h3><div class="armgrid">${list}</div>`);
 }
@@ -2769,9 +2775,45 @@ function armOn(k, i) { const other = S.armEq[1 - i] === k ? 1 : 0; if ((S.armInv
 function armOff(i) { S.armEq[i] = null; armChanged(); }
 function armBest() {
   const all = []; for (const k in S.armInv) for (let n = 0; n < S.armInv[k]; n++) all.push(k);
-  all.sort((a, b) => { const A = armParse(a), B = armParse(b); return armBonus(B.t, B.r) - armBonus(A.t, A.r); });
+  all.sort((a, b) => keyBonus(b) - keyBonus(a));
   S.armEq = [all[0] ?? null, all[1] ?? null]; sfx('coin'); armChanged();
 }
+
+/* ---- arm fusion: 3 of the same arm → 1 arm with 1.5× the boost ---- */
+TUNE.armFuseMax = 9;
+function armFuseList() {
+  return Object.keys(S.armInv).filter(k => S.armInv[k] >= 3 && armParse(k).f < TUNE.armFuseMax).sort((a, b) => keyBonus(b) - keyBonus(a));
+}
+function armFuseHTML() {
+  const list = armFuseList();
+  return `<p>Put in <b>3 of the exact same arm</b> (same chest, rarity and fusion level) and get <b>1 arm with ${TUNE.armFuse}× its boost</b>. Fused arms can be fused again (up to ⚡${TUNE.armFuseMax + 1}).</p>
+    ${list.length ? `<div class="armgrid">${list.map(k => { const a = armParse(k), nk = armKeyF(a.t, a.r, a.f + 1);
+      return armCard(k, `<small>Have ${S.armInv[k]}</small><small>×${fmtMult(1 + keyBonus(k))} → <b style="color:#7dff8a">×${fmtMult(1 + keyBonus(nk))}</b></small><button class="btn" style="padding:4px 10px;margin-top:4px" onclick="fuseArms('${k}')">⚡ Fuse 3</button>`); }).join('')}</div>`
+      : '<p class="note">You need 3 of the exact same arm. Open more chests!</p>'}`;
+}
+function fuseArms(k) {
+  if (!(S.armInv[k] >= 3)) return;
+  const a = armParse(k), nk = armKeyF(a.t, a.r, a.f + 1);
+  S.armInv[k] -= 3; if (!S.armInv[k]) delete S.armInv[k];
+  S.armInv[nk] = (S.armInv[nk] || 0) + 1;
+  // if you were wearing one of the arms you fused, wear the new fused arm there instead
+  let left = S.armInv[k] || 0, swapped = false;
+  S.armEq = S.armEq.map(e => { if (e !== k) return e; if (left > 0) { left--; return e; } if (!swapped) { swapped = true; return nk; } return null; });
+  saveGame(); growFighter(ME.model, S); ME.maxHp = maxHP(S); updateHUD(); sfx('win'); shake(0.25);
+  burst(ME.pos.clone().setY(1.5), 0xffe84a, 30, 6, 0.15, 3, 1);
+  toast('⚡ Fused! ' + armName(nk) + ' — ×' + fmtMult(1 + keyBonus(nk)) + ' strength' + (swapped ? ' (now wearing it)' : ''));
+  if (FUSE_TAB === 'arms' && $('fuse-tabs')) openFuse('arms'); else openArmFuse();
+}
+function openArmFuse() { openModal(`<h2>⚡ Arm Fusion</h2>${armFuseHTML()}<p><button class="btn ghost" onclick="openArms()">◀ My arms</button></p>`); }
+let FUSE_TAB = 'pets';
+const _openPetFuse = openFuse;
+openFuse = function (tab) {
+  FUSE_TAB = tab === 'arms' ? 'arms' : 'pets'; armFix(S);
+  const tabs = `<div id="fuse-tabs" style="display:flex;gap:8px;margin-bottom:10px"><button class="btn ${FUSE_TAB === 'pets' ? '' : 'ghost'}" onclick="openFuse('pets')">🐾 Pets</button><button class="btn ${FUSE_TAB === 'arms' ? '' : 'ghost'}" onclick="openFuse('arms')">💪 Arms</button></div>`;
+  if (FUSE_TAB === 'arms') { openModal(`<h2>⚡ Fusion</h2>${tabs}${armFuseHTML()}`); return; }
+  _openPetFuse();
+  const c = $('modal-c'), h = c.querySelector('h2'); if (h) { h.textContent = '⚡ Fusion'; h.insertAdjacentHTML('afterend', tabs); }
+};
 
 /* ---- hook into the rest of the game ---- */
 const _victoryNoKeys = victory;
