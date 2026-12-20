@@ -114,6 +114,7 @@ input.txt { font: 800 22px system-ui; padding: 8px 12px; border-radius: 12px; bo
 .reelcard { flex: none; width: 110px; margin: 0 4px; height: 128px; border: 3px solid; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; font-size: 13px; }
 .reelcard.won { transform: scale(1.08); box-shadow: 0 0 24px #ffd84a; transition: transform .25s; }
 .reelmark { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #ffd84a; box-shadow: 0 0 12px #ffd84a; z-index: 2; }
+.muttag { display: block; width: fit-content; font-size: 12px; font-weight: 800; border: 1.5px solid; border-radius: 999px; padding: 1px 8px; margin: 3px auto 1px; background: #0008; }
 .okmsg { color: #5ee07a; font-weight: 700; }
 </style></head><body>
 <canvas id="cv"></canvas>
@@ -401,7 +402,12 @@ function balance(f) { const mx = Math.max(f.punch, f.arms, f.back); if (mx <= 0)
 function balanceMult(f) { return 1 + TUNE.balanceMax * balance(f); }
 // a pet's bonus = (rarity − 1) × its egg's power (better eggs = stronger pets) × 2 if golden
 function petBonus(p) { const egg = EGGS[p.e || 0] || EGGS[0]; let b = (RARITY[PETS[p.t].rar] - 1) * egg.power; if (p.g) b *= 2; if (p.f) b *= Math.pow(TUNE.fuseBoost, p.f); const m = p.m && MUTATIONS.find(x => x.id === p.m); if (m) b *= m.mult; return b; }
-function petName(p) { const m = p.m && MUTATIONS.find(x => x.id === p.m); return (m ? m.name + ' ' : '') + (p.g ? 'Golden ' : '') + PETS[p.t].name + (p.f ? ' ⚡' + (p.f + 1) : ''); }
+function petMutTag(p) {   // the mutation shows on its own line under the name, with its boost
+  const m = p.m && MUTATIONS.find(x => x.id === p.m); if (!m) return '';
+  const c = m.id === 'void' ? '#b48aff' : '#' + m.color.toString(16).padStart(6, '0');
+  return `<div class="muttag" style="color:${c};border-color:${c}">🧬 ${m.name} ×${m.mult}</div>`;
+}
+function petName(p) { const m = p.m && MUTATIONS.find(x => x.id === p.m); return (p.g ? 'Golden ' : '') + PETS[p.t].name + (p.f ? ' ⚡' + (p.f + 1) : ''); }
 function rebirthMult(f) { return 1 + (f.rebirths || 0) * TUNE.rebirthBonus; }
 function rebirthNeed(f, n) { return TUNE.rebirthNeed * Math.pow(TUNE.rebirthGrow, (f.rebirths || 0) + (n || 1) - 1); }   // n = how many rebirths at once (1, 5 or 10)
 function petMult(f) { let m = 1; for (const i of f.equipped) { const p = f.pets[i]; if (p) m += petBonus(p); } return m; }
@@ -1729,7 +1735,7 @@ function openFuse() {
   const ready = Object.values(groups).filter(g => g.length >= 2).sort((a, b) => petBonus(S.pets[b[0]]) - petBonus(S.pets[a[0]]));
   openModal(`<h2>⚡ Pet Fusion</h2><p>Put in <b>2 of the exact same pet</b> and get <b>1 pet with ${TUNE.fuseBoost}× its bonus</b>. You can fuse up to level ${TUNE.fuseMax + 1}.</p>
     ${ready.length ? `<div class="grid">${ready.map(g => { const p = S.pets[g[0]], d = PETS[p.t], after = Object.assign({}, p, { f: (p.f || 0) + 1 });
-      return `<div class="card"><div class="em">${d.em}${d.em}</div><b class="r-${d.rar}">${escH(petName(p))}</b><div class="note">You have ${g.length}</div><div>×${fmt(1 + petBonus(p))} → <b style="color:#7dff8a">×${fmt(1 + petBonus(after))}</b></div><button class="btn" style="margin-top:6px" onclick="fusePets('${petKey(p)}')">⚡ Fuse 2</button></div>`; }).join('')}</div>`
+      return `<div class="card"><div class="em">${d.em}${d.em}</div><b class="r-${d.rar}">${escH(petName(p))}</b>${petMutTag(p)}<div class="note">You have ${g.length}</div><div>×${fmt(1 + petBonus(p))} → <b style="color:#7dff8a">×${fmt(1 + petBonus(after))}</b></div><button class="btn" style="margin-top:6px" onclick="fusePets('${petKey(p)}')">⚡ Fuse 2</button></div>`; }).join('')}</div>`
       : '<p class="note">You need 2 of the exact same pet (same egg, same golden/mutation, same level). Hatch more eggs!</p>'}
     <p class="note">Golden merges (3 → 1) are still in the Pets menu.</p>`);
 }
@@ -1747,14 +1753,14 @@ function rollMutation() { const tot = MUTATIONS.reduce((a, m) => a + m.chance, 0
 function openLab() {
   const L = S.lab;
   if (L) { const left = Math.max(0, Math.ceil((L.done - Date.now()) / 1000));
-    openModal(`<h2>🧬 Mutation Lab</h2><p><b>${escH(petName(L.pet))}</b> is mutating...</p>
+    openModal(`<h2>🧬 Mutation Lab</h2><p><b>${escH(petName(L.pet))}</b>${petMutTag(L.pet)} is mutating...</p>
       ${left > 0 ? `<div class="bar" style="height:22px"><i class="g" style="width:${100 - left / TUNE.mutateTime * 100}%"></i></div><p>⏳ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left — you can train or fight while you wait.</p><button class="btn ghost" onclick="openLab()">🔄 Check again</button>`
         : `<p>✅ Done!</p><button class="btn" onclick="collectLab()">🧬 Open the tube!</button>`}`);
     return; }
   openModal(`<h2>🧬 Mutation Lab</h2><p>Put a pet in the tube. After <b>2 minutes</b> it comes out with a random mutation that multiplies its bonus. A pet that already has a mutation gets a new one (it could be better or worse!).</p>
     <div class="note" style="margin-bottom:8px">${MUTATIONS.map(m => `<span class="r-${m.rar}">${m.name} ×${m.mult} (${m.chance}%)</span>`).join(' · ')}</div>
     ${S.pets.length ? `<div class="grid">${S.pets.map((p, i) => i).sort((a, b) => petBonus(S.pets[b]) - petBonus(S.pets[a])).map(i => { const p = S.pets[i], d = PETS[p.t];
-      return `<button class="card" onclick="startLab(${i})"><div class="em">${d.em}</div><b class="r-${d.rar}">${escH(petName(p))}</b><div>×${fmt(1 + petBonus(p))}</div><div class="note">Tap to mutate</div></button>`; }).join('')}</div>` : '<p class="note">No pets yet.</p>'}`);
+      return `<button class="card" onclick="startLab(${i})"><div class="em">${d.em}</div><b class="r-${d.rar}">${escH(petName(p))}</b>${petMutTag(p)}<div>×${fmt(1 + petBonus(p))}</div><div class="note">Tap to mutate</div></button>`; }).join('')}</div>` : '<p class="note">No pets yet.</p>'}`);
 }
 function startLab(i) {
   const p = S.pets[i]; if (!p || S.lab) return;
@@ -1898,7 +1904,7 @@ function openPets() {
     <p>Pets follow you and multiply how much you gain from training. Equip up to <b>${petSlots(S)}</b>. Total: <b>×${fmt(petMult(S))}</b>. Get more from the 🥚 Egg Shop.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn blue" onclick="equipBest()">⭐ Equip best</button>
     ${merges.map(k => { const [t, e] = k.split('|'); return `<button class="btn" onclick="mergePets('${t}',${e})">✨ Merge 3 × ${EGGS[e].em} ${PETS[t].name} → Golden</button>`; }).join('')}</div>
-    ${S.pets.length ? `<div class="grid">${order.map(i => { const p = S.pets[i], d = PETS[p.t], on = S.equipped.includes(i); return `<button class="card ${on ? 'on' : ''}" onclick="toggleEquip(${i})"><div class="em">${d.em}</div><b class="r-${d.rar}">${p.g ? '✨ ' : ''}${escH(petName(p))}</b><div class="note"><span class="r-${d.rar}">${d.rar}</span> · ${EGGS[p.e || 0].em} ${EGGS[p.e || 0].name}</div><div>×${fmt(1 + petBonus(p))}${p.m ? ' 🧬' : ''}</div><div class="note">${on ? '✅ Equipped' : 'Tap to equip'}</div></button>`; }).join('')}</div>` : '<p class="note">No pets yet! Beat bosses to get 🏆 wins, then buy an egg.</p>'}
+    ${S.pets.length ? `<div class="grid">${order.map(i => { const p = S.pets[i], d = PETS[p.t], on = S.equipped.includes(i); return `<button class="card ${on ? 'on' : ''}" onclick="toggleEquip(${i})"><div class="em">${d.em}</div><b class="r-${d.rar}">${p.g ? '✨ ' : ''}${escH(petName(p))}</b>${petMutTag(p)}<div class="note"><span class="r-${d.rar}">${d.rar}</span> · ${EGGS[p.e || 0].em} ${EGGS[p.e || 0].name}</div><div>×${fmt(1 + petBonus(p))}</div><div class="note">${on ? '✅ Equipped' : 'Tap to equip'}</div></button>`; }).join('')}</div>` : '<p class="note">No pets yet! Beat bosses to get 🏆 wins, then buy an egg.</p>'}
     <p class="note">Golden pets: merge 3 of the same pet. Golden pets have double the bonus.</p>`);
 }
 function toggleEquip(i) { const k = S.equipped.indexOf(i); if (k >= 0) S.equipped.splice(k, 1); else { if (S.equipped.length >= petSlots(S)) S.equipped.shift(); S.equipped.push(i); } afterPets(); openPets(); }
