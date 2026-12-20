@@ -1357,7 +1357,7 @@ function releaseJump() {
   if (ME.stumble > 0) ME.stumble = 0;
   const air = !ME.onGround;
   const c = clamp(ME.charge / TUNE.chargeTime, 0, 1);
-  ME.vel.y = lerp(TUNE.jumpMin, TUNE.jumpMax, c); ME.onGround = false; if (!air) ME.flips = []; ME.slamming = false; sfx('whoosh');
+  ME.squash = 0.18 + c * 0.12; ME.vel.y = lerp(TUNE.jumpMin, TUNE.jumpMax, c); ME.onGround = false; if (!air) ME.flips = []; ME.slamming = false; sfx('whoosh');
   burst(ME.pos, air ? 0xffffff : 0xd8c8a8, 6, 3, 0.12, 6, 0.4);
   NET.flag = 1;
 }
@@ -1371,7 +1371,28 @@ function startFlip() {
   if (!f && !sd) return;
   const type = f && sd ? 'twist' : f > 0 ? 'front' : f < 0 ? 'back' : 'side';
   ME.flip = { type, t: 0, f, sd, axis: new THREE.Vector3(f, 0, sd).normalize() };
-  sfx('flip');
+  sfx('flip'); flipSwoosh(ME.flip);
+}
+/* flip effects: colored trails, a swoosh ring, squash & stretch, landing burst */
+const FLIP_COL = { front: 0xff8a1a, back: 0x3ab8ff, side: 0x7dff3a, twist: 0xc77dff };
+const SWOOSH = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.06, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(SWOOSH); SWOOSH.visible = false; let swooshT = 0;
+const _wp = new THREE.Vector3(), _q = new THREE.Quaternion(), _yq = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+function flipSwoosh(f) {   // a glowing ring in the plane of the flip
+  SWOOSH.material.color.setHex(f.type === 'twist' ? new THREE.Color().setHSL(Math.random(), 1, 0.6).getHex() : FLIP_COL[f.type]);
+  const ax = f.axis.clone().applyAxisAngle(_up, ME.yaw); SWOOSH.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax);
+  SWOOSH.visible = true; swooshT = 0.35;
+}
+function updateFlipFx(dt) {
+  if (swooshT > 0) { swooshT -= dt; SWOOSH.position.set(ME.pos.x, ME.pos.y + 1.05, ME.pos.z); const k = 1 - swooshT / 0.35; SWOOSH.scale.setScalar(0.8 + k * 0.9); SWOOSH.material.opacity = 0.9 * (1 - k); if (swooshT <= 0) SWOOSH.visible = false; }
+  const body = ME.model && ME.model.userData.body; if (!body) return;
+  ME.squash = (ME.squash || 0) * Math.pow(0.0005, dt); const q = ME.squash;   // + = stretched (jump), − = squashed (landing)
+  body.scale.set(1 - q * 0.35, 1 + q, 1 - q * 0.35);
+  if (ME.flip) {   // sparkly trails from the hands and feet
+    const P = ME.model.userData.P, col = ME.flip.type === 'twist' ? new THREE.Color().setHSL((now * 2) % 1, 1, 0.6).getHex() : FLIP_COL[ME.flip.type];
+    [P.armL.userData.glove, P.armR.userData.glove].forEach(g => { g.getWorldPosition(_wp); burst(_wp, col, 1, 0.3, 0.09, 0, 0.35); });
+    if (Math.random() < 0.6) { P.legL.children[1].getWorldPosition(_wp); burst(_wp, 0xffffff, 1, 0.2, 0.07, 0, 0.3); }
+  }
 }
 function landFlips() {
   // landing: half-done flip = wipeout, finished flips = damage boost
@@ -1379,6 +1400,7 @@ function landFlips() {
   if (ME.flip) { if (ME.flip.t / TUNE.flipTime >= 0.75) ME.flips.push(ME.flip.type); else wipe = true; ME.flip = null; }
   const body = ME.model.userData.body; body.rotation.set(0, 0, 0);
   if (wipe) { ME.stumble = 0.8; ME.flips = []; ME.boost = null; showFlip('WIPEOUT!', 'land your flips all the way', '#ff8a6b'); sfx('fail'); return; }
+  ME.squash = -0.22;
   const n = ME.flips.length; if (!n) return;
   let add = 0; ME.flips.forEach(t => add += TUNE.flipBoost[t] * (1 + 0.25 * upLv(S, 'flip')));
   const mult = 1 + add;
@@ -1386,6 +1408,10 @@ function landFlips() {
   if (n > (S.bestFlips || 0)) { S.bestFlips = n; if (n >= 3) toast('🤸 New best: ' + n + ' flips in one jump!'); }
   const names = { front: 'Front', back: 'Back', side: 'Side', twist: 'Corkscrew' };
   showFlip((n > 1 ? n + 'x ' : '') + 'FLIP!', '+' + Math.round(add * 100) + '% damage · ' + ME.flips.map(t => names[t]).join(' + '));
+  const col = FLIP_COL[ME.flips[ME.flips.length - 1]] || 0xfff36b;
+  ring(ME.pos.x, ME.pos.z, col, 0.4, 2 + n * 0.8, 0.45, { op: 0.9 }); if (n >= 2) ring(ME.pos.x, ME.pos.z, 0xffffff, 0.3, 1.2 + n * 0.5, 0.35, { op: 0.7 });
+  burst(new THREE.Vector3(ME.pos.x, 0.4, ME.pos.z), col, 6 + n * 4, 4 + n, 0.11, 6, 0.6); if (n >= 3) { shake(0.25); sfx('win'); }
+  camera.fov = 62 + Math.min(10, n * 3); camera.updateProjectionMatrix();
   sfx('land'); ME.flips = [];
 }
 let flipHide = 0;
@@ -1484,8 +1510,9 @@ function updateMe(dt) {
     if (k >= 1) { M.roll = null; body.rotation.set(0, 0, 0); body.position.y = 1.05; } }
   if (M.flipWait > 0) { M.flipWait -= dt; if (M.flipWait <= 0) { M.flipWait = 0; if (!M.flip && !M.onGround && !M.dead && !M.atk) startFlip(); } }
   if (M.flip) {
-    M.flip.t += dt; const k = M.flip.t / TUNE.flipTime, a = Math.min(1, k) * Math.PI * 2;
+    M.flip.t += dt; const k = M.flip.t / TUNE.flipTime, kk = Math.min(1, k), e = kk - Math.sin(kk * Math.PI * 2) / (Math.PI * 2) * 0.7, a = e * Math.PI * 2;   // slow-fast-slow
     body.quaternion.setFromAxisAngle(M.flip.axis, a);
+    if (M.flip.type === 'twist') { _yq.setFromAxisAngle(_up, e * Math.PI * 2); body.quaternion.premultiply(_yq); }   // corkscrew: also spins around
     if (k >= 1) { M.flips.push(M.flip.type); M.flip = null; body.rotation.set(0, 0, 0); showFlip(M.flips.length + 'x', 'flips — now land it!');
       if ((KEYS.w || KEYS.a || KEYS.s || KEYS.d) && !M.onGround) startFlip(); }
   } else if (!M.onGround && !M.slamming) body.rotation.x = lerp(body.rotation.x, 0, dt * 8);
@@ -1498,7 +1525,7 @@ function updateMe(dt) {
   if (M.boost && M.boost.until < now) M.boost = null;
   // pose
   M.model.position.copy(M.pos); M.model.rotation.y = M.yaw;
-  animateFighter(M.model, dt, { emote: M.emote, emoteWas: 1, moving: moving && M.onGround && !M.roll, air: !M.onGround || !!M.roll, speed, charging: M.charging, atk: M.atk, side: M.punchSide, stumble: M.stumble > 0, dead: M.dead, hurt: M.hurtT > 0 });
+  animateFighter(M.model, dt, { flip: !!M.flip, emote: M.emote, emoteWas: 1, moving: moving && M.onGround && !M.roll, air: !M.onGround || !!M.roll, speed, charging: M.charging, atk: M.atk, side: M.punchSide, stumble: M.stumble > 0, dead: M.dead, hurt: M.hurtT > 0 });
   M.walkT += dt;
   if (M.emote) { M.emote.t += dt; if (M.emote.t > 2.2 || moving || M.atk || !M.onGround) { M.emote = null; M.model.userData.body.rotation.y = 0; } }
   if (S.trail) trailFor(S.trail, M.pos, (moving || !M.onGround), dt);
@@ -1518,6 +1545,7 @@ function animateFighter(model, dt, st) {
   const sw = st.moving ? Math.sin(u.t) : 0, k = Math.min(1, dt * 14);
   let lL = sw * 0.8, lR = -sw * 0.8, aL = -sw * 0.6, aR = sw * 0.6, aLz = 0, aRz = 0, ty = 0, tx = 0;
   if (st.air) { lL = -0.6; lR = -0.9; aL = -0.3; aR = -0.3; aLz = 0.5; aRz = -0.5; }
+  if (st.flip) { lL = -2.0; lR = -2.0; aL = -1.3; aR = -1.3; aLz = 0.35; aRz = -0.35; tx = 0.35; }   // tuck into a ball while flipping
   if (st.charging) { lL = -0.7; lR = -0.7; ty = -0.25; aL = 0.5; aR = 0.5; }
   if (st.atk) { const id = st.atk.id, A = ATTACKS[id], p = clamp(st.atk.t / (A.wind + 0.18), 0, 1), out = Math.sin(p * Math.PI);
     if (id === 'punch' || id === 'dash') { if (st.side) aR = -1.6 * out - 0.2; else aL = -1.6 * out - 0.2; tx = 0.15 * out; }
@@ -1544,6 +1572,8 @@ function animateFighter(model, dt, st) {
 let shakeAmt = 0, FIRST = false; try { FIRST = !!localStorage.getItem('ff_fp'); } catch (e) {}
 function shake(a) { shakeAmt = Math.max(shakeAmt, a); }
 function updateCamera(dt) {
+  if (camera.fov !== 62) { camera.fov = lerp(camera.fov, 62, Math.min(1, dt * 5)); if (Math.abs(camera.fov - 62) < 0.05) camera.fov = 62; camera.updateProjectionMatrix(); }
+  updateFlipFx(dt);
   // arrow keys turn the camera too (always works, even while running — some laptops turn the touchpad off while keys are held)
   if (canMove()) { const bound = k => ATK_ORDER.some(a => S.keys[a] === k);
     if (KEYS.arrowleft && !bound('arrowleft')) camYaw += 2.6 * dt * (SENS || 1); if (KEYS.arrowright && !bound('arrowright')) camYaw -= 2.6 * dt * (SENS || 1);
