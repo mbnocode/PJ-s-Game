@@ -115,6 +115,28 @@ input.txt { font: 800 22px system-ui; padding: 8px 12px; border-radius: 12px; bo
 .reelcard.won { transform: scale(1.08); box-shadow: 0 0 24px #ffd84a; transition: transform .25s; }
 .reelmark { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #ffd84a; box-shadow: 0 0 12px #ffd84a; z-index: 2; }
 .muttag { display: block; width: fit-content; font-size: 12px; font-weight: 800; border: 1.5px solid; border-radius: 999px; padding: 1px 8px; margin: 3px auto 1px; background: #0008; }
+.rdot { display: inline-block; background: #ff3a4a; color: #fff; border-radius: 999px; font-size: 11px; padding: 0 6px; margin-left: 4px; font-weight: 800; }
+.daygrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dayc { border: 2px solid #2a3450; border-radius: 12px; padding: 6px 4px; text-align: center; display: flex; flex-direction: column; gap: 2px; font-size: 12px; background: #0d1220; }
+.dayc.done { opacity: .5; } .dayc.now { border-color: #ffd84a; box-shadow: 0 0 14px #ffd84a66; }
+.achgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.achc { border: 2px solid #2a3450; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; background: #0d1220; opacity: .75; }
+.achc.ready { border-color: #ffd84a; opacity: 1; } .achc.have { border-color: #5ee07a; opacity: 1; }
+.achc small { font-size: 12px; }
+table.lb { width: 100%; border-collapse: collapse; } table.lb td, table.lb th { padding: 6px 8px; border-bottom: 1px solid #2a3450; text-align: left; } table.lb tr.me { background: #ffd84a22; }
+.tcols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .tbox { border: 2px solid #2a3450; border-radius: 12px; padding: 8px; min-height: 70px; background: #0d1220; } .tbox h3 { margin: 0 0 6px; }
+.tchip { display: inline-block; border: 1px solid #3a4566; border-radius: 999px; padding: 2px 8px; margin: 2px; font-size: 13px; }
+#tc { position: fixed; inset: 0; z-index: 12; pointer-events: none; user-select: none; -webkit-user-select: none; }
+#tc.hide { display: none; }
+#tc-joy { position: absolute; left: 26px; bottom: 26px; width: 150px; height: 150px; border-radius: 50%; background: #ffffff18; border: 3px solid #ffffff44; pointer-events: auto; touch-action: none; }
+#tc-knob { position: absolute; left: 45px; top: 45px; width: 60px; height: 60px; border-radius: 50%; background: #ffffffaa; box-shadow: 0 4px 12px #0006; }
+#tc-btns { position: absolute; right: 18px; bottom: 18px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+#tc-atk { display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 8px; max-width: 260px; }
+.tcb { pointer-events: auto; touch-action: none; width: 62px; height: 62px; border-radius: 50%; border: 3px solid #ffffff66; background: #0d1220bb; color: #fff; font-size: 24px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.tcb small { font-size: 10px; margin-top: 2px; opacity: .85; }
+.tcb.big { width: 92px; height: 92px; font-size: 34px; background: #ff8a1acc; border-color: #ffd84a; }
+.tcb.down { transform: scale(0.9); background: #ffd84acc; }
+body.touchui #attacks, body.touchui #lockmsg { display: none !important; }
 .okmsg { color: #5ee07a; font-weight: 700; }
 </style></head><body>
 <canvas id="cv"></canvas>
@@ -338,23 +360,63 @@ const PETS = {
   mammoth: { name: 'Woolly Mammoth', em: '🦣', rar: 'Mythic',  body: 0x7a5a3a, ears: 'flop', horn: 0xfff0d0, big: 1, glow: 0xffd8a0 },
   dinoking:{ name: 'Dino King',    em: '👑', rar: 'Mythic',    body: 0x3a5a2a, horn: 0xffd21a, wings: 1, fly: 1, tail: 1, glow: 0xffd21a, big: 1 },
   galaxy:  { name: 'Galaxy Whale', em: '🐋', rar: 'Mythic',    body: 0x3a2aa0, fly: 1, tail: 1, glow: 0xff5ad1, big: 1 },
+  // v53: new pets so every egg has its own pets
+  cinderbat:  { name: 'Cinder Bat',     em: '🦇', rar: 'Rare',      body: 0x3a2a2a, ears: 'point', wings: 1, fly: 1, glow: 0xff7a1a },
+  ashwolf:    { name: 'Ash Wolf',       em: '🐺', rar: 'Legendary', body: 0x5a5a5a, ears: 'point', tail: 1, glow: 0xff5a1a, big: 1 },
+  drake:      { name: 'Fire Drake',     em: '🦎', rar: 'Rare',      body: 0xc83a1a, tail: 1, horn: 0xffd8a0 },
+  wyvern:     { name: 'Wyvern',         em: '🐉', rar: 'Epic',      body: 0x8a1a2a, wings: 1, fly: 1, tail: 1, horn: 0xffd21a },
+  firekirin:  { name: 'Fire Kirin',     em: '🦄', rar: 'Legendary', body: 0xffa21a, ears: 'point', horn: 0xff2a1a, tail: 1, glow: 0xff5a1a },
+  firechick:  { name: 'Flame Chick',    em: '🐥', rar: 'Rare',      body: 0xffa21a, beak: 1, wings: 1, fly: 1, glow: 0xff5a1a },
+  flamefox:   { name: 'Flame Fox',      em: '🦊', rar: 'Epic',      body: 0xff3a1a, ears: 'point', tail: 1, glow: 0xffd21a },
+  starfish:   { name: 'Starfish',       em: '⭐', rar: 'Common',    body: 0xff8a4a, eyesTop: 1 },
+  seaturtle:  { name: 'Sea Turtle',     em: '🐢', rar: 'Epic',      body: 0x4ab8a8, shell: 0x2a6a5a, fly: 1 },
+  otter:      { name: 'Otter',          em: '🦦', rar: 'Rare',      body: 0x8a6a4a, ears: 'round', tail: 1 },
+  clownfish:  { name: 'Clownfish',      em: '🐠', rar: 'Rare',      body: 0xff7a1a, patch: 0xffffff, tail: 1, fly: 1 },
+  octopus:    { name: 'Octopus',        em: '🐙', rar: 'Epic',      body: 0xc84a8a, eyesTop: 1, big: 1 },
+  narwhal:    { name: 'Narwhal',        em: '🐋', rar: 'Legendary', body: 0x8ab8e8, horn: 0xffffff, tail: 1, fly: 1, glow: 0x8affff },
+  slimepup:   { name: 'Slime Pup',      em: '🐶', rar: 'Rare',      body: 0x7dff3a, ears: 'flop', tail: 1, glow: 0x4aff1a },
+  glowworm:   { name: 'Glow Worm',      em: '🐛', rar: 'Legendary', body: 0xc8ff3a, eyesTop: 1, tail: 1, glow: 0x9aff3a },
+  radrat:     { name: 'Rad Rat',        em: '🐀', rar: 'Rare',      body: 0x6a6a5a, ears: 'round', tail: 1, glow: 0xd8ff1a },
+  glowbug:    { name: 'Glow Bug',       em: '🪲', rar: 'Epic',      body: 0x2a3a1a, wings: 1, fly: 1, eyesTop: 1, glow: 0xd8ff1a },
+  atomcat:    { name: 'Atom Cat',       em: '🐱', rar: 'Legendary', body: 0xd8ff1a, ears: 'point', tail: 1, glow: 0xffff5a },
+  mutantfrog: { name: 'Mutant Frog',    em: '🐸', rar: 'Epic',      body: 0x4aaa2a, eyesTop: 1, big: 1, glow: 0x9aff3a },
+  twohead:    { name: 'Two-Headed Pup', em: '🐕', rar: 'Legendary', body: 0x6a8a3a, ears: 'flop', tail: 1, glow: 0x7dff3a, big: 1 },
+  slimeking:  { name: 'Slime King',     em: '👑', rar: 'Mythic',    body: 0x3aff6a, eyesTop: 1, horn: 0xffd21a, big: 1, glow: 0x7dff3a },
+  stego:      { name: 'Baby Stego',     em: '🦕', rar: 'Epic',      body: 0x7a9a4a, horn: 0xc85a2a, tail: 1 },
+  bonedog:    { name: 'Bone Dog',       em: '🦴', rar: 'Rare',      body: 0xe8e0d0, ears: 'flop', tail: 1 },
+  sabertooth: { name: 'Sabertooth',     em: '🐯', rar: 'Epic',      body: 0xd8a04a, ears: 'round', tail: 1, horn: 0xffffff },
+  ambercat:   { name: 'Amber Cat',      em: '🐈', rar: 'Epic',      body: 0xff9a1a, ears: 'point', tail: 1, glow: 0xffc85a },
+  babybronto: { name: 'Baby Bronto',    em: '🦕', rar: 'Legendary', body: 0x6a9a7a, tail: 1, big: 1, eyesTop: 1 },
+  rocketpup:  { name: 'Rocket Pup',     em: '🚀', rar: 'Rare',      body: 0xe8e8f0, ears: 'flop', tail: 1, fly: 1, glow: 0xff5a1a },
+  moonbun:    { name: 'Moon Bunny',     em: '🐰', rar: 'Legendary', body: 0xd8d8e8, ears: 'long', glow: 0xfff3b0 },
+  voidpup:    { name: 'Void Pup',       em: '🐕', rar: 'Epic',      body: 0x14142a, ears: 'flop', tail: 1, glow: 0x8a5aff },
+  quasarcat:  { name: 'Quasar Cat',     em: '🐈', rar: 'Legendary', body: 0x5a2aff, ears: 'point', tail: 1, glow: 0x5affff, fly: 1 },
+  holebeast:  { name: 'Black Hole Beast', em: '🕳', rar: 'Mythic',  body: 0x0a0a14, horn: 0x8a5aff, eyesTop: 1, big: 1, glow: 0xff5ad1 },
+  saturnsnail:{ name: 'Saturn Snail',   em: '🐌', rar: 'Epic',      body: 0xffc87a, shell: 0x8a5aff, eyesTop: 1 },
+  cometcat:   { name: 'Comet Cat',      em: '☄', rar: 'Legendary', body: 0x5ad8ff, ears: 'point', tail: 1, fly: 1, glow: 0xffffff },
+  celestial:  { name: 'Celestial Dragon', em: '🐲', rar: 'Mythic',  body: 0xffffff, horn: 0xfff36b, wings: 1, fly: 1, tail: 1, glow: 0x5affff, big: 1 },
 };
 const EGGS = [
-  { id: 'basic',  world: 1, name: 'Basic Egg',  em: '🥚', power: 1,  cost: 3,  needBoss: -1, color: 0xf3ead8, spots: 0xc8b08a, pool: { pup: 30, kitty: 30, bunny: 25, chick: 7, frog: 5, fox: 2.4, panda: 0.6 } },
-  { id: 'forest', world: 1, name: 'Forest Egg', em: '🌲', power: 3,  cost: 10, needBoss: 1,  color: 0x7fc85a, spots: 0x3a7a2a, pool: { owl: 30, turtle: 30, bear: 20, frog: 10, wolf: 7, fox: 2, unicorn: 1 } },
-  { id: 'lava',   world: 1, name: 'Lava Egg',   em: '🌋', power: 8,  cost: 30, needBoss: 3,  color: 0x3a2a2a, spots: 0xff5a1a, pool: { lavapup: 45, bear: 20, salamander: 22, wolf: 8, dragon: 4, phoenix: 1 } },
-  { id: 'cosmic', world: 1, name: 'Cosmic Egg', em: '🌌', power: 20, cost: 80, needBoss: 5,  color: 0x2a2a6a, spots: 0xff5ad1, pool: { robocat: 40, alien: 30, starcat: 18, dragon: 8, galaxy: 3, phoenix: 1 } },
-  { id: 'magma',  world: 2, name: 'Magma Egg',  em: '🔥', power: 60,  cost: 300, needBoss: -1, color: 0xff5a1a, spots: 0x3a1a0a, pool: { lavapup: 35, embercat: 30, salamander: 18, lavagolem: 12, phoenix: 4, inferno: 1 } },
-  { id: 'dragon', world: 2, name: 'Dragon Egg', em: '🐲', power: 200, cost: 1500, needBoss: 8,  color: 0x8a1a2a, spots: 0xffd21a, pool: { embercat: 35, lavagolem: 30, dragon: 20, phoenix: 10, inferno: 5 } },
-  { id: 'star',   world: 4, name: 'Toxic Egg',  em: '🧪', power: 12000,  cost: 150000, needBoss: -1, color: 0x5aff3a, spots: 0x1a3a1a, pool: { starcat: 35, nebfox: 30, alien: 20, cosmodragon: 10, galaxy: 5 } },
-  { id: 'void',   world: 4, name: 'Radioactive Egg', em: '☢', power: 50000, cost: 600000, needBoss: 19, color: 0x1a2a0a, spots: 0xc8ff3a, pool: { nebfox: 35, cosmodragon: 30, galaxy: 20, inferno: 10, voidcat: 5 } },
-  { id: 'phoenixegg', world: 2, name: 'Phoenix Egg', em: '🪺', power: 450, cost: 5000, needBoss: 10, color: 0xffa21a, spots: 0xff2a1a, pool: { lavagolem: 30, dragon: 25, magmaserpent: 20, phoenix: 15, inferno: 10 } },
-  { id: 'starw4', world: 6, name: 'Star Egg',   em: '⭐', power: 5000000, cost: 30000000, needBoss: -1, color: 0x2a2a8a, spots: 0xfff36b, pool: { starcat: 30, astrofox: 30, galaxy: 15, cosmodragon2: 15, alien: 10 } },
-  { id: 'blackhole', world: 6, name: 'Black Hole Egg', em: '🕳', power: 20000000, cost: 120000000, needBoss: 33, color: 0x0a0a1a, spots: 0x8a5aff, pool: { astrofox: 30, cosmodragon2: 30, galaxy: 20, voidcat2: 15, phoenix: 5 } },
-  { id: 'shell',  world: 3, name: 'Shell Egg',  em: '🐚', power: 700,    cost: 6000,    needBoss: -1, color: 0xffd8c8, spots: 0xff8a8a, pool: { crabby: 35, beachpup: 30, dolphin: 20, parrot: 12, seadragon: 3 } },
-  { id: 'pearl',  world: 3, name: 'Pearl Egg',  em: '🦪', power: 2500,   cost: 25000,   needBoss: 13, color: 0xf0f0ff, spots: 0x8ad8ff, pool: { crabby: 30, dolphin: 30, parrot: 25, seadragon: 12, mermcat: 3 } },
-  { id: 'dino',   world: 5, name: 'Dino Egg',   em: '🦕', power: 150000, cost: 2000000, needBoss: -1, color: 0xc8d88a, spots: 0x5a7a3a, pool: { raptor: 35, trikebaby: 30, pteropup: 20, trexbaby: 12, mammoth: 3 } },
-  { id: 'fossil', world: 5, name: 'Fossil Egg', em: '🦴', power: 600000, cost: 8000000, needBoss: 26, color: 0xe8e0d0, spots: 0x8a7a6a, pool: { trikebaby: 30, pteropup: 30, trexbaby: 25, mammoth: 12, dinoking: 3 } },
+  { id: 'basic',  world: 1, name: 'Basic Egg',  em: '🥚', power: 1,  cost: 3,  needBoss: -1, color: 0xf3ead8, spots: 0xc8b08a, pool: { pup: 35, kitty: 30, bunny: 25, chick: 8, panda: 2 } },
+  { id: 'forest', world: 1, name: 'Forest Egg', em: '🌲', power: 3,  cost: 10, needBoss: 1,  color: 0x7fc85a, spots: 0x3a7a2a, pool: { owl: 35, turtle: 30, frog: 20, fox: 12, unicorn: 3 } },
+  { id: 'lava',   world: 1, name: 'Lava Egg',   em: '🌋', power: 8,  cost: 30, needBoss: 3,  color: 0x3a2a2a, spots: 0xff5a1a, pool: { lavapup: 45, bear: 25, salamander: 20, wolf: 8, dragon: 2 } },
+  { id: 'cosmic', world: 1, name: 'Cosmic Egg', em: '🌌', power: 20, cost: 80, needBoss: 5,  color: 0x2a2a6a, spots: 0xff5ad1, pool: { robocat: 45, alien: 33, starcat: 17, galaxy: 5 } },
+  { id: 'magma',  world: 2, name: 'Magma Egg',  em: '🔥', power: 60,  cost: 300, needBoss: -1, color: 0xff5a1a, spots: 0x3a1a0a, pool: { cinderbat: 45, embercat: 30, lavagolem: 20, ashwolf: 5 } },
+  { id: 'dragon', world: 2, name: 'Dragon Egg', em: '🐲', power: 200, cost: 1500, needBoss: 8,  color: 0x8a1a2a, spots: 0xffd21a, pool: { drake: 40, wyvern: 35, firekirin: 20, inferno: 5 } },
+  { id: 'star',   world: 4, name: 'Toxic Egg',  em: '🧪', power: 12000,  cost: 150000, needBoss: -1, color: 0x5aff3a, spots: 0x1a3a1a, pool: { slimepup: 45, nebfox: 33, glowworm: 17, cosmodragon: 5 } },
+  { id: 'void',   world: 4, name: 'Radioactive Egg', em: '☢', power: 50000, cost: 600000, needBoss: 19, color: 0x1a2a0a, spots: 0xc8ff3a, pool: { radrat: 40, glowbug: 35, atomcat: 20, voidcat: 5 } },
+  { id: 'phoenixegg', world: 2, name: 'Phoenix Egg', em: '🪺', power: 450, cost: 5000, needBoss: 10, color: 0xffa21a, spots: 0xff2a1a, pool: { firechick: 45, flamefox: 30, magmaserpent: 18, phoenix: 7 } },
+  { id: 'starw4', world: 6, name: 'Star Egg',   em: '⭐', power: 5000000, cost: 30000000, needBoss: -1, color: 0x2a2a8a, spots: 0xfff36b, pool: { rocketpup: 40, astrofox: 35, moonbun: 20, cosmodragon2: 5 } },
+  { id: 'blackhole', world: 6, name: 'Black Hole Egg', em: '🕳', power: 20000000, cost: 120000000, needBoss: 33, color: 0x0a0a1a, spots: 0x8a5aff, pool: { voidpup: 40, quasarcat: 35, voidcat2: 20, holebeast: 5 } },
+  { id: 'shell',  world: 3, name: 'Shell Egg',  em: '🐚', power: 700,    cost: 6000,    needBoss: -1, color: 0xffd8c8, spots: 0xff8a8a, pool: { crabby: 40, starfish: 30, beachpup: 22, seaturtle: 8 } },
+  { id: 'pearl',  world: 3, name: 'Pearl Egg',  em: '🦪', power: 2500,   cost: 25000,   needBoss: 13, color: 0xf0f0ff, spots: 0x8ad8ff, pool: { otter: 40, dolphin: 35, parrot: 20, mermcat: 5 } },
+  { id: 'dino',   world: 5, name: 'Dino Egg',   em: '🦕', power: 150000, cost: 2000000, needBoss: -1, color: 0xc8d88a, spots: 0x5a7a3a, pool: { raptor: 40, trikebaby: 35, stego: 20, trexbaby: 5 } },
+  { id: 'fossil', world: 5, name: 'Fossil Egg', em: '🦴', power: 600000, cost: 8000000, needBoss: 26, color: 0xe8e0d0, spots: 0x8a7a6a, pool: { bonedog: 40, sabertooth: 33, pteropup: 20, mammoth: 7 } },
+  // v53: a 3rd egg for worlds 3–6
+  { id: 'coral',  world: 3, name: 'Coral Egg',  em: '🪸', power: 8000,     cost: 80000,     needBoss: 15, color: 0xff7a8a, spots: 0xffd8a0, pool: { clownfish: 40, octopus: 30, narwhal: 22, seadragon: 8 } },
+  { id: 'mutant', world: 4, name: 'Mutant Egg', em: '🧬', power: 100000,   cost: 1500000,   needBoss: 21, color: 0x3a6a1a, spots: 0x9aff3a, pool: { mutantfrog: 45, twohead: 35, slimeking: 20 } },
+  { id: 'amber',  world: 5, name: 'Amber Egg',  em: '🟠', power: 2400000,  cost: 32000000,  needBoss: 28, color: 0xff9a1a, spots: 0x8a4a1a, pool: { ambercat: 45, babybronto: 35, dinoking: 20 } },
+  { id: 'galaxyegg', world: 6, name: 'Galaxy Egg', em: '🌌', power: 80000000, cost: 480000000, needBoss: 34, color: 0x3a1a8a, spots: 0xff5ad1, pool: { saturnsnail: 40, cometcat: 35, celestial: 25 } },
 ];
 /* World 3 mutations: rarity decides the multiplier on the pet's bonus */
 const MUTATIONS = [
@@ -1687,7 +1749,7 @@ let TRAIN = null;
 function nearStation() { if (MODE !== 'gym') return null; let best = null, bd = 1e9; for (const s of STATIONS) { if (s.world && s.world !== (S.world || 1)) continue; const d = Math.hypot(ME.pos.x - s.x, ME.pos.z - s.z); if (d < s.r && d < bd) { bd = d; best = s; } } return best; }
 function useStation() {
   const s = nearStation(); if (!s) return;
-  if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline(); else if (s.id === 'world') openWorlds(); else if (s.id === 'rebirth') openRebirth(); else if (s.id === 'fuse') openFuse(); else if (s.id === 'lab') openLab(); else if (s.id === 'shop') openShop(); else if (s.id === 'chests') openChests(); else if (s.id === 'rainbowm') openRainbowMachine();
+  if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline(); else if (s.id === 'world') openWorlds(); else if (s.id === 'rebirth') openRebirth(); else if (s.id === 'fuse') openFuse(); else if (s.id === 'lab') openLab(); else if (s.id === 'shop') openShop(); else if (s.id === 'chests') openChests(); else if (s.id === 'rainbowm') openRainbowMachine(); else if (s.id === 'trade') openTrading();
 }
 /* ---- worlds ---- */
 const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { name: 'Volcano World', em: '🌋', need: 'Beat 🥷 Shadow Champ' }, { name: 'Beach World', em: '🏖', need: 'Beat 👑 the Flame Ninja King' }, { name: 'Mutant World', em: '☢', need: 'Beat 🏴‍☠️ Captain Cutlass' }, { name: 'Prehistoric Land', em: '🦖', need: 'Beat ☢ the Toxic Overlord' }, { name: 'Space World', em: '🚀', need: 'Beat 🦖 the T-Rex King' }];
@@ -2056,6 +2118,10 @@ function openHelp() {
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply how much you gain from training.</p>
   <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}) → 6 🚀 Space World (×${TUNE.worldTrain[6]}, 🌈 Rainbow Machine: Gold, Rainbow or Void pet skins; the strongest bosses). Beat each world's final boss to open the next.</p>
+  <p><b>🗝 Chests & Arms:</b> every boss drops a key. Open chests at the 🗝 stand to spin for an arm; wear 2 arms (left and right) in 💪 My arms — each one multiplies your strength. Fuse 3 of the same arm for ×1.5.</p>
+  <p><b>⭐ Rewards</b> (button at the top): 🎁 a daily reward (bigger every day in a row), 📋 3 new quests every day, 🏅 achievements, and the 🏆 leaderboard.</p>
+  <p><b>🤝 Trading Area</b> (blue booth in every gym): see who else is there, send a trade request, pick pets and arms to swap, and both press ✅ Ready.</p>
+  <p><b>📱 Touch screens:</b> a joystick (push it in the air to flip), a big Jump button (hold to charge) and your attack buttons. Drag the screen to look around. Turn it on or off in ⚙ Settings. 🎵 Music can be turned off there too.</p>
   <p><b>♻ Rebirth</b> (golden orb in every gym): spend 🏆 trophies to start your strength over and make training stronger forever. You keep everything else, including the rest of your trophies.</p>
   <p><b>🛒 Trophy Shop</b> (pink stall): spend 🏆 on emotes (press 1–8 to play them), hats and trails. <b>🛍 Rebirth Shop</b> (at the rebirth orb): spend ♻ tokens on forever upgrades like more pet slots and faster reps.</p>
   <p><b>Online:</b> host a battle and tell a friend the 4-number code. Fight each other, or fight a boss together.</p>`);
@@ -3057,6 +3123,531 @@ updateBoss = function (B, dt) {
     burst(B.pos.clone().setY(0.4), B.def.fx || 0xffffff, 30, 7, 0.18, 4, 0.9); shake(0.25 + 0.1 * F.flips); sfx('land');
     ring(B.pos.x, B.pos.z, 0xffffff, 1, 4 + F.flips, 0.5, { op: 0.7 });
   }
+};
+
+/* ================= REWARDS: DAILY REWARDS, QUESTS, ACHIEVEMENTS, LEADERBOARD =================
+   One "⭐ Rewards" panel (button at the top, or ☰ Menu) with 4 tabs. Counters live in S.st. */
+
+/* ---- counters (S.st) ---- */
+function stFix(f) {
+  if (!f.st) f.st = { bossWins: Object.values(f.beaten || {}).reduce((a, b) => a + b, 0) };   // old saves: count bosses already beaten
+  const d = { bossWins: 0, flips: 0, reps: 0, chests: 0, fuses: 0, trades: 0, paints: 0 };
+  for (const k in d) if (typeof f.st[k] !== 'number') f.st[k] = d[k];
+  f.ach = f.ach || {}; f.daily = f.daily || { last: null, streak: 0 };
+}
+function stAdd(k, n) { if (!S) return; stFix(S); S.st[k] += n || 1; }
+function stGet(k) {
+  if (!S) return 0; stFix(S);
+  if (k === 'eggs') return S.eggs || 0;
+  if (k === 'rebirths') return S.rebirths || 0;
+  if (k === 'combo') return S.bestFlips || 0;
+  if (k === 'pvp') return S.pvpWins || 0;
+  if (k === 'worlds') { let n = 0; for (let w = 1; w <= 6; w++) if (worldOpen(S, w)) n++; return n; }
+  if (k === 'finals') return ['shadow', 'shadowking', 'pirate', 'voidlord', 'trex', 'voidemperor'].filter(id => S.beaten[id]).length;
+  return S.st[k] || 0;
+}
+// hook the counters into the game
+const _landFlipsNoSt = landFlips;
+landFlips = function () { const n = ME.flips.length; _landFlipsNoSt(); if (n && !(ME.stumble > 0)) { stAdd('flips', n); S.st.comboToday = Math.max(S.st.comboToday || 0, n); } };
+const _victoryNoSt = victory;
+victory = function (B) { const over = !MATCH || MATCH.state === 'over'; _victoryNoSt(B); if (!over && S) stAdd('bossWins'); };
+const _doRepNoSt = doRep;
+doRep = function () { _doRepNoSt(); stAdd('reps'); };
+const _spinNoSt = spinChest;
+spinChest = function (t) { const k = (S.chestKeys && S.chestKeys[t]) || 0; _spinNoSt(t); if (((S.chestKeys && S.chestKeys[t]) || 0) < k) stAdd('chests'); };
+const _fusePetsNoSt = fusePets;
+fusePets = function (key) { const n = S.pets.length; _fusePetsNoSt(key); if (S.pets.length < n) stAdd('fuses'); };
+const _fuseArmsNoSt = fuseArms;
+fuseArms = function (k) { const n = S.armInv[k] || 0; _fuseArmsNoSt(k); if ((S.armInv[k] || 0) < n) stAdd('fuses'); };
+const _paintNoSt = paintPet;
+paintPet = function (i) { const had = !!S.rbm; _paintNoSt(i); if (!had && S.rbm) stAdd('paints'); };
+
+/* ---- reward helpers: rewards grow with the world you've reached ---- */
+function topWorld() { let w = 1; for (let k = 2; k <= 6; k++) if (worldOpen(S, k)) w = k; return w; }
+function bestKeyTier() { let t = 0; BOSSES.forEach((b, i) => { if (S.beaten[b.id]) t = Math.max(t, bossKeyTier(i)); }); return t; }
+function trophyUnit() { const L = BOSSES.filter(b => (b.world || 1) === topWorld()); return Math.max(5, Math.round(L[Math.floor(L.length / 2)].wins)); }
+function giveReward(R) {   // R = { tro, keys, tok }
+  const parts = [];
+  if (R.tro) { S.wins += R.tro; S.totalWins += R.tro; parts.push('🏆 ' + fmt(R.tro)); }
+  if (R.keys) { armFix(S); const t = bestKeyTier(); S.chestKeys[t] = (S.chestKeys[t] || 0) + R.keys; parts.push('🗝 ' + R.keys + ' ' + CHESTS[t].name + ' key' + (R.keys > 1 ? 's' : '')); }
+  if (R.tok) { S.rtokens = (S.rtokens || 0) + R.tok; parts.push('♻ ' + R.tok + ' rebirth token' + (R.tok > 1 ? 's' : '')); }
+  saveGame(); updateHUD(); sfx('coin');
+  return parts.join(' + ');
+}
+function rewardText(R) { const p = []; if (R.tro) p.push('🏆 ' + fmt(R.tro)); if (R.keys) p.push('🗝 ' + R.keys + ' key' + (R.keys > 1 ? 's' : '')); if (R.tok) p.push('♻ ' + R.tok); return p.join(' + '); }
+function today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function yesterday() { const d = new Date(Date.now() - 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+/* ---- 🎁 daily rewards: come back every day for a bigger prize (7-day streak) ---- */
+const DAILY = [
+  { tro: 2 }, { keys: 2 }, { tro: 5 }, { keys: 3 }, { tro: 10 }, { keys: 5 }, { keys: 10, tok: 3, big: true },
+];
+function dailyReady() { stFix(S); return S.daily.last !== today(); }
+function dailyDay() { stFix(S); return S.daily.last === yesterday() || S.daily.last === today() ? (S.daily.last === today() ? S.daily.streak : S.daily.streak + 1) : 1; }
+function dailyReward(day) { const D = DAILY[(day - 1) % 7]; return { tro: D.tro ? D.tro * trophyUnit() : 0, keys: D.keys || 0, tok: D.tok || 0 }; }
+function claimDaily() {
+  if (!dailyReady()) return;
+  const day = dailyDay(), R = dailyReward(day); S.daily = { last: today(), streak: day };
+  const got = giveReward(R); banner('🎁 DAY ' + day + ' REWARD!', got, 2600); shake(0.2);
+  openRewards('daily');
+}
+
+/* ---- 📋 daily quests: 3 new ones every day ---- */
+const QUESTS = [
+  { id: 'flips', st: 'flips', n: 40, text: n => `Land ${n} flips` },
+  { id: 'boss', st: 'bossWins', n: 5, text: n => `Beat ${n} bosses` },
+  { id: 'reps', st: 'reps', n: 200, text: n => `Do ${n} training reps` },
+  { id: 'chests', st: 'chests', n: 2, text: n => `Open ${n} chests` },
+  { id: 'eggs', st: 'eggs', n: 3, text: n => `Hatch ${n} eggs` },
+  { id: 'combo', st: 'comboToday', n: 4, text: n => `Land a ${n}-flip combo in one jump`, max: true },
+  { id: 'fuse', st: 'fuses', n: 1, text: n => `Fuse pets or arms ${n} time` },
+];
+function questDay() {
+  stFix(S);
+  if (!S.q || S.q.day !== today()) {
+    // pick 3 quests for today (same 3 all day), remember where each counter started
+    let seed = today().split('-').reduce((a, b) => a * 31 + +b, 7) + (S.created || 0) % 97;
+    const pool = QUESTS.slice(), pick = [];
+    while (pick.length < 3) { seed = (seed * 9301 + 49297) % 233280; pick.push(pool.splice(Math.floor(seed / 233280 * pool.length), 1)[0].id); }
+    S.st.comboToday = 0;
+    S.q = { day: today(), ids: pick, base: pick.map(id => { const Q = QUESTS.find(q => q.id === id); return Q.max ? 0 : stGet(Q.st); }), claimed: [false, false, false], bonus: false };
+    saveGame();
+  }
+  return S.q;
+}
+function questProg(i) { const q = questDay(), Q = QUESTS.find(x => x.id === q.ids[i]); return Math.min(Q.n, stGet(Q.st) - q.base[i]); }
+function questReward() { return { tro: 3 * trophyUnit(), keys: 1 }; }
+function claimQuest(i) {
+  const q = questDay(), Q = QUESTS.find(x => x.id === q.ids[i]); if (q.claimed[i] || questProg(i) < Q.n) return;
+  q.claimed[i] = true; const got = giveReward(questReward()); toast('📋 Quest done! ' + got);
+  if (q.claimed.every(Boolean) && !q.bonus) { q.bonus = true; const g2 = giveReward({ tok: 1, keys: 2 }); setTimeout(() => banner('📋 ALL 3 QUESTS DONE!', 'Bonus: ' + g2, 2600), 600); }
+  saveGame(); openRewards('quests');
+}
+
+/* ---- 🏅 achievements: done once, forever ---- */
+const ACH = [];
+function achLine(id, em, name, st, steps, text) { steps.forEach((n, i) => ACH.push({ id: id + i, em, name: name + (steps.length > 1 ? ' ' + 'I II III IV V VI'.split(' ')[i] : ''), st, n, text: text(n), lvl: i })); }
+achLine('boss', '⚔', 'Boss Beater', 'bossWins', [1, 10, 50, 200, 1000], n => `Beat bosses ${fmt(n)} time${n > 1 ? 's' : ''}`);
+achLine('flip', '🤸', 'Flipper', 'flips', [10, 100, 1000, 10000], n => `Land ${fmt(n)} flips`);
+achLine('combo', '🌀', 'Combo King', 'combo', [3, 5, 8, 12, 20], n => `Land ${n} flips in one jump`);
+achLine('egg', '🥚', 'Egg Hatcher', 'eggs', [1, 25, 100, 500], n => `Hatch ${fmt(n)} egg${n > 1 ? 's' : ''}`);
+achLine('chest', '🧰', 'Treasure Hunter', 'chests', [1, 25, 100, 500], n => `Open ${fmt(n)} chest${n > 1 ? 's' : ''}`);
+achLine('reb', '♻', 'Reborn', 'rebirths', [1, 10, 50, 100], n => `Rebirth ${n} time${n > 1 ? 's' : ''}`);
+achLine('world', '🌀', 'World Traveler', 'worlds', [2, 3, 4, 5, 6], n => `Open World ${n}`);
+achLine('final', '👑', 'Final Boss Slayer', 'finals', [1, 3, 6], n => n === 6 ? 'Beat every world\'s final boss' : `Beat ${n} final boss${n > 1 ? 'es' : ''}`);
+achLine('reps', '💪', 'Gym Rat', 'reps', [100, 1000, 10000, 100000], n => `Do ${fmt(n)} training reps`);
+achLine('fuse', '⚡', 'Fusion Master', 'fuses', [1, 10, 50], n => `Fuse ${n} time${n > 1 ? 's' : ''}`);
+achLine('pvp', '🥊', 'Duelist', 'pvp', [1, 10, 50], n => `Win ${n} online battle${n > 1 ? 's' : ''}`);
+achLine('trade', '🤝', 'Trader', 'trades', [1, 10], n => `Finish ${n} trade${n > 1 ? 's' : ''}`);
+achLine('paint', '🌈', 'Painter', 'paints', [1, 10], n => `Paint ${n} pet${n > 1 ? 's' : ''} in the Rainbow Machine`);
+function achReward(A) { return { keys: 1 + A.lvl * 2, tok: A.lvl >= 2 ? A.lvl - 1 : 0, tro: (A.lvl + 1) * 2 * trophyUnit() }; }
+function achDone(A) { return stGet(A.st) >= A.n; }
+function claimAch(id) {
+  const A = ACH.find(a => a.id === id); if (!A || S.ach[id] || !achDone(A)) return;
+  S.ach[id] = Date.now(); const got = giveReward(achReward(A)); toast('🏅 ' + A.name + '! ' + got); openRewards('ach');
+}
+// pop up a message the moment you earn something
+let ACH_SEEN = null;
+setInterval(() => {
+  if (!S || MODE === 'slots') return; stFix(S);
+  const now2 = ACH.filter(a => !S.ach[a.id] && achDone(a)).map(a => a.id);
+  if (ACH_SEEN) now2.filter(id => !ACH_SEEN.includes(id)).forEach(id => { const A = ACH.find(a => a.id === id); toast('🏅 Achievement: ' + A.em + ' ' + A.name + ' — claim it in ⭐ Rewards!', 3500); sfx('win'); });
+  ACH_SEEN = now2; rewardsDot();
+}, 1500);
+
+/* ---- 🏆 leaderboard (needs supabase/013_flip_fighters_leaderboard.sql) ---- */
+let BOARD = { status: 'idle', rows: [], sort: 'power', at: 0 };
+async function boardPost() {
+  if (!S || !ARC || !ARC.token) return;
+  try { await rpc('ff_board_post', { p_token: ARC.token, p_name: String(S.name || '').slice(0, 16), p_power: Math.min(power(S), 1e300), p_rebirths: S.rebirths || 0, p_combo: S.bestFlips || 0, p_bosses: stGet('bossWins'), p_world: topWorld() }); BOARD.posted = true; } catch (e) {}
+}
+setInterval(boardPost, 60000);
+async function boardLoad(sort) {
+  BOARD.sort = sort || BOARD.sort; BOARD.status = 'loading';
+  try { await boardPost(); const r = await rpc('ff_board_top', { p_sort: BOARD.sort }); BOARD.rows = Array.isArray(r) ? r : []; BOARD.status = 'ok'; }
+  catch (e) { BOARD.status = 'off'; }
+  BOARD.at = Date.now(); if (REW_TAB === 'board' && !$('modal').classList.contains('hide')) openRewards('board');
+}
+const BOARD_SORTS = { power: ['💪', 'Strongest'], rebirths: ['♻', 'Most rebirths'], combo: ['🌀', 'Biggest flip combo'], bosses: ['⚔', 'Most boss wins'] };
+
+/* ---- the ⭐ Rewards panel ---- */
+let REW_TAB = 'daily';
+function rewardsCount() {
+  if (!S) return 0; stFix(S); let n = dailyReady() ? 1 : 0;
+  const q = questDay(); q.ids.forEach((id, i) => { const Q = QUESTS.find(x => x.id === id); if (!q.claimed[i] && questProg(i) >= Q.n) n++; });
+  n += ACH.filter(a => !S.ach[a.id] && achDone(a)).length; return n;
+}
+function rewardsDot() { const b = $('b-rew'); if (!b) return; const n = rewardsCount(); b.innerHTML = '⭐ Rewards' + (n ? ` <span class="rdot">${n}</span>` : ''); }
+function openRewards(tab) {
+  if (!S) return; stFix(S); REW_TAB = tab || REW_TAB;
+  const T = { daily: '🎁 Daily', quests: '📋 Quests', ach: '🏅 Achievements', board: '🏆 Leaderboard' };
+  const tabs = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${Object.keys(T).map(k => `<button class="btn ${REW_TAB === k ? '' : 'ghost'}" style="padding:6px 12px" onclick="openRewards('${k}')">${T[k]}</button>`).join('')}</div>`;
+  let body = '';
+  if (REW_TAB === 'daily') {
+    const ready = dailyReady(), day = dailyDay();
+    body = `<p>Come back every day! The prize gets bigger each day in a row (day 7 is huge). Miss a day and it starts over.</p>
+      <div class="daygrid">${DAILY.map((D, i) => { const d = i + 1, cur = ((day - 1) % 7) + 1, done = ready ? d < cur : d <= cur, now2 = ready && d === cur;
+        return `<div class="dayc ${done ? 'done' : ''} ${now2 ? 'now' : ''}"><b>Day ${d}</b><div style="font-size:26px">${D.big ? '🎁' : D.keys ? '🗝' : '🏆'}</div><small>${rewardText(dailyReward(d))}</small>${done ? '<small>✅</small>' : ''}</div>`; }).join('')}</div>
+      <p style="text-align:center;margin-top:12px">${ready ? `<button class="btn" onclick="claimDaily()">🎁 Claim day ${day}!</button>` : `✅ Claimed today (streak: ${S.daily.streak} day${S.daily.streak > 1 ? 's' : ''}). Come back tomorrow!`}</p>`;
+  }
+  if (REW_TAB === 'quests') {
+    const q = questDay();
+    body = `<p>3 new quests every day. Each one gives <b>${rewardText(questReward())}</b>. Finish all 3 for a bonus <b>♻ 1 + 🗝 2</b>!</p>` + q.ids.map((id, i) => {
+      const Q = QUESTS.find(x => x.id === id), pr = questProg(i), ok = pr >= Q.n;
+      return `<div class="boss"><div class="em">📋</div><div class="grow"><h3>${Q.text(Q.n)}</h3><div class="bar" style="height:14px"><i class="g" style="width:${Math.min(100, pr / Q.n * 100)}%"></i></div><div class="note">${fmt(Math.max(0, pr))} / ${fmt(Q.n)}</div></div>
+        <button class="btn" ${ok && !q.claimed[i] ? '' : 'disabled'} onclick="claimQuest(${i})">${q.claimed[i] ? '✅' : ok ? 'Claim' : '…'}</button></div>`; }).join('');
+  }
+  if (REW_TAB === 'ach') {
+    const list = ACH.slice().sort((a, b) => (!!S.ach[a.id] - !!S.ach[b.id]) || (achDone(b) - achDone(a)));
+    const got = ACH.filter(a => S.ach[a.id]).length;
+    body = `<p>${got} / ${ACH.length} done.</p><div class="achgrid">${list.map(A => { const v = stGet(A.st), done = achDone(A), have = !!S.ach[A.id];
+      return `<div class="achc ${have ? 'have' : done ? 'ready' : ''}"><div style="font-size:24px">${A.em}</div><b>${A.name}</b><small>${A.text}</small><small>${have ? '✅ Claimed' : fmt(Math.min(v, A.n)) + ' / ' + fmt(A.n)}</small>
+        ${!have && done ? `<button class="btn" style="padding:4px 10px" onclick="claimAch('${A.id}')">Claim ${rewardText(achReward(A))}</button>` : `<small class="note">${rewardText(achReward(A))}</small>`}</div>`; }).join('')}</div>`;
+  }
+  if (REW_TAB === 'board') {
+    const sorts = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${Object.keys(BOARD_SORTS).map(k => `<button class="btn ${BOARD.sort === k ? 'blue' : 'ghost'}" style="padding:4px 10px" onclick="boardLoad('${k}')">${BOARD_SORTS[k][0]} ${BOARD_SORTS[k][1]}</button>`).join('')}</div>`;
+    if (!ARC || !ARC.token) body = sorts + '<p class="note">Sign in on PJ\'s Game to be on the leaderboard.</p>';
+    else if (BOARD.status === 'off') body = sorts + '<p class="note">The leaderboard isn\'t switched on yet. (A grown-up needs to run the leaderboard setup in Supabase.)</p>';
+    else if (BOARD.status !== 'ok') body = sorts + '<p>Loading…</p>';
+    else {
+      const val = r => BOARD.sort === 'power' ? '💪 ' + fmt(r.power) : BOARD.sort === 'rebirths' ? '♻ ' + fmt(r.rebirths) : BOARD.sort === 'combo' ? '🌀 ' + r.best_combo + ' flips' : '⚔ ' + fmt(r.bosses);
+      body = sorts + (BOARD.rows.length ? `<table class="lb"><tr><th>#</th><th>Fighter</th><th>Player</th><th>World</th><th></th></tr>${BOARD.rows.map((r, i) => `<tr class="${ARC && r.username === ARC.user ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${escH(r.fighter || '')}</td><td>${escH(r.username)}</td><td>${r.world}</td><td><b>${val(r)}</b></td></tr>`).join('')}</table>` : '<p>No one yet — you could be first!</p>');
+    }
+    if (BOARD.status === 'idle' || Date.now() - BOARD.at > 30000) { if (BOARD.status !== 'loading') setTimeout(() => boardLoad(), 0); }
+  }
+  openModal(`<h2>⭐ Rewards</h2>${tabs}${body}`);
+  rewardsDot();
+}
+// the ⭐ Rewards button at the top, and in the menu
+(function () {
+  const b = document.createElement('button'); b.className = 'btn ghost'; b.id = 'b-rew'; b.style.cssText = 'padding:6px 10px;font-size:14px'; b.textContent = '⭐ Rewards';
+  b.onclick = () => openRewards(); const pets = $('b-pets'); pets.parentNode.insertBefore(b, pets);
+})();
+const _openMenuNoRew = openMenu;
+openMenu = function () { _openMenuNoRew(); const c = $('modal-c').querySelector('div'); if (c) c.insertAdjacentHTML('afterbegin', '<button class="btn" onclick="openRewards()">⭐ Rewards · Daily · Quests · Achievements · Leaderboard</button>'); };
+// show the daily reward when you come into the gym (once per visit to the game)
+let DAILY_SHOWN = false;
+const _enterGymNoRew = enterGym;
+enterGym = function () { _enterGymNoRew(); if (S) { stFix(S); questDay(); rewardsDot(); if (!DAILY_SHOWN && dailyReady()) { DAILY_SHOWN = true; setTimeout(() => { if (MODE === 'gym' && $('modal').classList.contains('hide')) openRewards('daily'); }, 900); } } };
+
+/* ================= 🤝 TRADING AREA =================
+   A booth in every gym. Walking up and pressing E puts you "in the Trading Area": you see everyone else who is
+   there right now (live, over Supabase Realtime, channel flipfighters-trade). Send a trade request → they accept →
+   both pick pets and arms to give → both press ✅ Ready → the swap happens on both sides. */
+const TR = { ws: null, open: false, id: Math.random().toString(36).slice(2, 10), people: {}, ref: 1, hb: null, here: null, req: null, T: null };
+function trSend(ev, payload) { if (TR.open && TR.ws && TR.ws.readyState === 1) TR.ws.send(JSON.stringify({ topic: 'realtime:flipfighters-trade', event: 'broadcast', payload: { type: 'broadcast', event: ev, payload: Object.assign({ from: TR.id }, payload) }, ref: String(++TR.ref), join_ref: '1' })); }
+function trConnect() {
+  if (TR.ws) return;
+  let ws; try { ws = new WebSocket(ARC_DB.url.replace('https', 'wss') + '/realtime/v1/websocket?apikey=' + ARC_DB.key + '&vsn=1.0.0'); } catch (e) { return; }
+  TR.ws = ws; TR.open = false; TR.people = {};
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ topic: 'realtime:flipfighters-trade', event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, private: false }, access_token: ARC_DB.key }, ref: '1', join_ref: '1' }));
+    TR.hb = setInterval(() => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++TR.ref) })); }, 25000);
+  };
+  ws.onmessage = m => { let d; try { d = JSON.parse(m.data); } catch (e) { return; }
+    if (d.event === 'phx_reply' && d.ref === '1') { TR.open = d.payload && d.payload.status === 'ok'; if (TR.open) { trHere(); trDraw(); } return; }
+    if (d.event === 'broadcast' && d.payload) trMsg(d.payload.event, d.payload.payload || {}); };
+  ws.onclose = () => { clearInterval(TR.hb); if (TR.ws === ws) { TR.ws = null; TR.open = false; } };
+  TR.here = setInterval(trHere, 2000);
+}
+function trDisconnect() {
+  if (TR.T) trCancel(true);
+  trSend('bye', {}); clearInterval(TR.here); clearInterval(TR.hb); TR.here = null;
+  const ws = TR.ws; TR.ws = null; TR.open = false; TR.people = {}; TR.req = null; if (ws) try { ws.close(); } catch (e) {}
+}
+function trHere() { if (!S) return; trSend('here', { name: String(S.name || '').slice(0, 16), user: ARC ? ARC.user : '', pw: Math.round(Math.min(power(S), 1e300)), busy: !!TR.T, pets: S.pets.length, arms: Object.values(S.armInv || {}).reduce((a, b) => a + b, 0) }); }
+function trList() { const t = Date.now(); return Object.values(TR.people).filter(p => t - p.at < 7000); }
+
+/* ---- messages ---- */
+function trMsg(ev, d) {
+  if (!S) return;
+  if (ev === 'here') { TR.people[d.from] = Object.assign(TR.people[d.from] || {}, d, { at: Date.now() }); if (!TR.T && TR_OPEN) trDraw(); return; }
+  if (ev === 'bye') { delete TR.people[d.from]; if (TR.T && TR.T.with === d.from) { TR.T = null; toast('🤝 They left the Trading Area. Trade cancelled.'); } if (TR_OPEN) trDraw(); return; }
+  if (d.to !== TR.id) return;   // everything below is just for me
+  const who = TR.people[d.from] || { name: d.name || 'Someone' };
+  if (ev === 'req') {   // someone wants to trade with me
+    if (TR.T) { trSend('no', { to: d.from, why: 'busy' }); return; }
+    TR.req = { from: d.from, name: d.name }; sfx('coin'); trDraw(); return;
+  }
+  if (ev === 'no') { toast('🤝 ' + escH(who.name) + (d.why === 'busy' ? ' is busy trading with someone else.' : ' said no thanks.')); TR.pending = null; trDraw(); return; }
+  if (ev === 'acc') { if (TR.pending !== d.from) return; TR.pending = null; trStart(d.from, d.tid); return; }
+  const T = TR.T; if (!T || T.with !== d.from || T.tid !== d.tid) return;
+  if (ev === 'offer') { T.theirs = { pets: (d.pets || []).slice(0, 6), arms: d.arms || {} }; T.myReady = false; T.theirReady = false; trDraw(); return; }
+  if (ev === 'ready') { T.theirReady = !!d.on; T.theirSig = d.sig; trCheck(); trDraw(); return; }
+  if (ev === 'cancel') { TR.T = null; toast('🤝 ' + escH(who.name) + ' cancelled the trade.'); trDraw(); return; }
+}
+
+/* ---- requests ---- */
+function trAsk(id) { const p = TR.people[id]; if (!p || TR.T) return; TR.pending = id; trSend('req', { to: id, name: S.name }); toast('🤝 Trade request sent to ' + escH(p.name) + '…'); trDraw(); }
+function trAnswer(yes) {
+  const R = TR.req; TR.req = null; if (!R) return;
+  if (!yes) { trSend('no', { to: R.from }); trDraw(); return; }
+  const tid = Math.random().toString(36).slice(2, 8); trSend('acc', { to: R.from, tid }); trStart(R.from, tid);
+}
+function trStart(withId, tid) { TR.T = { with: withId, tid, mine: { pets: [], arms: {} }, theirs: { pets: [], arms: {} }, myReady: false, theirReady: false }; sfx('win'); trDraw(); }
+function trCancel(silent) { const T = TR.T; if (!T) return; trSend('cancel', { to: T.with, tid: T.tid }); TR.T = null; if (!silent) trDraw(); }
+
+/* ---- the offer ---- */
+function trMyOffer() { const T = TR.T; return { pets: T.mine.pets.map(i => S.pets[i]).filter(Boolean), arms: T.mine.arms }; }
+// a fingerprint of both offers (keys sorted, because the server can reorder them) so both sides know they agree
+function trCanon(v) { if (Array.isArray(v)) return '[' + v.map(trCanon).join(',') + ']'; if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => v[k] !== undefined && v[k] !== null).sort().map(k => k + ':' + trCanon(v[k])).join(',') + '}'; return JSON.stringify(v); }
+function trSig(a, b) { const t = trCanon([a, b]); return t.length + ':' + t.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7); }
+function trChanged() { const T = TR.T; T.myReady = false; T.theirReady = false; trSend('offer', Object.assign({ to: T.with, tid: T.tid }, trMyOffer())); trSend('ready', { to: T.with, tid: T.tid, on: false }); trDraw(); }
+function trTogglePet(i) {
+  const T = TR.T; if (!T) return; const k = T.mine.pets.indexOf(i);
+  if (k >= 0) T.mine.pets.splice(k, 1); else { if (T.mine.pets.length >= 6) { toast('Up to 6 pets in one trade.'); return; } T.mine.pets.push(i); }
+  trChanged();
+}
+function trArm(k, d) {
+  const T = TR.T; if (!T) return; const have = S.armInv[k] || 0, cur = T.mine.arms[k] || 0, nx = Math.max(0, Math.min(have, cur + d));
+  const total = Object.values(T.mine.arms).reduce((a, b) => a + b, 0) - cur + nx; if (total > 10) { toast('Up to 10 arms in one trade.'); return; }
+  if (nx) T.mine.arms[k] = nx; else delete T.mine.arms[k]; trChanged();
+}
+function trReady() {
+  const T = TR.T; if (!T) return; T.myReady = !T.myReady;
+  T.mySig = trSig(trMyOffer(), T.theirs);
+  trSend('ready', { to: T.with, tid: T.tid, on: T.myReady, sig: trSig(trMyOffer(), T.theirs) });
+  trCheck(); trDraw();
+}
+function trCheck() {
+  const T = TR.T; if (!T || !T.myReady || !T.theirReady) return;
+  // both sides must agree on exactly what is being swapped
+  if (T.theirSig !== trSig(T.theirs, trMyOffer())) { T.myReady = T.theirReady = false; toast('🤝 The offer changed — press Ready again.'); return; }
+  trDo();
+}
+function trDo() {
+  const T = TR.T; if (!T) return; const mine = trMyOffer(), theirs = T.theirs;
+  // give mine away
+  const gone = T.mine.pets.slice(); removePets(gone);
+  armFix(S);
+  for (const k in mine.arms) { S.armInv[k] = Math.max(0, (S.armInv[k] || 0) - mine.arms[k]); if (!S.armInv[k]) delete S.armInv[k]; }
+  { const cnt = {}; S.armEq = S.armEq.map(e => { if (e == null) return null; cnt[e] = (cnt[e] || 0) + 1; return cnt[e] <= (S.armInv[e] || 0) ? e : null; }); }
+  // get theirs (pets come in unequipped)
+  (theirs.pets || []).forEach(p => { if (p && PETS[p.t]) S.pets.push({ t: p.t, e: p.e || 0, g: p.g || 0, f: p.f || 0, m: p.m || undefined, sk: p.sk || undefined }); });
+  for (const k in (theirs.arms || {})) { const a = armParse(k); if (CHESTS[a.t] && ARM_RAR[a.r]) S.armInv[k] = (S.armInv[k] || 0) + Math.max(0, Math.min(10, theirs.arms[k] | 0)); }
+  stAdd('trades'); TR.T = null; saveGame(); afterPets(); growFighter(ME.model, S); ME.maxHp = maxHP(S); updateHUD();
+  sfx('win'); shake(0.25); banner('🤝 TRADE DONE!', 'You got ' + (theirs.pets || []).length + ' pet(s) and ' + Object.values(theirs.arms || {}).reduce((a, b) => a + b, 0) + ' arm(s)', 2600);
+  trDraw();
+}
+
+/* ---- the window ---- */
+let TR_OPEN = false;
+function itemsHTML(o) {
+  const pets = (o.pets || []).map(p => `<span class="tchip">${PETS[p.t] ? PETS[p.t].em : '?'} ${escH(petName(p))} <small>×${fmt(1 + petBonus(p))}</small></span>`).join('');
+  const arms = Object.keys(o.arms || {}).map(k => `<span class="tchip">💪 ${escH(armName(k))} ×${o.arms[k]} <small>(×${fmtMult(1 + keyBonus(k))})</small></span>`).join('');
+  return pets + arms || '<span class="note">nothing yet</span>';
+}
+function trDraw(force) {
+  if (!TR_OPEN || !S) return;
+  if (!force && !$('trade-root')) return;   // another window is open on top
+  const box = document.querySelector('#modal .box'), top = box ? box.scrollTop : 0;
+  let body = '';
+  const T = TR.T;
+  if (T) {
+    const them = TR.people[T.with] || { name: '…' };
+    const order = S.pets.map((p, i) => i).sort((a, b) => petBonus(S.pets[b]) - petBonus(S.pets[a]));
+    const armKeys = Object.keys(S.armInv || {}).filter(k => S.armInv[k] > 0).sort((a, b) => keyBonus(b) - keyBonus(a));
+    body = `<p>Trading with <b>${escH(them.name)}</b>${them.user ? ' <span class="note">(' + escH(them.user) + ')</span>' : ''}. Pick what you want to give. When you both press ✅ Ready, the trade happens.</p>
+      <div class="tcols"><div class="tbox"><h3>You give ${T.myReady ? '✅' : ''}</h3>${itemsHTML(trMyOffer())}</div><div class="tbox"><h3>${escH(them.name)} gives ${T.theirReady ? '✅' : ''}</h3>${itemsHTML(T.theirs)}</div></div>
+      <div style="display:flex;gap:8px;justify-content:center;margin:10px 0"><button class="btn ${T.myReady ? 'ghost' : ''}" onclick="trReady()">${T.myReady ? '↩ Not ready' : '✅ Ready'}</button><button class="btn red" onclick="trCancel()">✖ Cancel trade</button></div>
+      <h3>Your pets <span class="note">(tap to add or take back · up to 6)</span></h3>
+      ${S.pets.length ? `<div class="grid">${order.map(i => { const p = S.pets[i], d = PETS[p.t], on = T.mine.pets.includes(i);
+        return `<button class="card ${on ? 'on' : ''}" onclick="trTogglePet(${i})"><div class="em">${d.em}</div><b class="r-${d.rar}">${escH(petName(p))}</b>${petMutTag(p)}<div>×${fmt(1 + petBonus(p))}</div><div class="note">${on ? '✅ In the trade' : S.equipped.includes(i) ? 'Equipped' : ''}</div></button>`; }).join('')}</div>` : '<p class="note">No pets.</p>'}
+      <h3>Your arms</h3>
+      ${armKeys.length ? `<div class="armgrid">${armKeys.map(k => armCard(k, `<small>Have ${S.armInv[k]} · giving ${T.mine.arms[k] || 0}</small><div style="display:flex;gap:4px;margin-top:4px"><button class="btn ghost" style="padding:2px 10px" onclick="trArm('${k}',-1)">−</button><button class="btn" style="padding:2px 10px" onclick="trArm('${k}',1)">+</button></div>`)).join('')}</div>` : '<p class="note">No arms.</p>'}`;
+  } else {
+    const list = trList();
+    body = `<p>Everyone who is at a 🤝 Trading Area right now shows up here. Send someone a trade request, or wait for one!</p>
+      ${!TR.open ? '<p>Connecting…</p>' : ''}
+      ${TR.req ? `<div class="panel" style="border-color:#ffd84a;margin-bottom:10px"><b>🤝 ${escH(TR.req.name || 'Someone')} wants to trade with you!</b><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="trAnswer(true)">✅ Trade</button><button class="btn ghost" onclick="trAnswer(false)">No thanks</button></div></div>` : ''}
+      ${list.length ? list.map(p => `<div class="boss"><div class="em">🧑</div><div class="grow"><h3>${escH(p.name)} ${p.user ? '<span class="note">(' + escH(p.user) + ')</span>' : ''}</h3><div class="note">💪 ${fmt(p.pw || 0)} · ${p.pets || 0} pets · ${p.arms || 0} arms${p.busy ? ' · trading…' : ''}</div></div>
+        <button class="btn" ${p.busy || TR.pending ? 'disabled' : ''} onclick="trAsk('${p.from}')">${TR.pending === p.from ? 'Waiting…' : 'Ask to trade'}</button></div>`).join('')
+        : TR.open ? '<p class="note">Nobody else is here right now. Tell a friend to come to the Trading Area in their gym!</p>' : ''}`;
+  }
+  openModal(`<h2 id="trade-root">🤝 Trading Area</h2>${body}`, false, () => { TR_OPEN = false; trDisconnect(); });
+  const b2 = document.querySelector('#modal .box'); if (b2) b2.scrollTop = top;
+}
+function openTrading() { if (MODE !== 'gym') { toast('Trading happens in the gym.'); return; } TR_OPEN = true; trConnect(); trDraw(true); }
+// keep the list fresh while it's open
+setInterval(() => {
+  if (TR_OPEN && ($('modal').classList.contains('hide') || !$('trade-root'))) { TR_OPEN = false; trDisconnect(); return; }   // the trading window was replaced or closed
+  if (TR_OPEN && !TR.T) trDraw();
+}, 3000);
+
+/* ---- the booth (every world) ---- */
+(function () {
+  const g = new THREE.Group(); g.position.set(17, 0, 16.5); gym.add(g);
+  g.add(mesh(GEO.box, mat(0x2a8ad8), 3.2, 1.0, 1.4, 0, 0.5, 0));
+  g.add(mesh(GEO.box, mat(0xffffff), 3.3, 0.1, 1.5, 0, 1.05, 0));
+  [-1.5, 1.5].forEach(x => g.add(mesh(GEO.cyl, mat(0x1a4a7a), 0.07, 2.6, 0.07, x, 1.3, -0.5)));
+  for (let i = 0; i < 6; i++) g.add(mesh(GEO.box, mat(i % 2 ? 0xffffff : 0x2ad8a8), 0.56, 0.08, 1.5, -1.4 + i * 0.56, 2.65, 0));
+  const a = textSprite('🤝', 0.9); a.position.set(0, 1.7, 0); g.add(a);
+  const l = textSprite('🤝 TRADING AREA', 0.75, '#5ad8ff', '#0d1220cc'); l.position.set(0, 3.5, 0); g.add(l);
+  g.rotation.y = Math.PI;
+  STATIONS.push({ id: 'trade', name: '🤝 Trading Area', x: 17, z: 14.7, r: 2.4 }); SOLIDS.push({ x: 17, z: 16.5, r: 0, box: [15.3, 15.7, 18.7, 17.3] });
+})();
+
+/* ================= 📱 TOUCH CONTROLS (iPad / phones / touch Chromebooks) =================
+   Left: a joystick (move; push it while in the air to flip). Right: jump (hold to charge), your attacks, roll and E.
+   Drag anywhere else on the screen to look around. The buttons send the same key presses the keyboard does,
+   so everything (flips, training, rebound keys) works the same. Settings → Touch controls: Auto / On / Off. */
+let TOUCH_MODE = (() => { try { return localStorage.getItem('ff_touch') || 'auto'; } catch (e) { return 'auto'; } })();
+function touchWanted() { if (TOUCH_MODE === 'on') return true; if (TOUCH_MODE === 'off') return false; return (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && !(window.matchMedia && matchMedia('(pointer: fine)').matches && !matchMedia('(pointer: coarse)').matches); }
+function keyEvt(type, k, repeat) {
+  let key = k, code = '';
+  if (k === ' ') code = 'Space';
+  else if (/^[a-z]$/.test(k)) { code = 'Key' + k.toUpperCase(); }
+  else if (/^[0-9]$/.test(k)) code = 'Digit' + k;
+  else if (k.startsWith('arrow')) { key = 'Arrow' + k[5].toUpperCase() + k.slice(6); code = key; }
+  else if (k === 'shift') { key = 'Shift'; code = 'ShiftLeft'; } else if (k === 'control') { key = 'Control'; code = 'ControlLeft'; } else if (k === 'alt') { key = 'Alt'; code = 'AltLeft'; }
+  else if (k === 'escape') key = 'Escape'; else if (k === 'enter') key = 'Enter'; else if (k === 'tab') key = 'Tab';
+  dispatchEvent(new KeyboardEvent(type, { key, code, repeat: !!repeat, bubbles: true }));
+}
+(function () {
+  const root = document.createElement('div'); root.id = 'tc'; root.className = 'hide';
+  root.innerHTML = `<div id="tc-joy"><div id="tc-knob"></div></div>
+    <div id="tc-btns"><button id="tc-jump" class="tcb big">⬆<small>Jump</small></button><div id="tc-atk"></div><button id="tc-use" class="tcb">E<small>Use</small></button></div>`;
+  document.body.appendChild(root);
+  const joy = $('tc-joy'), knob = $('tc-knob');
+  let joyId = null, jx0 = 0, jy0 = 0, held = {};
+  function setDir(dx, dy) {
+    const t = 0.38, want = { w: dy < -t, s: dy > t, a: dx < -t, d: dx > t };
+    for (const k of 'wasd') { if (want[k] && !held[k]) { held[k] = true; keyEvt('keydown', k); } if (!want[k] && held[k]) { held[k] = false; keyEvt('keyup', k); } }
+  }
+  joy.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; joyId = t.identifier; const r = joy.getBoundingClientRect(); jx0 = r.left + r.width / 2; jy0 = r.top + r.height / 2; move(t); }, { passive: false });
+  function move(t) { const R = 55; let dx = t.clientX - jx0, dy = t.clientY - jy0; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; setDir(dx / R, dy / R); }
+  addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === joyId) { e.preventDefault(); move(t); } }, { passive: false });
+  function joyEnd(e) { for (const t of e.changedTouches) if (t.identifier === joyId) { joyId = null; knob.style.transform = ''; setDir(0, 0); } }
+  addEventListener('touchend', joyEnd); addEventListener('touchcancel', joyEnd);
+  // held joystick keys "repeat" like a real keyboard, so the stuck-key safety net doesn't let go of them
+  setInterval(() => { for (const k of 'wasd') if (held[k]) keyEvt('keydown', k, true); }, 250);
+  // a button that holds a key while your finger is on it
+  function holdBtn(el, getKey) {
+    let on = false, k = null;
+    el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); k = getKey(); if (!k) return; on = true; el.classList.add('down'); keyEvt('keydown', k); }, { passive: false });
+    const up = e => { if (!on) return; e.preventDefault(); on = false; el.classList.remove('down'); keyEvt('keyup', k); };
+    el.addEventListener('touchend', up, { passive: false }); el.addEventListener('touchcancel', up, { passive: false });
+    el.addEventListener('mousedown', e => { if (TOUCH_MODE !== 'on') return; k = getKey(); if (k) keyEvt('keydown', k); }); el.addEventListener('mouseup', () => { if (k) keyEvt('keyup', k); });
+  }
+  holdBtn($('tc-jump'), () => (S && S.keys.jump) || 'shift');
+  holdBtn($('tc-use'), () => 'e');
+  // attack buttons follow what you have equipped (and Roll)
+  let atkSig = '';
+  setInterval(() => {
+    if (!S) return; const ids = ATK_ORDER.filter(id => id !== 'jump' && atkEquipped(S, id)), sig = ids.join(',') + JSON.stringify(S.keys);
+    if (sig === atkSig) return; atkSig = sig;
+    const box = $('tc-atk'); box.innerHTML = ids.map(id => `<button class="tcb" data-id="${id}">${ATTACKS[id].em}<small>${ATTACKS[id].name.split(' ')[0]}</small></button>`).join('');
+    box.querySelectorAll('button').forEach(b => holdBtn(b, () => S.keys[b.dataset.id]));
+  }, 500);
+  // drag on the game to look around; tap while training = rep faster
+  const cv = document.querySelector('canvas');
+  let lookId = null, lx = 0, ly = 0;
+  cv.addEventListener('touchstart', e => {
+    e.preventDefault();   // (stops the browser's fake mouse click, which would punch)
+    if (TRAIN) trainTap();
+    const t = e.changedTouches[0]; if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; }
+  }, { passive: false });
+  cv.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === lookId) { e.preventDefault(); camYaw -= (t.clientX - lx) * 0.006; camPitch = clamp(camPitch + (t.clientY - ly) * 0.005, -0.25, 1.1); lx = t.clientX; ly = t.clientY; } }, { passive: false });
+  const lookEnd = e => { for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null; };
+  cv.addEventListener('touchend', lookEnd); cv.addEventListener('touchcancel', lookEnd);
+  // show the controls only while playing
+  setInterval(() => {
+    const show = touchWanted() && S && (MODE === 'gym' || MODE === 'arena') && $('modal').classList.contains('hide');
+    root.classList.toggle('hide', !show); document.body.classList.toggle('touchui', !!show);
+    $('tc-use').style.visibility = MODE === 'gym' ? 'visible' : 'hidden';
+  }, 300);
+})();
+// Settings: Touch controls Auto / On / Off
+const _openSettingsNoTouch = openSettings;
+openSettings = function () {
+  _openSettingsNoTouch();
+  const box = $('modal-c'), p = box.querySelector('p.note');
+  const row = `<div class="kb"><b>📱 Touch controls</b><div class="key" style="display:flex;gap:6px">${['auto', 'on', 'off'].map(m => `<button class="btn ${TOUCH_MODE === m ? '' : 'ghost'}" onclick="TOUCH_MODE='${m}';try{localStorage.setItem('ff_touch','${m}')}catch(e){};openSettings()">${m === 'auto' ? 'Auto' : m === 'on' ? 'On' : 'Off'}</button>`).join('')}</div></div>`;
+  if (p) p.insertAdjacentHTML('beforebegin', row); else box.insertAdjacentHTML('beforeend', row);
+};
+
+/* ================= 🎵 BACKGROUND MUSIC =================
+   Made right here with Web Audio (no music files): a short looping tune for each world's gym and a faster,
+   harder one for boss fights. Settings → Music: On / Off. */
+let MUSIC = (() => { try { return localStorage.getItem('ff_music') !== 'off'; } catch (e) { return true; } })();
+const SONGS = {
+  w1:   { bpm: 116, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 5, 3, 4], lead: 'square',   bass: 'triangle', seed: 11, drums: 1, vol: 1 },
+  w2:   { bpm: 124, root: 62, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 6, 4], lead: 'sawtooth', bass: 'sawtooth', seed: 23, drums: 2, vol: 0.8 },
+  w3:   { bpm: 108, root: 65, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], lead: 'triangle', bass: 'triangle', seed: 31, drums: 1, vol: 1.1, bounce: 1 },
+  w4:   { bpm: 112, root: 64, scale: [0, 1, 3, 5, 7, 8, 10], prog: [0, 1, 0, 6], lead: 'square',   bass: 'square',   seed: 47, drums: 2, vol: 0.8 },
+  w5:   { bpm: 100, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 6, 5, 4], lead: 'triangle', bass: 'sawtooth', seed: 53, drums: 3, vol: 0.9 },
+  w6:   { bpm: 92,  root: 67, scale: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 4, 3], lead: 'sine',     bass: 'sine',     seed: 61, drums: 0, vol: 1.2, echo: 1 },
+  boss: { bpm: 148, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 0, 5, 4], lead: 'square',   bass: 'sawtooth', seed: 71, drums: 4, vol: 0.85, eighths: 1 },
+  final:{ bpm: 158, root: 52, scale: [0, 1, 3, 5, 7, 8, 11], prog: [0, 1, 0, 4], lead: 'sawtooth', bass: 'sawtooth', seed: 83, drums: 4, vol: 0.8, eighths: 1 },
+  menu: { bpm: 90,  root: 60, scale: [0, 2, 4, 7, 9],        prog: [0, 3, 1, 4], lead: 'triangle', bass: 'sine',     seed: 97, drums: 0, vol: 1 },
+};
+// make each song's melody once (the same every time you hear it)
+for (const id in SONGS) {
+  const G = SONGS[id]; let r = G.seed; const rnd2 = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  G.mel = [];
+  for (let i = 0; i < 64; i++) { const strong = i % 4 === 0, play = strong ? rnd2() < 0.85 : rnd2() < (G.eighths ? 0.55 : 0.32); G.mel.push(play ? Math.floor(rnd2() * 7) - 2 : null); }
+}
+const MUS = { song: null, step: 0, next: 0, gain: null, noise: null, want: null };
+function musWant() {
+  if (!S || typeof MODE === 'undefined') return 'menu';
+  if (MODE === 'arena') return BOSS && FLIP_BOSSES[BOSS.def.id] ? 'final' : 'boss';
+  return 'w' + (S.world || 1);
+}
+function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function musNote(t, type, midi, dur, vol, echo) {
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(midiHz(midi), t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + dur + 0.02);
+  if (echo) { const g2 = AC.createGain(), o2 = AC.createOscillator(); o2.type = type; o2.frequency.setValueAtTime(midiHz(midi + 12), t + 0.18); g2.gain.setValueAtTime(0.0001, t + 0.18); g2.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.2); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.18 + dur * 1.5); o2.connect(g2); g2.connect(MUS.gain); o2.start(t + 0.18); o2.stop(t + 0.2 + dur * 1.5); }
+}
+function musDrum(t, kind, vol) {
+  if (kind === 'kick') { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + 0.2); return; }
+  if (kind === 'tom') { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.15); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + 0.22); return; }
+  const n = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(); n.buffer = MUS.noise; f.type = 'highpass'; f.frequency.value = kind === 'hat' ? 7000 : 1800;
+  const d = kind === 'hat' ? 0.04 : 0.12; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); n.connect(f); f.connect(g); g.connect(MUS.gain); n.start(t); n.stop(t + d + 0.02);
+}
+function musStep(t, G, i) {
+  const bar = Math.floor(i / 16) % 4, s = i % 16, sc = G.scale, deg = G.prog[bar];
+  const tone = d => { const k = ((d % sc.length) + sc.length) % sc.length, oct = Math.floor(d / sc.length); return G.root + sc[k] + 12 * oct; };
+  const spb = 60 / G.bpm / 4, v = 0.11 * G.vol;
+  // bass: on the beat (or every 8th in boss songs)
+  if (G.eighths ? s % 2 === 0 : s % 4 === 0 || (G.bounce && s % 8 === 6)) musNote(t, G.bass, tone(deg) - 24, spb * (G.eighths ? 1.6 : 3), v * 1.1);
+  // chord stab at the start of each bar
+  if (s === 0) [0, 2, 4].forEach(k => musNote(t, 'triangle', tone(deg + k) - 12, spb * 12, v * 0.35));
+  // melody (built from the chord)
+  const m = G.mel[i % 64]; if (m !== null && (G.eighths || s % 2 === 0)) musNote(t, G.lead, tone(deg + m + 2), spb * (G.eighths ? 1.4 : 2.2), v * 0.55, G.echo);
+  // drums
+  if (G.drums) {
+    if (s % 8 === 0 || (G.drums >= 4 && s % 4 === 0)) musDrum(t, 'kick', 0.5 * G.vol);
+    if (s % 8 === 4) musDrum(t, 'snare', 0.18 * G.vol);
+    if (s % 2 === 0 && G.drums !== 3) musDrum(t, 'hat', 0.05 * G.vol);
+    if (G.drums === 3 && (s === 10 || s === 14)) musDrum(t, 'tom', 0.3);
+  }
+}
+setInterval(() => {
+  if (!MUSIC || !AC || AC.state !== 'running') return;
+  if (!MUS.gain) { MUS.gain = AC.createGain(); MUS.gain.gain.value = 0.55; MUS.gain.connect(AC.destination); const b = AC.createBuffer(1, AC.sampleRate * 0.2, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; MUS.noise = b; }
+  const want = musWant();
+  if (MUS.song !== want && (MUS.step % 16 === 0 || !MUS.song)) { MUS.song = want; MUS.step = 0; MUS.next = Math.max(MUS.next, AC.currentTime + 0.05); }
+  const G = SONGS[MUS.song]; if (!G) return;
+  if (MUS.next < AC.currentTime) MUS.next = AC.currentTime + 0.05;
+  while (MUS.next < AC.currentTime + 0.25) {
+    musStep(MUS.next, G, MUS.step);
+    MUS.next += 60 / G.bpm / 4; MUS.step++;
+    if (MUS.step % 16 === 0 && musWant() !== MUS.song) break;   // switch songs at the end of a bar
+  }
+}, 60);
+// quiet while the tab is hidden
+document.addEventListener('visibilitychange', () => { if (MUS.gain && AC) MUS.gain.gain.setTargetAtTime(document.hidden ? 0 : 0.55, AC.currentTime, 0.1); });
+// make sure sound can start on the first click/tap/key (browsers need a gesture)
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }, { passive: true }));
+// Settings: Music On / Off
+const _openSettingsNoMusic = openSettings;
+openSettings = function () {
+  _openSettingsNoMusic();
+  const rows = $('modal-c').querySelectorAll('.kb'), snd = rows[1];
+  const row = `<div class="kb"><b>🎵 Music</b><button class="btn ghost key" onclick="MUSIC=!MUSIC;try{localStorage.setItem('ff_music',MUSIC?'on':'off')}catch(e){};if(MUS.gain)MUS.gain.gain.value=MUSIC?0.55:0;openSettings()">${MUSIC ? '🎵 On' : '🔇 Off'}</button></div>`;
+  if (snd) snd.insertAdjacentHTML('afterend', row);
 };
 /* =====================================================================
    GAME FLOW: save slots → gym → arena
