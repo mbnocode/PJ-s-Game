@@ -1152,7 +1152,7 @@ function eggMat(e) {
   EGGS.forEach((e, i) => {
     const k = EGGS.filter((x, j) => j < i && x.world === e.world).length, x = -18.3 + k * 2.2;
     const egg = new THREE.Mesh(EGG_GEO, eggMat(e)); egg.scale.setScalar(0.42); egg.position.set(x, 1.95, 9); egg.castShadow = true; egg.userData.world = e.world; gym.add(egg); eggMeshes.push(egg);
-    const lbl = textSprite(e.cost + ' 🏆', 0.32, '#fff', '#0d1220cc'); lbl.position.set(x, 2.75, 9); lbl.userData.world = e.world; gym.add(lbl); eggMeshes.push(lbl);
+    const lbl = textSprite(fmt(e.cost) + ' 🏆', 0.32, '#fff', '#0d1220cc'); lbl.position.set(x, 2.75, 9); lbl.userData.world = e.world; gym.add(lbl); eggMeshes.push(lbl);
   });
   stationLabel('🥚 EGG SHOP', -15, 4.0, 9, '#ff8ad1');
 })();
@@ -1960,8 +1960,8 @@ function openEggShop() {
   const beaten = bossesBeaten(S);
   openModal(`<h2>🥚 Egg Shop</h2><p>You have <b>🏆 ${fmt(S.wins)}</b> wins. Beat bosses to earn more.</p>
     ${EGGS.map((e, i) => { if ((e.world || 1) !== (S.world || 1)) return ''; const locked = e.needBoss >= 0 && !S.beaten[BOSSES[e.needBoss].id]; const tot = Object.values(e.pool).reduce((a, b) => a + b, 0);
-      return `<div class="boss ${locked ? 'locked' : ''}"><div class="em">${e.em}</div><div class="grow"><h3>${e.name} · ${e.cost} 🏆 ${e.power > 1 ? `<span class="note">· pets ${e.power}× stronger</span>` : ''}</h3>
-      <div class="note">${locked ? '🔒 Beat ' + BOSSES[e.needBoss].name + ' to unlock' : Object.entries(e.pool).map(([t, w]) => `<span class="r-${PETS[t].rar}">${PETS[t].em} ${PETS[t].name} ×${(1 + (RARITY[PETS[t].rar] - 1) * e.power).toFixed(2).replace(/\.?0+$/, '')} (${(w / tot * 100).toFixed(w / tot < 0.02 ? 1 : 0)}%)</span>`).join(' · ')}</div></div>
+      return `<div class="boss ${locked ? 'locked' : ''}"><div class="em">${e.em}</div><div class="grow"><h3>${e.name} · ${fmt(e.cost)} 🏆 ${e.power > 1 ? `<span class="note">· pets ${fmt(e.power)}× stronger</span>` : ''}</h3>
+      <div class="note">${locked ? '🔒 Beat ' + BOSSES[e.needBoss].name + ' to unlock' : Object.entries(e.pool).map(([t, w]) => `<span class="r-${PETS[t].rar}">${PETS[t].em} ${PETS[t].name} ×${((m) => m < 1000 ? m.toFixed(2).replace(/\.?0+$/, '') : fmt(m))(1 + (RARITY[PETS[t].rar] - 1) * e.power)} (${(w / tot * 100).toFixed(w / tot < 0.02 ? 1 : 0)}%)</span>`).join(' · ')}</div></div>
       <button class="btn" ${locked || S.wins < e.cost ? 'disabled' : ''} onclick="buyEgg(${i})">Buy</button></div>`; }).join('')}`);
 }
 function rollPet(e) { const luck = 1 + 0.3 * upLv(S, 'luck'), wt = t => e.pool[t] * (RAR_ORDER.indexOf(PETS[t].rar) >= 2 ? luck : 1); const keys = Object.keys(e.pool), tot = keys.reduce((a, t) => a + wt(t), 0); let r = Math.random() * tot; for (const t of keys) { r -= wt(t); if (r <= 0) return t; } return keys[0]; }
