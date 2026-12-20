@@ -1475,7 +1475,12 @@ function updateTraining(dt) {
   ME.model.position.copy(ME.pos); ME.model.rotation.y = ME.yaw;
   if (T.st.id === 'bag') { const side = T.reps % 2; P.armL.rotation.x = side ? -0.5 : -0.5 - 1.2 * a; P.armR.rotation.x = side ? -0.5 - 1.2 * a : -0.5; P.armL.rotation.z = P.armR.rotation.z = 0; }
   if (T.st.id === 'curl') { body.position.y = 0.7; P.legL.rotation.x = P.legR.rotation.x = -1.5; P.armL.rotation.x = P.armR.rotation.x = -0.2 - 2.1 * a; P.armL.rotation.z = 0.15; P.armR.rotation.z = -0.15; }
-  if (T.st.id === 'pull') { body.position.y = 1.15 + 0.7 * a + 0.35; P.armL.rotation.x = P.armR.rotation.x = Math.PI - 0.2 + a * 0.6; P.armL.rotation.z = 0.25; P.armR.rotation.z = -0.25; P.legL.rotation.x = P.legR.rotation.x = 0.2; }
+  if (T.st.id === 'pull') {   // hang from the bar (hands on the bar at 3.3 m), then pull your chin over it
+    const up = Math.sin(Math.min(1, (1 - T.anim / 0.55)) * Math.PI) * (T.anim > 0 ? 1 : 0);
+    body.position.y = 2.11 + 0.45 * up;
+    const z = lerp(Math.PI - 0.25, Math.PI / 2 + 0.3, up);   // arms straight up → elbows out to the sides
+    P.armL.rotation.set(0, 0, -z); P.armR.rotation.set(0, 0, z);
+    P.legL.rotation.x = 0.35 + 0.25 * up; P.legR.rotation.x = 0.25 + 0.25 * up; P.torso.rotation.x = -0.05 * up; }
 }
 
 /* =====================================================================
