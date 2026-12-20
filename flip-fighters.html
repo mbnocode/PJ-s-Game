@@ -210,8 +210,8 @@ const TUNE = {
   levelBonus: 0.25,                               // each weight level adds +25% per rep on top of the weight (level 10 = ×3.5)
   unlockAt: 50,                                   // next weight unlocks when that stat ≥ 50 × the new weight
   repTime: 1,                                     // training is automatic: one rep every 1 s
-  worldTrain: [1, 1, 2, 4, 8, 16],                // training boost in each world: 1, 2, 4, 8, 16
-  rebirthNeed: 200000, rebirthTrophies: 50, rebirthTrophyGrow: 1.5, rebirthGrow: 2,            // first rebirth at 200K strength, each next one needs 2× more (×5 and ×10 rebirths need what the 5th / 10th would)
+  worldTrain: [1, 1, 2, 4, 8, 16, 32],                // training boost in each world: 1, 2, 4, 8, 16
+  rebirthNeed: 200000, rebirthTrophies: 50 / 1.2, rebirthTrophyGrow: 1.5, rebirthGrow: 2,            // first rebirth at 200K strength, each next one needs 2× more (×5 and ×10 rebirths need what the 5th / 10th would)
   rebirthBonus: 1,                                // each rebirth = +100% training forever
   fuseBoost: 2.5, fuseMax: 5,                     // World 2 Pet Fusion: 2 same pets → 1 pet with 2.5× bonus (up to level 5)
   mutateTime: 120,                                // World 3 Mutation Lab: 2 minutes                                   // training is automatic: one rep every 1.5 s
@@ -271,12 +271,19 @@ const BOSSES = [
   { id: 'trike',      world: 5, ai: 'bull',   look: 'trike',      special: 'trail',   fx: 0xc8a06a, name: 'Triceratops',      em: '🦏', hp: 1, dmg: 1, rec: 1, wins: 650000,  color: 0x6a8a5a, arena: 0xd8a04a, note: 'Three horns and a big charge. Make it crash into the wall!' },
   { id: 'bronto',     world: 5, ai: 'titan',  look: 'bronto',     special: 'pull',    fx: 0x8aca6a, name: 'Brontosaurus',     em: '🦕', hp: 1, dmg: 1, rec: 1, wins: 900000,  color: 0x6a9a6a, arena: 0x7aca5a, note: 'So big the ground shakes. Its stomps pull you in!' },
   { id: 'trex',       world: 5, ai: 'shadow', look: 'trex',       special: 'puddles', fx: 0xff5a1a, name: 'T-Rex King',       em: '🦖', hp: 3.75e20, dmg: 4.2e17, rec: 2.5e19, wins: 1300000, color: 0x5a6a3a, arena: 0xff6a2a, note: 'The final boss of the whole game: the T-Rex King. Fast bites, huge leaps, ground quakes.' },
+  // ---- WORLD 6: Space World (unlocks after the T-Rex King) — the old galaxy bosses come back, way stronger ----
+  { id: 'moonsmash',  world: 6, ai: 'sam',    look: 'meteor',     special: 'pull',    fx: 0xd8d8ff, name: 'Moon Smasher',     em: '🌑', hp: 1, dmg: 1, rec: 1, wins: 2000000,  color: 0x8a8aaa, arena: 0x9a9aff, note: 'A giant space rock with moons spinning around it. Watch for falling moons!' },
+  { id: 'cometshark', world: 6, ai: 'bull',   look: 'comet',      special: 'trail',   fx: 0x8ae8ff, name: 'Comet Shark',      em: '🦈', hp: 1, dmg: 1, rec: 1, wins: 3000000,  color: 0x5a8aff, arena: 0x5ad8ff, note: 'It charges with an icy comet tail. Dodge, then hit it while it is dizzy.' },
+  { id: 'starray',    world: 6, ai: 'sky',    look: 'starhawk',   special: 'shots',   fx: 0xfff36b, name: 'Star Ray',         em: '🌠', hp: 1, dmg: 1, rec: 1, wins: 4500000,  color: 0x5affff, arena: 0x9a6aff, note: 'A huge flying space manta. Only AIR hits work!' },
+  { id: 'crystalspider', world: 6, ai: 'turtle', look: 'crystal', special: 'webs',    fx: 0xff8aff, name: 'Crystal Spider',   em: '🕷', hp: 1, dmg: 1, rec: 1, wins: 6500000,  color: 0xff8aff, arena: 0xff5ad1, note: 'Crystal armor: break it with heavy hits and flip boosts. Sticky webs slow you.' },
+  { id: 'nebulajelly',world: 6, ai: 'titan',  look: 'nebula',     special: 'shots',   fx: 0xb48aff, name: 'Nebula Jellyfish', em: '🪼', hp: 1, dmg: 1, rec: 1, wins: 9000000,  color: 0xb48aff, arena: 0x8a5aff, note: 'A giant glowing jellyfish. Jump over its shockwaves.' },
+  { id: 'voidemperor',world: 6, ai: 'shadow', look: 'voidlord',   special: 'pull',    fx: 0x8a5aff, name: 'Void Emperor',     em: '🕳', hp: 3.75e23, dmg: 4.2e20, rec: 2.5e22, wins: 13000000, color: 0x0a0a1a, arena: 0x8a5aff, note: 'The final boss of the whole game: a black hole with fists. It pulls you in!' },
 ];
 
 BOSSES.forEach(b => { b.hp *= TUNE.bossPower; b.dmg *= TUNE.bossPower; b.rec *= TUNE.bossPower; });
 // each world's first boss is a little easier (80%) than the previous world's final boss; the bosses in between go up smoothly to that world's final boss
-[1, 2, 3, 4, 5].forEach(w => { const L = BOSSES.filter(b => (b.world || 1) === w), W = L.map(b => b.wins).sort((a, b) => a - b); L.forEach((b, i) => b.wins = W[i]); });
-[2, 3, 4, 5].forEach(w => {
+[1, 2, 3, 4, 5, 6].forEach(w => { const L = BOSSES.filter(b => (b.world || 1) === w), W = L.map(b => b.wins).sort((a, b) => a - b); L.forEach((b, i) => b.wins = W[i]); });
+[2, 3, 4, 5, 6].forEach(w => {
   const list = BOSSES.filter(b => b.world === w), prev = BOSSES.filter(b => b.world === w - 1).pop(), first = list[0], last = list[list.length - 1];
   ['hp', 'dmg', 'rec'].forEach(k => { const a = prev[k] * 0.8, z = last[k]; list.forEach((b, i) => { if (i < list.length - 1) b[k] = Math.round(a * Math.pow(z / a, i / (list.length - 1))); }); });
 });
@@ -338,8 +345,8 @@ const EGGS = [
   { id: 'star',   world: 4, name: 'Toxic Egg',  em: '🧪', power: 12000,  cost: 150000, needBoss: -1, color: 0x5aff3a, spots: 0x1a3a1a, pool: { starcat: 35, nebfox: 30, alien: 20, cosmodragon: 10, galaxy: 5 } },
   { id: 'void',   world: 4, name: 'Radioactive Egg', em: '☢', power: 50000, cost: 600000, needBoss: 19, color: 0x1a2a0a, spots: 0xc8ff3a, pool: { nebfox: 35, cosmodragon: 30, galaxy: 20, inferno: 10, voidcat: 5 } },
   { id: 'phoenixegg', world: 2, name: 'Phoenix Egg', em: '🪺', power: 450, cost: 5000, needBoss: 10, color: 0xffa21a, spots: 0xff2a1a, pool: { lavagolem: 30, dragon: 25, magmaserpent: 20, phoenix: 15, inferno: 10 } },
-  { id: 'starw4', world: 0, name: 'Star Egg',   em: '⭐', power: 12000, cost: 150000, needBoss: -1, color: 0x2a2a8a, spots: 0xfff36b, pool: { starcat: 30, astrofox: 30, galaxy: 15, cosmodragon2: 15, alien: 10 } },
-  { id: 'blackhole', world: 0, name: 'Black Hole Egg', em: '🕳', power: 50000, cost: 600000, needBoss: 20, color: 0x0a0a1a, spots: 0x8a5aff, pool: { astrofox: 30, cosmodragon2: 30, galaxy: 20, voidcat2: 15, phoenix: 5 } },
+  { id: 'starw4', world: 6, name: 'Star Egg',   em: '⭐', power: 5000000, cost: 30000000, needBoss: -1, color: 0x2a2a8a, spots: 0xfff36b, pool: { starcat: 30, astrofox: 30, galaxy: 15, cosmodragon2: 15, alien: 10 } },
+  { id: 'blackhole', world: 6, name: 'Black Hole Egg', em: '🕳', power: 20000000, cost: 120000000, needBoss: 33, color: 0x0a0a1a, spots: 0x8a5aff, pool: { astrofox: 30, cosmodragon2: 30, galaxy: 20, voidcat2: 15, phoenix: 5 } },
   { id: 'shell',  world: 3, name: 'Shell Egg',  em: '🐚', power: 700,    cost: 6000,    needBoss: -1, color: 0xffd8c8, spots: 0xff8a8a, pool: { crabby: 35, beachpup: 30, dolphin: 20, parrot: 12, seadragon: 3 } },
   { id: 'pearl',  world: 3, name: 'Pearl Egg',  em: '🦪', power: 2500,   cost: 25000,   needBoss: 13, color: 0xf0f0ff, spots: 0x8ad8ff, pool: { crabby: 30, dolphin: 30, parrot: 25, seadragon: 12, mermcat: 3 } },
   { id: 'dino',   world: 5, name: 'Dino Egg',   em: '🦕', power: 150000, cost: 2000000, needBoss: -1, color: 0xc8d88a, spots: 0x5a7a3a, pool: { raptor: 35, trikebaby: 30, pteropup: 20, trexbaby: 12, mammoth: 3 } },
@@ -425,7 +432,8 @@ function world2Open(f) { return !!f.beaten.shadow; }
 function world3Open(f) { return !!f.beaten.shadowking; }
 function world4Open(f) { return !!f.beaten.pirate; }
 function world5Open(f) { return !!f.beaten.voidlord; }
-function worldOpen(f, w) { return w === 1 || (w === 2 && world2Open(f)) || (w === 3 && world3Open(f)) || (w === 4 && world4Open(f)) || (w === 5 && world5Open(f)); }
+function world6Open(f) { return !!f.beaten.trex; }
+function worldOpen(f, w) { return (w === 6 && world6Open(f)) || w === 1 || (w === 2 && world2Open(f)) || (w === 3 && world3Open(f)) || (w === 4 && world4Open(f)) || (w === 5 && world5Open(f)); }
 function worldBosses(w) { return BOSSES.map((b, i) => i).filter(i => (BOSSES[i].world || 1) === w); }
 function bossUnlocked(f, i) {
   const w = BOSSES[i].world || 1, list = worldBosses(w), k = list.indexOf(i);
@@ -1219,11 +1227,11 @@ const lavaMat = new THREE.MeshBasicMaterial({ color: 0xff5a1a });
 const w3deco = new THREE.Group(); gym.add(w3deco); w3deco.visible = false;
 GYMLOOK.tex4 = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#12142e'; x.fillRect(0, 0, w, h); x.strokeStyle = '#5affff55'; x.lineWidth = 2; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * w / 8, 0); x.lineTo(i * w / 8, h); x.stroke(); x.beginPath(); x.moveTo(0, i * h / 8); x.lineTo(w, i * h / 8); x.stroke(); } for (let i = 0; i < 90; i++) { x.fillStyle = ['#ffffff', '#b48aff', '#5affff'][i % 3]; x.fillRect((i * 97) % w, (i * 61) % h, 2, 2); } }, 6);
 GYMLOOK.wall4 = canvasTex(256, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a0a24'); g.addColorStop(1, '#2a1a5a'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = '#5affff'; x.fillRect(0, h * 0.62, w, 10); x.fillStyle = '#ff8aff'; x.fillRect(0, h * 0.62 + 16, w, 6); for (let i = 0; i < 40; i++) { x.fillStyle = '#ffffff'; x.fillRect((i * 53) % w, (i * 37) % (h * 0.55), 2, 2); } }, 1); GYMLOOK.wall4.repeat.set(6, 1);
-GYMLOOK.sign3 = textSprite('GALAXY GYM', 2.4, '#5affff'); GYMLOOK.sign3.position.set(0, 6.5, -23.4); w3deco.add(GYMLOOK.sign3);
+GYMLOOK.sign3 = textSprite('🚀 SPACE GYM', 2.4, '#5affff'); GYMLOOK.sign3.position.set(0, 6.5, -23.4); w3deco.add(GYMLOOK.sign3);
 const crystalMats = [0x5affff, 0xff8aff, 0xb48aff].map(c => mat(c, { emissive: c, emissiveIntensity: 0.9, roughness: 0.2, flatShading: true }));
 [[-3, 21], [16, 21], [-18, -16], [19, -18], [-3, -20], [-22, 16], [22, 4], [21, 18], [-22, -14]].forEach(([x, z], i) => {
   const c = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), crystalMats[i % 3]); c.scale.set(0.8, 1.8, 0.8); c.position.set(x, 1.8, z); c.castShadow = true; w3deco.add(c); c.userData.spin = 0.4 + (i % 3) * 0.3;
-  SOLIDS.push({ x, z, r: 0.9, world: 99 }); });   // (old galaxy look, not used now)
+  SOLIDS.push({ x, z, r: 0.9, world: 6 }); });   // (space crystals, World 6)
 const planet = mesh(GEO.sphere, mat(0xff8a5a, { emissive: 0x5a2a1a, emissiveIntensity: 0.5 }), 6, 6, 6, -30, 22, -60, false); w3deco.add(planet);
 const pring = mesh(GEO.torus, mat(0xffd8a0, { emissive: 0x5a4a2a }), 10, 10, 10, -30, 22, -60, false); pring.rotation.x = 1.2; w3deco.add(pring);
 /* ---- WORLD 4: Mutant (toxic) World look (goes with the Mutation Lab) ---- */
@@ -1255,6 +1263,21 @@ const balls = []; [[4, 8], [-6, 6], [12, 2]].forEach(([x, z], i) => { const b = 
 const wDino = new THREE.Group(); gym.add(wDino); wDino.visible = false;
 GYMLOOK.texD = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#7a5a3a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 1800; i++) { x.fillStyle = Math.random() < 0.5 ? '#6a4a2e' : '#8a6a48'; x.fillRect(Math.random() * w, Math.random() * h, 3, 3); } for (let i = 0; i < 40; i++) { x.fillStyle = '#5a8a2a'; const px = (i * 97) % w, py = (i * 61) % h; for (let k = 0; k < 4; k++) x.fillRect(px + k * 3, py - k * 2, 2, 8); } }, 6);
 GYMLOOK.wallD = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#6a5a4a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 30; i++) { x.fillStyle = ['#5a4a3a', '#7a6a5a', '#4a3a2a'][i % 3]; x.beginPath(); x.ellipse((i * 53) % w, (i * 37) % h, 20 + (i % 4) * 6, 12 + (i % 3) * 5, 0, 0, 7); x.fill(); }
+// World 6 (space): glowing grid floor with stars, starry nebula walls, floating asteroids and a rocket
+GYMLOOK.texS = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#0b0d24'; x.fillRect(0, 0, w, h); for (let i = 0; i < 140; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.7 + 0.2})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } x.strokeStyle = '#3ad8ff'; x.lineWidth = 3; x.shadowColor = '#3ad8ff'; x.shadowBlur = 10; for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * w / 4, 0); x.lineTo(i * w / 4, h); x.stroke(); x.beginPath(); x.moveTo(0, i * h / 4); x.lineTo(w, i * h / 4); x.stroke(); } }, 6);
+GYMLOOK.wallS = canvasTex(256, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#1a0a3a'); g.addColorStop(0.5, '#3a1a6a'); g.addColorStop(1, '#0a1a4a'); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(255,255,255,${Math.random()})`; const r = Math.random() < 0.1 ? 2 : 1; x.fillRect(Math.random() * w, Math.random() * h, r, r); } x.fillStyle = 'rgba(255,90,209,0.18)'; x.beginPath(); x.arc(w * 0.7, h * 0.3, 50, 0, 7); x.fill(); x.fillStyle = 'rgba(90,216,255,0.15)'; x.beginPath(); x.arc(w * 0.25, h * 0.7, 60, 0, 7); x.fill(); }, 1); GYMLOOK.wallS.repeat.set(6, 1);
+(function () {
+  const rock = mat(0x6a6a8a, { flatShading: true, roughness: 0.9 });
+  [[-14, 6, -16], [15, 7.5, -12], [-17, 8, 15], [17, 6.5, 12], [0, 9, -18], [-6, 7, 19]].forEach(([x, y, z], i) => { const a = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8 + (i % 3) * 0.4, 0), rock); a.position.set(x, y, z); a.userData.spin = 0.3 + i * 0.1; a.userData.bob = i; w3deco.add(a); });
+  const moon = mesh(GEO.sphere, mat(0xd8d8e8, { roughness: 1, emissive: 0x2a2a3a }), 4, 4, 4, 40, 26, 30, false); w3deco.add(moon);
+  const rk = new THREE.Group(); rk.position.set(-16, 0, -16); w3deco.add(rk);   // a rocket on its launch pad
+  rk.add(mesh(GEO.cyl, mat(0x3a3f4c), 1.6, 0.3, 1.6, 0, 0.15, 0));
+  rk.add(mesh(GEO.cyl, mat(0xffffff, { roughness: 0.3 }), 0.7, 4, 0.7, 0, 2.3, 0));
+  rk.add(mesh(GEO.cone, mat(0xff3a4a), 0.7, 1.4, 0.7, 0, 5, 0));
+  rk.add(mesh(GEO.sphere, mat(0x5ad8ff, { emissive: 0x2a8aff, emissiveIntensity: 0.6 }), 0.28, 0.28, 0.1, 0, 3.2, 0.68));
+  for (let k = 0; k < 3; k++) { const f = mesh(GEO.box, mat(0xff3a4a), 0.08, 1.2, 0.8, Math.sin(k * 2.09) * 0.75, 0.9, Math.cos(k * 2.09) * 0.75); f.rotation.y = k * 2.09; rk.add(f); }
+  SOLIDS.push({ x: -16, z: -16, r: 1.2, world: 6 });
+})();
   x.fillStyle = '#c84a2a'; x.font = 'bold 30px sans-serif'; ['🦕', '🦖'].forEach((e, i) => x.fillText(e, 40 + i * 120, 80)); }, 1); GYMLOOK.wallD.repeat.set(6, 1);
 GYMLOOK.signD = textSprite('🦖 DINO GYM', 2.4, '#ffb341'); GYMLOOK.signD.position.set(0, 6.5, -23.4); wDino.add(GYMLOOK.signD);
 const tarMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.15, metalness: 0.3 });
@@ -1264,10 +1287,10 @@ const tarMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.15
 const volc = new THREE.Mesh(new THREE.CylinderGeometry(4, 16, 18, 12, 1, true), mat(0x4a3a30, { flatShading: true, side: THREE.DoubleSide })); volc.position.set(-30, 4, -60); wDino.add(volc); wDino.add(mesh(GEO.cyl, mat(0xff5a1a, { emissive: 0xff5a1a, emissiveIntensity: 1.5 }), 4, 0.3, 4, -30, 13, -60, false));
 
 function applyWorldLook(w) {
-  GYMLOOK.floor.map = [null, GYMLOOK.tex1, GYMLOOK.tex2, GYMLOOK.texB, GYMLOOK.tex3, GYMLOOK.texD][w]; GYMLOOK.floor.needsUpdate = true;
-  GYMLOOK.wall.map = [null, GYMLOOK.wall1, GYMLOOK.wall2, GYMLOOK.wallB, GYMLOOK.wall3, GYMLOOK.wallD][w]; GYMLOOK.wall.needsUpdate = true;
-  GYMLOOK.sign1.visible = w === 1; w2deco.visible = w === 2; wBeach.visible = w === 3; wTox.visible = w === 4; wDino.visible = w === 5; w3deco.visible = false;
-  hemi.color.setHex([0, 0xcfe2ff, 0xffc8a8, 0xe8f4ff, 0xd8ffc8, 0xffe0b8][w]); sun.color.setHex([0, 0xfff1dc, 0xffb07a, 0xfff8e8, 0xe8ffd0, 0xffc890][w]);
+  GYMLOOK.floor.map = [null, GYMLOOK.tex1, GYMLOOK.tex2, GYMLOOK.texB, GYMLOOK.tex3, GYMLOOK.texD, GYMLOOK.texS][w]; GYMLOOK.floor.needsUpdate = true;
+  GYMLOOK.wall.map = [null, GYMLOOK.wall1, GYMLOOK.wall2, GYMLOOK.wallB, GYMLOOK.wall3, GYMLOOK.wallD, GYMLOOK.wallS][w]; GYMLOOK.wall.needsUpdate = true;
+  GYMLOOK.sign1.visible = w === 1; w2deco.visible = w === 2; wBeach.visible = w === 3; wTox.visible = w === 4; wDino.visible = w === 5; w3deco.visible = w === 6; if (machines.rainbow) machines.rainbow.visible = w === 6;
+  hemi.color.setHex([0, 0xcfe2ff, 0xffc8a8, 0xe8f4ff, 0xd8ffc8, 0xffe0b8, 0xc8c0ff][w]); sun.color.setHex([0, 0xfff1dc, 0xffb07a, 0xfff8e8, 0xe8ffd0, 0xffc890, 0xe0d8ff][w]);
   eggMeshes.forEach(e => e.visible = (e.userData.world || 1) === w);
   machines.fuse.visible = w === 2; machines.lab.visible = w === 4;
   updateWorldPortal();
@@ -1310,7 +1333,7 @@ let labPetModel = null;
 function updateMachines(dt) {
   machines.reb.userData.orb.position.y = 1.6 + Math.sin(now * 2) * 0.15; machines.reb.userData.r1.rotation.x = now; machines.reb.userData.r1.rotation.y = now * 0.7;
   if (machines.fuse.visible) machines.fuse.userData.core.scale.setScalar(0.35 + Math.sin(now * 6) * 0.06);
-  w3deco.children.forEach(c => { if (c.userData.spin) c.rotation.y += dt * c.userData.spin; });
+  if (w3deco.visible) w3deco.children.forEach(c => { if (c.userData.spin) { c.rotation.y += dt * c.userData.spin; if (c.userData.bob !== undefined) { c.rotation.x += dt * 0.3; c.position.y += Math.sin(now + c.userData.bob) * dt * 0.3; } } });
   if (wBeach.visible) balls.forEach((b, i) => { b.position.y = 0.4 + Math.abs(Math.sin(now * 2 + i)) * 0.8; b.rotation.x += dt * 2; });
   if (wDino.visible && Math.random() < 0.08) { const p = wDino.children.filter(c => c.userData.tar)[Math.floor(Math.random() * 5)]; if (p) burst(new THREE.Vector3(p.position.x + rnd(-1, 1), 0.1, p.position.z + rnd(-1, 1)), 0x222222, 1, 0.8, 0.15, 3, 0.8); }
   if (wTox.visible && Math.random() < 0.25) { const p = wTox.children.filter(c => c.userData.slime)[Math.floor(Math.random() * 5)]; if (p) burst(new THREE.Vector3(p.position.x + rnd(-1, 1), 0.1, p.position.z + rnd(-1, 1)), 0x9aff3a, 1, 1.2, 0.12, 2, 0.8); }
@@ -1651,14 +1674,14 @@ let TRAIN = null;
 function nearStation() { if (MODE !== 'gym') return null; let best = null, bd = 1e9; for (const s of STATIONS) { if (s.world && s.world !== (S.world || 1)) continue; const d = Math.hypot(ME.pos.x - s.x, ME.pos.z - s.z); if (d < s.r && d < bd) { bd = d; best = s; } } return best; }
 function useStation() {
   const s = nearStation(); if (!s) return;
-  if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline(); else if (s.id === 'world') openWorlds(); else if (s.id === 'rebirth') openRebirth(); else if (s.id === 'fuse') openFuse(); else if (s.id === 'lab') openLab(); else if (s.id === 'shop') openShop(); else if (s.id === 'chests') openChests();
+  if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline(); else if (s.id === 'world') openWorlds(); else if (s.id === 'rebirth') openRebirth(); else if (s.id === 'fuse') openFuse(); else if (s.id === 'lab') openLab(); else if (s.id === 'shop') openShop(); else if (s.id === 'chests') openChests(); else if (s.id === 'rainbowm') openRainbowMachine();
 }
 /* ---- worlds ---- */
-const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { name: 'Volcano World', em: '🌋', need: 'Beat 🥷 Shadow Champ' }, { name: 'Beach World', em: '🏖', need: 'Beat 👑 the Flame Ninja King' }, { name: 'Mutant World', em: '☢', need: 'Beat 🏴‍☠️ Captain Cutlass' }, { name: 'Prehistoric Land', em: '🦖', need: 'Beat ☢ the Toxic Overlord' }];
+const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { name: 'Volcano World', em: '🌋', need: 'Beat 🥷 Shadow Champ' }, { name: 'Beach World', em: '🏖', need: 'Beat 👑 the Flame Ninja King' }, { name: 'Mutant World', em: '☢', need: 'Beat 🏴‍☠️ Captain Cutlass' }, { name: 'Prehistoric Land', em: '🦖', need: 'Beat ☢ the Toxic Overlord' }, { name: 'Space World', em: '🚀', need: 'Beat 🦖 the T-Rex King' }];
 function openWorlds() {
   if (!world2Open(S)) { toast('🔒 The portal opens after you beat the final boss, 🥷 Shadow Champ.'); return; }
-  openModal(`<h2>🌀 World Portal</h2>${[1, 2, 3, 4, 5].map(w => { const open = worldOpen(S, w), here = (S.world || 1) === w;
-    return `<div class="boss ${open ? '' : 'locked'}"><div class="em">${WORLDS[w].em}</div><div class="grow"><h3>World ${w}: ${WORLDS[w].name}</h3><div class="note">${open ? 'Training ×' + TUNE.worldTrain[w] + (w === 2 ? ' · ⚡ Fusion' : w === 4 ? ' · 🧬 Mutation Lab' : w === 5 ? ' · the strongest bosses' : '') : '🔒 ' + WORLDS[w].need}</div></div>
+  openModal(`<h2>🌀 World Portal</h2>${[1, 2, 3, 4, 5, 6].map(w => { const open = worldOpen(S, w), here = (S.world || 1) === w;
+    return `<div class="boss ${open ? '' : 'locked'}"><div class="em">${WORLDS[w].em}</div><div class="grow"><h3>World ${w}: ${WORLDS[w].name}</h3><div class="note">${open ? 'Training ×' + TUNE.worldTrain[w] + (w === 2 ? ' · ⚡ Fusion' : w === 4 ? ' · 🧬 Mutation Lab' : w === 6 ? ' · 🌈 Rainbow Machine' : w === 5 ? ' · the strongest bosses' : '') : '🔒 ' + WORLDS[w].need}</div></div>
     <button class="btn" ${open && !here ? '' : 'disabled'} onclick="goWorld(${w})">${here ? 'You are here' : open ? 'Go' : '🔒'}</button></div>`; }).join('')}`);
 }
 function goWorld(w) {
@@ -2019,7 +2042,7 @@ function openHelp() {
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for ${TUNE.boostTime} seconds.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply how much you gain from training.</p>
-  <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}, the strongest bosses). Beat each world's final boss to open the next.</p>
+  <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}) → 6 🚀 Space World (×${TUNE.worldTrain[6]}, 🌈 Rainbow Machine: Gold, Rainbow or Void pet skins; the strongest bosses). Beat each world's final boss to open the next.</p>
   <p><b>♻ Rebirth</b> (golden orb in every gym): spend 🏆 trophies to start your strength over and make training stronger forever. You keep everything else, including the rest of your trophies.</p>
   <p><b>🛒 Trophy Shop</b> (pink stall): spend 🏆 on emotes (press 1–8 to play them), hats and trails. <b>🛍 Rebirth Shop</b> (at the rebirth orb): spend ♻ tokens on forever upgrades like more pet slots and faster reps.</p>
   <p><b>Online:</b> host a battle and tell a friend the 4-number code. Fight each other, or fight a boss together.</p>`);
@@ -2827,6 +2850,130 @@ victory = function (B) {
 };
 const _meInfoNoArms = meInfo;
 meInfo = function () { const m = _meInfoNoArms(); m.at = armTiers(S); return m; };
+
+/* ================= WORLD 6: SPACE WORLD =================
+   Space bosses' special attacks, 2 space chests, and the 🌈 Rainbow Machine that gives a pet a new skin. */
+
+/* ---- each space boss has its own special ---- */
+Object.assign(SPECIALS, {
+  moonsmash:     ['🌑 Moon Crash',    (B, D, c) => { for (const t of bossTargets()) for (let i = 0; i < 3; i++) lightning(B, t.pos.x + rnd(-3, 3), t.pos.z + rnd(-3, 3), D * 0.9, { color: 0xd8d8ff, r: 2.2, warn: 0.9 + i * 0.35, rock: true }); }],
+  cometshark:    ['☄ Comet Dash',     (B, D, c) => { B.stampede = 2; begin(B, 'paw', 0.6); }],
+  starray:       ['✨ Star Shower',    (B, D, c) => { ringShots(B, 10, D * 0.45, 0xfff36b, { size: 0.3, speed: 13 }); for (const t of bossTargets()) for (let i = 0; i < 4; i++) lightning(B, t.pos.x + rnd(-4, 4), t.pos.z + rnd(-4, 4), D * 0.6, { color: 0xfff36b, r: 1.4, warn: 0.8 + i * 0.2 }); }],
+  crystalspider: ['💎 Crystal Webs',  (B, D, c) => { for (const t of bossTargets()) { hazard(B, t.pos.x, t.pos.z, 2.4, 4, D * 0.3, true, 0xff8aff, 0.8); } ringShots(B, 8, D * 0.5, 0xff8aff, { size: 0.35, speed: 11 }); }],
+  nebulajelly:   ['🌌 Nebula Storm',   (B, D, c) => { const off = rnd(0, 1); for (let k = 0; k < 6; k++) lineStrikes(B, off + k * Math.PI / 3, 5, 2.3, 1.2, D * 0.7, 0xb48aff, 0.9); }],
+  voidemperor:   ['🕳 Black Hole',     (B, D, c) => { startPull(B, 2.4); setTimeout(() => { if (BOSS === B && !B.dead) { ringShots(B, 16, D * 0.55, 0x8a5aff, { size: 0.35, speed: 12 }); shockwave(B, B.pos.x, B.pos.z, 14, 9, D, 0x8a5aff); } }, 2500); }],
+});
+
+/* ---- 2 space chests (keys drop from World 6 bosses) ---- */
+CHESTS.push(
+  { id: 'cosmic', name: 'Cosmic', em: '🪐', col: 0x5a8aff, css: '#5a8aff', arms: ['Asteroid Arm', 'Cosmic Arm', 'Comet Arm', 'Planet Fist', 'Supernova Arm'] },
+  { id: 'blackhole', name: 'Black Hole', em: '🕳', col: 0x8a5aff, css: '#8a5aff', arms: ['Dark Matter Arm', 'Void Arm', 'Event Horizon Arm', 'Black Hole Fist', 'Void Emperor Arm'] },
+);
+ARM_STYLE.push(
+  /* cosmic    */ { base: [0x1a2a6a, { metalness: .4, roughness: .3, emissive: 0x1a2a8a, emissiveIntensity: .4 }], trim: [0x5ad8ff, { emissive: 0x3ab8ff, emissiveIntensity: .9 }], acc: [0xfff36b, { emissive: 0xffd21a, emissiveIntensity: 1.2 }], extra: 'planets' },
+  /* blackhole */ { base: [0x0a0a14, { metalness: .4, roughness: .25 }], trim: [0x8a5aff, { emissive: 0x6a2aff, emissiveIntensity: 1.2 }], acc: [0xff5ad1, { emissive: 0xff2ab8, emissiveIntensity: 1.1 }], extra: 'horizon' },
+);
+// the space chests' extra details
+const _buildArmorBase = buildArmor;
+buildArmor = function (t, r, sd, fz) {
+  const A = _buildArmorBase(t, r, sd, fz), e = ARM_STYLE[t].extra, M = armMats(t);
+  if (e === 'planets') {   // a little ringed planet orbiting the shoulder + stars on the bracer
+    const p = mesh(GEO.sphere, M.acc, 0.05, 0.05, 0.05, 0.22, 0.2, 0); p.userData.orbit = true; A.up.add(p); ARM_ANIM.push(p);
+    const ring = mesh(GEO.torus, M.trim, 0.09, 0.09, 0.09, sd * 0.1, 0.3, 0); ring.rotation.x = 1.2; A.up.add(ring);
+    for (let k = 0; k < 4; k++) A.up.add(mesh(GEO.sphere, M.acc, 0.015, 0.015, 0.015, Math.cos(k * 1.6) * 0.12, -0.12 - k * 0.035, Math.sin(k * 1.6) * 0.12));
+  }
+  if (e === 'horizon') {   // a glowing ring (event horizon) spinning around the forearm + a dark orb on the shoulder
+    const h = mesh(GEO.torus, M.trim, 0.2, 0.2, 0.35, 0, -0.17, 0); h.rotation.x = Math.PI / 2; h.userData.spinHalo = true; A.up.add(h); ARM_ANIM.push(h);
+    A.up.add(mesh(GEO.sphere, M.base, 0.07, 0.07, 0.07, sd * 0.12, 0.3, 0));
+    A.up.add(mesh(GEO.torus, M.acc, 0.1, 0.1, 0.1, sd * 0.12, 0.3, 0));
+    for (let k = 0; k < 3; k++) A.gl.add(mesh(GEO.cone, M.trim, 0.14, 0.5, 0.14, -0.4 + k * 0.4, -1.0, 0.55).rotateX(-1.1));
+  }
+  A.up.traverse(o => { if (o.isMesh) o.castShadow = false; }); A.gl.traverse(o => { if (o.isMesh) o.castShadow = false; });
+  return A;
+};
+
+/* ---- pet skins from the Rainbow Machine: Gold, Rainbow or Void ---- */
+const PET_SKINS = [
+  { id: 'gold',    name: 'Gold',    em: '🟡', mult: 2, chance: 60, css: '#ffd84a', color: 0xffd84a },
+  { id: 'rainbow', name: 'Rainbow', em: '🌈', mult: 4, chance: 30, css: '#ff5ad1', color: 0xff5ad1 },
+  { id: 'void',    name: 'Void',    em: '🕳', mult: 8, chance: 10, css: '#b48aff', color: 0x6a2aff },
+];
+TUNE.rainbowCost = 5000000;   // 🏆 per paint
+const SKIN_MATS = {
+  gold: new THREE.MeshStandardMaterial({ color: 0xffcf3a, metalness: 0.45, roughness: 0.2, emissive: 0x6a4a00, emissiveIntensity: 0.6 }),
+  rainbow: new THREE.MeshStandardMaterial({ color: 0xff5ad1, metalness: 0.2, roughness: 0.25, emissive: 0xff5ad1, emissiveIntensity: 0.45 }),
+  void: new THREE.MeshStandardMaterial({ color: 0x0a0a1a, metalness: 0.3, roughness: 0.2, emissive: 0x5a1aff, emissiveIntensity: 0.55 }),
+};
+setInterval(() => { const c = new THREE.Color().setHSL((performance.now() / 2000) % 1, 1, 0.6); SKIN_MATS.rainbow.color.copy(c); SKIN_MATS.rainbow.emissive.copy(c); SKIN_MATS.void.emissiveIntensity = 0.45 + 0.25 * Math.sin(performance.now() / 300); }, 60);
+function petSkin(p) { return p && p.sk && PET_SKINS.find(x => x.id === p.sk); }
+// skins multiply the pet's bonus
+const _petBonusNoSkin = petBonus;
+petBonus = function (p) { const sk = petSkin(p); return _petBonusNoSkin(p) * (sk ? sk.mult : 1); };
+// same pet + same skin is needed to fuse/merge
+const _petKeyNoSkin = petKey;
+petKey = function (p) { return _petKeyNoSkin(p) + '|' + (p.sk || ''); };
+// the skin shows as a tag under the name, next to the mutation tag
+const _petMutTagNoSkin = petMutTag;
+petMutTag = function (p) { const sk = petSkin(p); return _petMutTagNoSkin(p) + (sk ? `<div class="muttag" style="color:${sk.css};border-color:${sk.css}">${sk.em} ${sk.name} skin ×${sk.mult}</div>` : ''); };
+// the skin changes the pet's body color
+const _makePetNoSkin = makePet;
+makePet = function (t, gold, pet) {
+  const g = _makePetNoSkin(t, gold, pet), sk = petSkin(pet); if (!sk) return g;
+  const bm = g.userData.inner.children[0].material;   // the body material (body, head, ears, tail, wings)
+  g.traverse(o => { if (o.isMesh && o.material === bm) o.material = SKIN_MATS[sk.id]; });
+  g.traverse(o => { if (o.isMesh && o.geometry === GEO.ring) o.material.color.setHex(sk.color); });
+  if (!g.children.some(o => o.geometry === GEO.ring)) { const r = mesh(GEO.ring, new THREE.MeshBasicMaterial({ color: sk.color, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }), 0.42, 0.42, 0.42, 0, 0.02, 0, false); r.rotation.x = -Math.PI / 2; g.add(r); }
+  return g;
+};
+
+/* ---- the Rainbow Machine (World 6, where Fusion / the Lab stand in other worlds) ---- */
+(function () {
+  const g = new THREE.Group(); g.position.set(9, 0, 18); gym.add(g); g.visible = false;
+  g.add(mesh(GEO.cyl, mat(0x2a2f4c, { metalness: 0.4, roughness: 0.35 }), 1.7, 0.5, 1.7, 0, 0.25, 0));
+  const cols = [0xff3a4a, 0xff9a1a, 0xffe41a, 0x3aff6a, 0x3ab8ff, 0x8a5aff];
+  cols.forEach((c, i) => { const arc = new THREE.Mesh(new THREE.TorusGeometry(1.9 - i * 0.18, 0.09, 8, 32, Math.PI), mat(c, { emissive: c, emissiveIntensity: 0.6 })); arc.position.set(0, 0.5, 0); g.add(arc); });
+  const prism = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, roughness: 0.05, emissive: 0xffffff, emissiveIntensity: 0.4 }));
+  prism.position.set(0, 1.5, 0); g.add(prism); g.userData.prism = prism;
+  const pad = mesh(GEO.cyl, SKIN_MATS.rainbow, 0.9, 0.08, 0.9, 0, 0.54, 0); g.add(pad);
+  const l = textSprite('🌈 RAINBOW MACHINE', 0.75, '#ff8ad1', '#0d1220cc'); l.position.set(0, 3.3, 0); g.add(l);
+  machines.rainbow = g;
+  STATIONS.push({ id: 'rainbowm', world: 6, name: '🌈 Rainbow Machine', x: 9, z: 16.2, r: 2.4 }); SOLIDS.push({ x: 9, z: 18, r: 1.6, world: 6 });
+  setInterval(() => { if (!g.visible) return; prism.rotation.y += 0.05; prism.rotation.x += 0.02; prism.position.y = 1.5 + Math.sin(performance.now() / 400) * 0.15; }, 30);
+})();
+
+let RB_BUSY = false;
+function openRainbowMachine() {
+  if (RB_BUSY) return;
+  const odds = PET_SKINS.map(k => `<div class="armodd" style="border-color:${k.css}"><b>${k.em} ${k.name} skin</b><small style="color:${k.css}">${k.chance}% · ×${k.mult} bonus</small></div>`).join('');
+  const order = S.pets.map((p, i) => i).sort((a, b) => petBonus(S.pets[b]) - petBonus(S.pets[a]));
+  const can = S.wins >= TUNE.rainbowCost;
+  openModal(`<h2>🌈 Rainbow Machine</h2>
+    <p>Put a pet on the rainbow pad to give it a new <b>skin</b>. It changes how the pet looks and <b>multiplies its bonus</b>. Each try costs <b>🏆 ${fmt(TUNE.rainbowCost)}</b> (you have 🏆 ${fmt(S.wins)}). A new skin replaces the old one.</p>
+    <div class="armodds" style="margin-bottom:10px">${odds}</div>
+    ${S.pets.length ? `<div class="grid">${order.map(i => { const p = S.pets[i], d = PETS[p.t];
+      return `<button class="card" ${can ? '' : 'disabled'} onclick="paintPet(${i})"><div class="em">${d.em}</div><b class="r-${d.rar}">${escH(petName(p))}</b>${petMutTag(p)}<div>×${fmt(1 + petBonus(p))}</div><div class="note">${can ? 'Tap to paint' : 'Need more 🏆'}</div></button>`; }).join('')}</div>` : '<p class="note">No pets yet!</p>'}`);
+}
+function rollSkin() { let x = Math.random() * 100; for (const k of PET_SKINS) { x -= k.chance; if (x < 0) return k; } return PET_SKINS[0]; }
+function paintPet(i) {
+  const p = S.pets[i]; if (!p || S.wins < TUNE.rainbowCost || RB_BUSY) return;
+  S.wins -= TUNE.rainbowCost; const sk = rollSkin(), before = 1 + petBonus(p);
+  p.sk = sk.id; saveGame(); RB_BUSY = true;
+  // a quick color-flash reveal
+  const d = PETS[p.t];
+  openModal(`<h2>🌈 Rainbow Machine</h2><div style="text-align:center"><div id="rb-pet" style="font-size:90px;transition:filter .1s">${d.em}</div><h3 id="rb-txt">Painting ${escH(petName(p))}...</h3></div>`, true);
+  const el = $('rb-pet'), t0 = performance.now(); sfx('crack');
+  const tick = setInterval(() => { const k = (performance.now() - t0) / 2000; el.style.filter = `hue-rotate(${Math.round(k * 1440)}deg) saturate(3) drop-shadow(0 0 18px ${PET_SKINS[Math.floor(Math.random() * 3)].css})`; if (Math.random() < 0.5) sfx('tick'); }, 90);
+  setTimeout(() => {
+    clearInterval(tick); RB_BUSY = false;
+    el.style.filter = sk.id === 'gold' ? 'sepia(1) saturate(4) brightness(1.2) drop-shadow(0 0 20px #ffd84a)' : sk.id === 'void' ? 'brightness(.35) drop-shadow(0 0 22px #8a5aff)' : 'saturate(3) drop-shadow(0 0 22px #ff5ad1)';
+    $('rb-txt').innerHTML = `<span style="color:${sk.css}">${sk.em} ${sk.name.toUpperCase()} SKIN!</span><br>×${fmt(before)} → <b style="color:#7dff8a">×${fmt(1 + petBonus(p))}</b>`;
+    $('modal-c').insertAdjacentHTML('beforeend', `<div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="btn" onclick="openRainbowMachine()">🌈 Paint another</button><button class="btn ghost" onclick="closeModal()">Done</button></div>`);
+    $('modal-x').classList.remove('hide');
+    sfx(sk.id === 'gold' ? 'coin' : 'win'); if (sk.id !== 'gold') shake(0.3);
+    burst(machines.rainbow.position.clone().setY(1.8), sk.color, 40, 7, 0.16, 3, 1.1);
+    afterPets(); updateHUD();
+  }, 2000);
+}
 /* =====================================================================
    GAME FLOW: save slots → gym → arena
    ===================================================================== */
@@ -2857,7 +3004,7 @@ $('c-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-go').
 $('b-switch').onclick = () => { location.href = '/'; };
 function playSlot(i, fresh) {
   SLOT = i; S = SAVE.slots[i]; S.keys = Object.assign({}, DEFAULT_KEYS, S.keys || {}); if (S.keys.dash === 'c') S.keys.dash = 'q'; if (S.keys.slam === 'c') S.keys.slam = 'f';
-  if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave']; S.equipAtk = S.equipAtk || DEFAULT_EQUIP.slice(); if (!worldOpen(S, S.world || 1)) { let w = 1; for (let k = 2; k <= 5; k++) if (worldOpen(S, k)) w = k; S.world = w; } { const used = {}; ATK_ORDER.forEach(a => { if (used[S.keys[a]]) S.keys[a] = DEFAULT_KEYS[a]; used[S.keys[a]] = 1; }); }
+  if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave']; S.equipAtk = S.equipAtk || DEFAULT_EQUIP.slice(); if (!worldOpen(S, S.world || 1)) { let w = 1; for (let k = 2; k <= 6; k++) if (worldOpen(S, k)) w = k; S.world = w; } { const used = {}; ATK_ORDER.forEach(a => { if (used[S.keys[a]]) S.keys[a] = DEFAULT_KEYS[a]; used[S.keys[a]] = 1; }); }
   armFix(S);
   show(null); $('scr-slots').classList.add('hide'); $('scr-create').classList.add('hide');
   enterGym(); if (fresh) setTimeout(openHelp, 400);
@@ -2898,10 +3045,10 @@ function victory(B) {
   const newAtk = null;
   banner('VICTORY!', '+' + fmt(got) + ' 🏆 wins' + (newAtk ? ' · New attack: ' + ATTACKS[newAtk].name + '!' : ''), 1500);
   const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('🔓 New boss: ' + nx.name), 1700);
-  const nextWorld = { shadow: 2, shadowking: 3, pirate: 4, voidlord: 5 }[B.def.id];
+  const nextWorld = { shadow: 2, shadowking: 3, pirate: 4, voidlord: 5, trex: 6 }[B.def.id];
   if (first && nextWorld) setTimeout(() => { banner(WORLDS[nextWorld].em + ' WORLD ' + nextWorld + ' UNLOCKED!', 'Go through the World Portal to ' + WORLDS[nextWorld].name, 3500); updateWorldPortal(); }, 1700);
-  if (first && B.def.id === 'trex') setTimeout(() => toast('🦖 You beat the T-Rex King! You are the champion of ALL the worlds!', 6000), 1500);
-  const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0) || (B.def.id === 'shadowking' && e.world === 3 && e.needBoss < 0) || (B.def.id === 'pirate' && e.world === 4 && e.needBoss < 0) || (B.def.id === 'voidlord' && e.world === 5 && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
+  if (first && B.def.id === 'voidemperor') setTimeout(() => toast('🕳 You beat the Void Emperor! You are the champion of ALL the worlds — even space!', 6000), 2600);
+  const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0) || (B.def.id === 'shadowking' && e.world === 3 && e.needBoss < 0) || (B.def.id === 'pirate' && e.world === 4 && e.needBoss < 0) || (B.def.id === 'voidlord' && e.world === 5 && e.needBoss < 0) || (B.def.id === 'trex' && e.world === 6 && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
   saveGame(); setTimeout(() => leaveArena(), 1600);
 }
 function onMeKO() {
