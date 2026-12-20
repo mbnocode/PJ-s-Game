@@ -1745,7 +1745,7 @@ function fusePets(key) {
   const idx = S.pets.map((p, i) => i).filter(i => petKey(S.pets[i]) === key).slice(0, 2); if (idx.length < 2) return;
   const p = Object.assign({}, S.pets[idx[0]]); p.f = (p.f || 0) + 1;
   const wasEq = idx.some(i => S.equipped.includes(i));
-  removePets(idx); S.pets.push(p); if (wasEq || S.equipped.length < petSlots(S)) { if (S.equipped.length >= petSlots(S)) S.equipped.pop(); S.equipped.push(S.pets.length - 1); }
+  removePets(idx); S.pets.push(p); if (wasEq) { if (S.equipped.length >= petSlots(S)) S.equipped.pop(); S.equipped.push(S.pets.length - 1); }
   sfx('win'); shake(0.3); burst(machines.fuse.position.clone().setY(1.8), 0xff7a1a, 30, 6, 0.15, 4, 1);
   toast('⚡ ' + escH(petName(p)) + ' — ×' + fmt(1 + petBonus(p)) + '!'); afterPets(); openFuse();
 }
@@ -1772,7 +1772,7 @@ function startLab(i) {
 function collectLab() {
   const L = S.lab; if (!L || Date.now() < L.done) return;
   const m = rollMutation(), p = Object.assign({}, L.pet, { m: m.id }); S.lab = null; S.pets.push(p);
-  if (S.equipped.length < petSlots(S)) S.equipped.push(S.pets.length - 1);
+
   sfx('win'); burst(machines.lab.position.clone().setY(2), m.color, 30, 6, 0.15, 4, 1); afterPets(); closeModal();
   banner('🧬 ' + m.name.toUpperCase() + '!', petName(p) + ' — ×' + m.mult + ' (' + m.rar + ')', 3000);
 }
@@ -1915,7 +1915,7 @@ function mergePets(t, e) {
   e = e || 0; const idx = S.pets.map((p, i) => i).filter(i => S.pets[i].t === t && (S.pets[i].e || 0) === e && !S.pets[i].g && !S.pets[i].f && !S.pets[i].m).slice(0, 3); if (idx.length < 3) return;
   const keep = S.pets.filter((p, i) => !idx.includes(i)); const eq = S.equipped.map(i => S.pets[i]).filter(p => keep.includes(p));
   keep.push({ t, g: 1, e }); S.pets = keep; S.equipped = eq.map(p => S.pets.indexOf(p)).filter(i => i >= 0);
-  if (S.equipped.length < petSlots(S)) S.equipped.push(S.pets.length - 1);
+
   sfx('win'); toast('✨ Golden ' + PETS[t].name + '!'); afterPets(); openPets();
 }
 function afterPets() { spawnPetModels(); updateHUD(); saveGame(); ME.maxHp = maxHP(S); }
@@ -1932,8 +1932,8 @@ function rollPet(e) { const luck = 1 + 0.3 * upLv(S, 'luck'), wt = t => e.pool[t
 function buyEgg(i) {
   const e = EGGS[i]; if (S.wins < e.cost) return;
   S.wins -= e.cost; S.eggs = (S.eggs || 0) + 1; const t = rollPet(e); S.pets.push({ t, g: 0, e: i });
-  if (S.equipped.length < petSlots(S)) S.equipped.push(S.pets.length - 1);
-  else { const worst = S.equipped.slice().sort((a, b) => petBonus(S.pets[a]) - petBonus(S.pets[b]))[0]; if (petBonus(S.pets[S.pets.length - 1]) > petBonus(S.pets[worst])) S.equipped[S.equipped.indexOf(worst)] = S.pets.length - 1; }
+
+
   saveGame(); closeModal(); hatch(e, t, S.pets[S.pets.length - 1]);
 }
 
@@ -2557,7 +2557,7 @@ function armKey(t, r) { return t + '_' + r; }
 function armParse(k) { const [t, r] = String(k).split('_').map(Number); return { t, r }; }
 function armName(k) { const a = armParse(k); return CHESTS[a.t].arms[a.r]; }
 function armMult(f) { let m = 1; for (const k of (f.armEq || [])) if (k != null) { const a = armParse(k); m *= 1 + armBonus(a.t, a.r); } return m; }
-function armTiers(f) { return (f.armEq || [null, null]).map(k => k == null ? -1 : armParse(k).t); }
+function armTiers(f) { return (f.armEq || [null, null]).slice(); }   // (sent online: the worn arm keys)
 function armFix(f) {
   if (!f.chestKeys) f.chestKeys = {};
   if (!f.armInv) f.armInv = {};
@@ -2569,31 +2569,85 @@ function armFix(f) {
 const _strengthNoArms = strength;
 strength = function (f) { return _strengthNoArms(f) * armMult(f); };
 
-/* ---- what your arms look like ---- */
-const ARM_MATS = {};
-function armMat(t) {
-  if (ARM_MATS[t]) return ARM_MATS[t];
-  const C = CHESTS[t];
-  return (ARM_MATS[t] = mat(C.col, { roughness: 0.25, metalness: t === 0 || t === 1 || t === 2 ? 0.7 : 0.3, emissive: t >= 3 ? C.col : 0x000000, emissiveIntensity: t >= 3 ? 0.35 : 0 }));
+/* ---- what your arms look like (v42: real armor on the fighter's arms) ----
+   Each worn arm adds a shoulder plate, bands, a forearm bracer and a gauntlet over the glove,
+   in the chest's style. Better rarities add extra spikes/gems, Epic+ glows, Legendary gets an orbiting gem. */
+const ARM_MATS = {}, ARM_ANIM = [];
+function amat(key, color, o) { return ARM_MATS[key] || (ARM_MATS[key] = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.35, metalness: 0.3 }, o || {}))); }
+const ARM_STYLE = [
+  /* copper  */ { base: [0xc9733a, { metalness: 0.45, roughness: .3 }], trim: [0x8a4a1a, { metalness: 0.45 }], acc: [0xffb070, { metalness: 0.45, roughness: .2 }], extra: 'rivets' },
+  /* silver  */ { base: [0xd8dde6, { metalness: 0.45, roughness: .18 }], trim: [0x8a92a6, { metalness: 0.45 }], acc: [0x4aa8ff, { emissive: 0x2a6aff, emissiveIntensity: .5 }], extra: 'knight' },
+  /* gold    */ { base: [0xffc83a, { metalness: 0.45, roughness: .2 }], trim: [0xb8860b, { metalness: 0.45, roughness: .3 }], acc: [0xff2a4a, { metalness: 0.3, roughness: .1, emissive: 0xaa0020, emissiveIntensity: .5 }], extra: 'gems' },
+  /* magma   */ { base: [0x2a1a1a, { metalness: 0.3, roughness: .7 }], trim: [0xff4a1a, { emissive: 0xff3a00, emissiveIntensity: 1.2 }], acc: [0xffa01a, { emissive: 0xff6a00, emissiveIntensity: 1.4 }], extra: 'spikes' },
+  /* coral   */ { base: [0xff7a8a, { metalness: 0.1, roughness: .5 }], trim: [0xfff0d0, { metalness: 0.2, roughness: .4 }], acc: [0x4ad8ff, { emissive: 0x1a8aff, emissiveIntensity: .4 }], extra: 'coral' },
+  /* diamond */ { base: [0x9af4ff, { metalness: 0.2, roughness: .05, transparent: true, opacity: .85, emissive: 0x2ab8d8, emissiveIntensity: .35 }], trim: [0xffffff, { metalness: 0.45, roughness: .05 }], acc: [0xdffcff, { roughness: 0, emissive: 0x7af0ff, emissiveIntensity: .6, transparent: true, opacity: .9 }], extra: 'crystals' },
+  /* toxic   */ { base: [0x2a4a2a, { metalness: 0.45, roughness: .4 }], trim: [0x7dff3a, { emissive: 0x4aff1a, emissiveIntensity: 1 }], acc: [0x9aff4a, { emissive: 0x6aff2a, emissiveIntensity: 1.2, transparent: true, opacity: .85 }], extra: 'slime' },
+  /* radio   */ { base: [0x2a2a2a, { metalness: 0.45, roughness: .3 }], trim: [0xffd81a, { metalness: 0.4, emissive: 0x6a5a00, emissiveIntensity: .4 }], acc: [0xd8ff1a, { emissive: 0xb8ff00, emissiveIntensity: 1.6 }], extra: 'reactor' },
+  /* amber   */ { base: [0xf4ead0, { metalness: 0.05, roughness: .8 }], trim: [0x8a5a2a, { roughness: .9 }], acc: [0xff9a1a, { roughness: .1, emissive: 0xc85a00, emissiveIntensity: .6, transparent: true, opacity: .9 }], extra: 'bones' },
+  /* rainbow */ { base: [0xff5ad1, { metalness: 0.45, roughness: .2, emissive: 0xff5ad1, emissiveIntensity: .35 }], trim: [0xffffff, { metalness: 0.45, roughness: .1 }], acc: [0xffffff, { emissive: 0xffffff, emissiveIntensity: 1 }], extra: 'stars', rainbow: true },
+];
+function armMats(t) { const st = ARM_STYLE[t]; return { base: amat('b' + t, ...st.base), trim: amat('t' + t, ...st.trim), acc: amat('a' + t, ...st.acc) }; }
+function buildArmor(t, r, sd) {   // sd = -1 left, +1 right (which way is "outside")
+  const st = ARM_STYLE[t], M = armMats(t), up = new THREE.Group(), gl = new THREE.Group(), big = 1 + r * 0.06;
+  const add = (g, geo, m, sx, sy, sz, x, y, z, rx, ry, rz) => { const o = mesh(geo, m, sx, sy, sz, x, y, z); o.rotation.set(rx || 0, ry || 0, rz || 0); g.add(o); return o; };
+  // shoulder plate (layered), a band, the forearm bracer with a trim ring top and bottom
+  add(up, GEO.sphere, M.base, 0.16 * big, 0.12 * big, 0.15 * big, sd * 0.03, 0.27, 0);
+  add(up, GEO.sphere, M.trim, 0.13 * big, 0.08 * big, 0.125 * big, sd * 0.06, 0.2, 0);
+  add(up, GEO.cyl, M.trim, 0.112, 0.035, 0.112, 0, 0.08, 0);
+  add(up, GEO.cyl, M.base, 0.118, 0.22, 0.118, 0, -0.17, 0);
+  add(up, GEO.cyl, M.trim, 0.126, 0.03, 0.126, 0, -0.06, 0);
+  add(up, GEO.cyl, M.trim, 0.126, 0.03, 0.126, 0, -0.28, 0);
+  add(up, GEO.box, M.acc, 0.05, 0.12, 0.02, 0, -0.17, 0.12);   // a gem/light on the bracer
+  // gauntlet (in glove space: the glove is a sphere of radius 1): shell, cuff, 4 knuckle plates
+  add(gl, GEO.sphere, M.base, 1.06, 1.0, 1.06, 0, 0.08, 0);
+  add(gl, GEO.cyl, M.trim, 0.9, 0.35, 0.9, 0, 0.75, 0);
+  for (let k = 0; k < 4; k++) add(gl, GEO.box, M.trim, 0.32, 0.3, 0.28, -0.48 + k * 0.32, -0.75, 0.55, -0.5, 0, 0);
+  // the chest's special look
+  const e = st.extra;
+  if (e === 'rivets') { for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; add(up, GEO.lowSphere, M.acc, 0.018, 0.018, 0.018, Math.cos(a) * 0.12, -0.17 + (k % 2 ? 0.06 : -0.06), Math.sin(a) * 0.12); } }
+  if (e === 'knight') { add(up, GEO.cone, M.trim, 0.05, 0.14 * big, 0.05, sd * 0.06, 0.39, 0); add(up, GEO.box, M.trim, 0.02, 0.1, 0.22, sd * 0.13, 0.3, 0, 0, 0, sd * 0.5); }
+  if (e === 'gems') { add(up, GEO.sphere, M.acc, 0.045, 0.045, 0.03, sd * 0.12, 0.27, 0.07); add(gl, GEO.sphere, M.acc, 0.25, 0.25, 0.15, 0, 0.1, 1.02); }
+  if (e === 'spikes') { for (let k = 0; k < 2 + Math.min(r, 3); k++) add(up, GEO.cone, M.acc, 0.03, 0.13 * big, 0.03, sd * (0.05 + k * 0.035), 0.36 - k * 0.03, -0.05 + k * 0.04, 0, 0, -sd * (0.3 + k * 0.25)); add(up, GEO.cyl, M.acc, 0.121, 0.015, 0.121, 0, -0.17, 0); for (let k = 0; k < 3; k++) add(gl, GEO.cone, M.acc, 0.14, 0.4, 0.14, -0.4 + k * 0.4, -1.05, 0.45, -1.2, 0, 0); }
+  if (e === 'coral') { for (let k = 0; k < 3 + r; k++) { const b = add(up, GEO.cyl, M.base, 0.018, 0.1 + k * 0.01, 0.018, sd * (0.08 + (k % 3) * 0.03), 0.37, -0.06 + k * 0.035, 0.3 - k * 0.15, 0, -sd * 0.4); } add(up, GEO.torus, M.trim, 0.06, 0.06, 0.06, sd * 0.14, 0.27, 0, 0, Math.PI / 2, 0); add(gl, GEO.cone, M.trim, 0.25, 0.6, 0.25, 0.5 * sd, 0.3, 0, 0, 0, -sd * 1.2); }
+  if (e === 'crystals') { for (let k = 0; k < 3 + r; k++) { const c = add(up, GEO.cone, M.acc, 0.035, 0.18 + 0.03 * (k % 3), 0.035, sd * (0.06 + (k % 3) * 0.03), 0.36, -0.07 + k * 0.03, 0.2 * (k - 1), 0, -sd * (0.2 + 0.2 * (k % 3))); c.material = M.acc; } for (let k = 0; k < 3; k++) add(gl, GEO.cone, M.acc, 0.16, 0.55, 0.16, -0.4 + k * 0.4, -0.95, 0.65, -1.1, 0, 0); }
+  if (e === 'slime') { for (let k = 0; k < 3 + r; k++) add(up, GEO.sphere, M.acc, 0.02, 0.035 + 0.01 * (k % 3), 0.02, Math.cos(k * 1.7) * 0.12, -0.31 - 0.02 * (k % 2), Math.sin(k * 1.7) * 0.12); add(up, GEO.cyl, M.trim, 0.122, 0.05, 0.122, 0, -0.17, 0); add(gl, GEO.sphere, M.acc, 0.35, 0.5, 0.35, 0.3, -0.9, 0.3); }
+  if (e === 'reactor') { add(up, GEO.cyl, M.acc, 0.03, 0.2, 0.03, sd * 0.12, -0.17, 0.05); for (let k = 0; k < 3; k++) add(up, GEO.cyl, k % 2 ? M.base : M.trim, 0.123, 0.03, 0.123, 0, -0.1 - k * 0.06, 0); add(up, GEO.sphere, M.acc, 0.05, 0.05, 0.05, sd * 0.1, 0.32, 0); }
+  if (e === 'bones') { for (let k = 0; k < 2 + Math.min(r, 3); k++) add(up, GEO.cone, M.base, 0.025, 0.12, 0.025, sd * 0.1, 0.33 - k * 0.12, -0.08, 0.3, 0, -sd * 0.9); add(up, GEO.sphere, M.acc, 0.05, 0.05, 0.035, sd * 0.11, 0.25, 0.06); for (let k = 0; k < 3; k++) add(gl, GEO.cone, M.base, 0.12, 0.7, 0.12, -0.4 + k * 0.4, -1.2, 0.55, -1.0, 0, 0); }
+  if (e === 'stars') { const h = add(up, GEO.torus, M.acc, 0.2, 0.2, 0.2, 0, -0.17, 0, Math.PI / 2, 0, 0); h.userData.spinHalo = true; for (let k = 0; k < 3; k++) add(up, GEO.sphere, M.acc, 0.02, 0.02, 0.02, Math.cos(k * 2.1) * 0.2, -0.17, Math.sin(k * 2.1) * 0.2); }
+  // rarity extras: Epic+ glow aura, Legendary orbiting gem
+  if (r >= 3) { const g = add(up, GEO.sphere, new THREE.MeshBasicMaterial({ color: CHESTS[t].col, transparent: true, opacity: .16, depthWrite: false, blending: THREE.AdditiveBlending }), 0.2, 0.42, 0.2, 0, -0.02, 0); g.castShadow = false; g.userData.pulse = true; }
+  if (r >= 4) { const o = add(up, GEO.star || GEO.sphere, M.acc, 0.04, 0.04, 0.04, 0.22, 0.1, 0); o.userData.orbit = true; }
+  up.traverse(o => { if (o.isMesh) o.castShadow = false; if (o.userData.spinHalo || o.userData.pulse || o.userData.orbit) ARM_ANIM.push(o); }); gl.traverse(o => { if (o.isMesh) o.castShadow = false; });
+  return { up, gl };
 }
-function wearArms(model, tiers) {
+function wearArms(model, keys) {
   const P = model.userData.P; if (!P) return;
   [P.armL, P.armR].forEach((a, i) => {
-    const up = a.userData.upper; if (!up) return;
-    if (!up.userData.skin) up.userData.skin = up.material;
-    const t = tiers ? tiers[i] : -1;
-    up.material = t >= 0 ? armMat(t) : up.userData.skin;
-    up.userData.rainbow = t >= 0 && CHESTS[t].rainbow;
+    const up = a.userData.upper, glove = a.userData.glove; if (!up || !glove) return;
+    let k = keys ? keys[i] : null; if (typeof k === 'number') k = k >= 0 ? k + '_0' : null;
+    if (a.userData.armorKey === k) return; a.userData.armorKey = k;
+    if (a.userData.armor) { up.remove(a.userData.armor.up); glove.remove(a.userData.armor.gl); a.userData.armor = null; }
+    if (k == null) return;
+    const A = armParse(k); if (!CHESTS[A.t]) return;
+    const built = buildArmor(A.t, A.r, i ? 1 : -1); up.add(built.up); glove.add(built.gl); a.userData.armor = built;
   });
 }
 const _growNoArms = growFighter;
-growFighter = function (model, f) { _growNoArms(model, f); wearArms(model, f.armT || armTiers(f)); };
-// rainbow arms cycle colors
+growFighter = function (model, f) { _growNoArms(model, f); wearArms(model, f.armT || f.armEq || null); };
+// animate: rainbow colors, spinning halos, pulsing auras, orbiting legendary gems
+const ARM_TMP = new THREE.Color();
 setInterval(() => {
-  const m = ARM_MATS[9]; if (!m) return;
-  const c = new THREE.Color().setHSL((performance.now() / 2500) % 1, 1, 0.6); m.color.copy(c); m.emissive && m.emissive.copy(c);
-}, 60);
-
+  const tm = performance.now() / 1000;
+  if (ARM_MATS.b9) { ARM_TMP.setHSL((tm / 2.5) % 1, 1, 0.6); ARM_MATS.b9.color.copy(ARM_TMP); ARM_MATS.b9.emissive.copy(ARM_TMP); }
+  if (ARM_MATS.a9) { ARM_TMP.setHSL((tm / 2.5 + .5) % 1, 1, 0.7); ARM_MATS.a9.emissive.copy(ARM_TMP); }
+  for (let i = ARM_ANIM.length - 1; i >= 0; i--) {
+    const o = ARM_ANIM[i]; let p = o; while (p.parent) p = p.parent; if (p !== scene) { if (!o.parent || !o.parent.parent) ARM_ANIM.splice(i, 1); continue; }
+    const d = o.userData;
+    if (d.spinHalo) o.rotation.z = tm * 3;
+    if (d.pulse) o.material.opacity = 0.12 + 0.08 * Math.sin(tm * 4);
+    if (d.orbit) { o.position.set(Math.cos(tm * 3) * 0.22, 0.05 + Math.sin(tm * 6) * 0.05, Math.sin(tm * 3) * 0.22); o.rotation.y = tm * 4; }
+  }
+}, 50);
 /* ---- keys from bosses ---- */
 function dropKey(B) {
   const t = bossKeyTier(B.i), first = (S.beaten[B.def.id] || 0) <= 1;
@@ -2656,11 +2710,7 @@ function spinChest(t) {
   S.chestKeys[t]--;
   const r = rollArm(), k = armKey(t, r);
   S.armInv[k] = (S.armInv[k] || 0) + 1;
-  // wear it if it's better than your weakest arm
-  let auto = '';
-  const weakest = S.armEq.map((e, i) => [e == null ? 0 : armBonus(armParse(e).t, armParse(e).r), i]).sort((a, b) => a[0] - b[0])[0];
-  const owned = S.armEq.filter(e => e === k).length;
-  if (armBonus(t, r) > weakest[0] && owned < S.armInv[k]) { S.armEq[weakest[1]] = k; auto = ' — and you put it on!'; }
+  let auto = ''; if (S.armEq[0] == null || S.armEq[1] == null) auto = ' — put it on in 💪 My arms!';
   saveGame();
   // build the reel: random arms, with the prize at spot 38
   const C = CHESTS[t], N = 46, WIN = 38, reel = [];
