@@ -376,8 +376,9 @@ function keyLabel(k) { return k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCa
 /* ---------------- toasts + modal ---------------- */
 function toast(msg, ms) { const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = msg; $('toasts').appendChild(t); setTimeout(() => t.remove(), ms || 2600); while ($('toasts').children.length > 4) $('toasts').firstChild.remove(); }
 let modalOnClose = null;
-function openModal(html, noX, onClose) { $('modal-c').innerHTML = html; $('modal').classList.remove('hide'); $('modal-x').classList.toggle('hide', !!noX); modalOnClose = onClose || null; unlockMouse(); }
-function closeModal() { $('modal').classList.add('hide'); const f = modalOnClose; modalOnClose = null; if (f) f(); }
+let REB_OPEN = null;   // which rebirth tab is showing (so it can update live)
+function openModal(html, noX, onClose) { REB_OPEN = null; $('modal-c').innerHTML = html; $('modal').classList.remove('hide'); $('modal-x').classList.toggle('hide', !!noX); modalOnClose = onClose || null; unlockMouse(); }
+function closeModal() { REB_OPEN = null; $('modal').classList.add('hide'); const f = modalOnClose; modalOnClose = null; if (f) f(); }
 function modalOpen() { return !$('modal').classList.contains('hide'); }
 $('modal-x').onclick = closeModal;
 function banner(big, small, ms) { const b = $('banner'); b.innerHTML = escH(big) + (small ? '<small>' + escH(small) + '</small>' : ''); b.classList.remove('hide'); clearTimeout(banner.t); if (ms !== 0) banner.t = setTimeout(() => b.classList.add('hide'), ms || 1400); }
@@ -1321,7 +1322,8 @@ const REB_UPS = [
   { id: 'health', em: '❤', name: 'Tough Skin',      desc: '+25% health', max: 4 },
 ];
 function upCost(id) { return upLv(S, id) + 1; }
-function openRebirth(tab, msg) {
+function openRebirth(tab, msg) { drawRebirth(tab, msg); REB_OPEN = { tab: tab || null, msg: msg || '', pw: power(S), wins: S.wins, tk: S.rtokens }; }
+function drawRebirth(tab, msg) {
   const need = rebirthNeed(S), pw = power(S), ok = pw >= need, r = S.rebirths || 0, tk = S.rtokens || 0;
   const tabs = `<div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn ${tab === 'shop' ? 'ghost' : ''}" onclick="openRebirth()">♻ Rebirth</button><button class="btn ${tab === 'shop' ? '' : 'ghost'}" onclick="openRebirth('shop')">🛍 Rebirth Shop (${tk} ♻)</button></div>`;
   if (tab === 'shop') {
@@ -1341,6 +1343,13 @@ function openRebirth(tab, msg) {
         <div class="note">Needs 💪 <b style="color:${ok ? '#7dff8a' : '#ff8a6b'}">${fmt(need)}</b></div></div>
         <button class="btn" ${ok ? '' : 'disabled'} onclick="doRebirth(${n})">${ok ? 'Rebirth' + (n > 1 ? ' ×' + n : '') : '🔒'}</button></div>`; }).join('')}`);
 }
+// keep the rebirth menu up to date while it's open (strength changes from training)
+setInterval(() => {
+  if (!REB_OPEN || !S || $('modal').classList.contains('hide')) return;
+  const pw = power(S); if (pw === REB_OPEN.pw && S.rtokens === REB_OPEN.tk) return;
+  const box = document.querySelector('#modal .box'), top = box ? box.scrollTop : 0;
+  openRebirth(REB_OPEN.tab, REB_OPEN.msg); if (box) box.scrollTop = top;
+}, 300);
 function buyUp(id) {
   const u = REB_UPS.find(x => x.id === id), c = upCost(id); if (!u || upLv(S, id) >= u.max || (S.rtokens || 0) < c) return;
   S.rtokens -= c; S.up = S.up || {}; S.up[id] = upLv(S, id) + 1; sfx('win'); toast(u.em + ' ' + u.name + ' Lv ' + S.up[id] + '!');
