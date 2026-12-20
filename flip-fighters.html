@@ -219,36 +219,36 @@ const RESERVED = ['w', 'a', 's', 'd', 'shift', 'e', 'escape', 'p', 'k', 'c', 'ta
 
 /* bosses: beat them in order. HP / damage / recommended strength / wins / trick */
 const BOSSES = [
-  { id: 'sam', world: 1,     name: 'Sandbag Sam',     em: '🥊', hp: 3000, dmg: 15, rec: 100,     wins: 1,  color: 0xc8a06a, arena: 0x6b8cff, note: 'A big walking punching bag. Learn to flip!' },
-  { id: 'sky', world: 1,     name: 'Sky Sentinel',    em: '🦅', hp: 30000, dmg: 50, rec: 1500,   wins: 3,  color: 0x7fd6ff, arena: 0x86e0ff, note: 'Its shield blocks ground hits. Only hits from the AIR work!' },
-  { id: 'turtle', world: 1,  name: 'Iron Turtle',     em: '🐢', hp: 150000, dmg: 160, rec: 8000,   wins: 6,  color: 0x5b8f4a, arena: 0x9fd36b, note: 'Armor! Break it with heavy attacks (Dash Punch, Ground Slam) or flip boosts.' },
-  { id: 'bull', world: 1,    name: 'Blaze Bull',      em: '🐂', hp: 600000, dmg: 500, rec: 40000,  wins: 12,  color: 0xd2452b, arena: 0xff8a3a, note: 'It charges! Dodge it — it gets dizzy when it hits the wall.' },
-  { id: 'titan', world: 1,   name: 'Thunder Titan',   em: '⛈', hp: 2200000, dmg: 1500, rec: 150000,  wins: 25,  color: 0x6a5acd, arena: 0xb59cff, note: 'A giant. Jump over its shockwaves and stay out of the lightning!' },
-  { id: 'shadow', world: 1,  name: 'Shadow Champ',    em: '🥷', hp: 9000000, dmg: 5000, rec: 600000, wins: 50, color: 0x2a2236, arena: 0xff5ad1, note: 'Super fast. It teleports behind you — watch your back.' },
+  { id: 'sam', fx: 0xd8c8a8, world: 1,     name: 'Sandbag Sam',     em: '🥊', hp: 3000, dmg: 15, rec: 100,     wins: 1,  color: 0xc8a06a, arena: 0x6b8cff, note: 'A big walking punching bag. Learn to flip!' },
+  { id: 'sky', fx: 0x9fd8ff, world: 1,     name: 'Sky Sentinel',    em: '🦅', hp: 30000, dmg: 50, rec: 1500,   wins: 3,  color: 0x7fd6ff, arena: 0x86e0ff, note: 'Its shield blocks ground hits. Only hits from the AIR work!' },
+  { id: 'turtle', fx: 0x7dbf5a, world: 1,  name: 'Iron Turtle',     em: '🐢', hp: 150000, dmg: 160, rec: 8000,   wins: 6,  color: 0x5b8f4a, arena: 0x9fd36b, note: 'Armor! Break it with heavy attacks (Dash Punch, Ground Slam) or flip boosts.' },
+  { id: 'bull', fx: 0xff6a1a, world: 1,    name: 'Blaze Bull',      em: '🐂', hp: 600000, dmg: 500, rec: 40000,  wins: 12,  color: 0xd2452b, arena: 0xff8a3a, note: 'It charges! Dodge it — it gets dizzy when it hits the wall.' },
+  { id: 'titan', fx: 0xfff36b, world: 1,   name: 'Thunder Titan',   em: '⛈', hp: 2200000, dmg: 1500, rec: 150000,  wins: 25,  color: 0x6a5acd, arena: 0xb59cff, note: 'A giant. Jump over its shockwaves and stay out of the lightning!' },
+  { id: 'shadow', fx: 0xff5ad1, world: 1,  name: 'Shadow Champ',    em: '🥷', hp: 9000000, dmg: 5000, rec: 600000, wins: 50, color: 0x2a2236, arena: 0xff5ad1, note: 'Super fast. It teleports behind you — watch your back.' },
   // ---- WORLD 2: Volcano World (unlocks after Shadow Champ). Same tricks, much tougher, new looks ----
   { id: 'golem',   world: 2, ai: 'sam', look: 'golem', special: 'puddles', fx: 0xff5a1a, name: 'Magma Golem', em: '🪨', hp: 75000000,     dmg: 83000,     rec: 5000000,      wins: 80, color: 0x5a2a1a, arena: 0xff4a1a, note: 'A rock giant full of lava. Drops LAVA PUDDLES — get out of them!' },
-  { id: 'firebird',world: 2, ai: 'sky', look: 'firebird', special: 'shots', fx: 0xff8a1a, name: 'Phoenix', em: '🔥', hp: 450000000,    dmg: 500000,    rec: 30000000,     wins: 130, color: 0xff8a1a, arena: 0xffa21a, note: 'A blazing firebird. Only hits from the AIR work. Dodge its fireballs!' },
   { id: 'obsidian',world: 2, ai: 'turtle', look: 'obsidian', special: 'shots', fx: 0xb84aff, name: 'Obsidian Crab', em: '🦀', hp: 2250000000,   dmg: 2500000,   rec: 150000000,    wins: 200, color: 0x2a1a3a, arena: 0xb84aff, note: 'Huge armored crab. Heavy hits break its armor. It shoots bubbles and spins!' },
   { id: 'inferno', world: 2, ai: 'bull', look: 'inferno', special: 'trail', fx: 0xffa21a, name: 'Lava Rhino', em: '🦏', hp: 10500000000,  dmg: 11700000,  rec: 700000000,    wins: 320, color: 0xffd21a, arena: 0xff2a1a, note: 'Charges and leaves a trail of FIRE. Make it crash into the wall.' },
+  { id: 'firebird',world: 2, ai: 'sky', look: 'firebird', special: 'shots', fx: 0xff8a1a, name: 'Phoenix', em: '🔥', hp: 450000000,    dmg: 500000,    rec: 30000000,     wins: 130, color: 0xff8a1a, arena: 0xffa21a, note: 'A blazing firebird. Only hits from the AIR work. Dodge its fireballs!' },
   { id: 'volcano', world: 2, ai: 'titan', look: 'volcano', special: 'pull', fx: 0xff3a1a, name: 'Living Volcano', em: '🌋', hp: 45000000000,  dmg: 50000000,  rec: 3000000000,   wins: 500, color: 0xff3a1a, arena: 0xff6a1a, note: 'A walking volcano. It SUCKS you in, erupts shockwaves and rains rocks.' },
   { id: 'shadowking', world: 2, ai: 'shadow', look: 'shadowking', special: 'shots', fx: 0xff1a4a, name: 'Flame Ninja King', em: '👑', hp: 225000000000, dmg: 250000000, rec: 15000000000, wins: 800, color: 0x1a0a14, arena: 0xff1a4a, note: 'Fast flame swords, teleports and fire slashes. The Volcano World final boss.' },
   // ---- WORLD 3: Beach World (unlocks after the Flame Ninja King) ----
   { id: 'sandcastle', world: 3, ai: 'sam',    look: 'sandcastle', special: 'webs',   fx: 0xe8c878, name: 'Sandcastle Golem', em: '🏰', hp: 1, dmg: 1, rec: 1, wins: 1200,  color: 0xe8c878, arena: 0x5ad8ff, note: 'A giant walking sandcastle. Its QUICKSAND slows you down!' },
-  { id: 'seagull',    world: 3, ai: 'sky',    look: 'seagull',    special: 'shots',  fx: 0xffffff, name: 'Mega Seagull',     em: '🐦', hp: 1, dmg: 1, rec: 1, wins: 1900,  color: 0xffffff, arena: 0x8ad8ff, note: 'It steals snacks and throws fish. Only AIR hits work!' },
   { id: 'puffer',     world: 3, ai: 'turtle', look: 'puffer',     special: 'shots',  fx: 0xffd21a, name: 'Puffer King',      em: '🐡', hp: 1, dmg: 1, rec: 1, wins: 3000,  color: 0xffd21a, arena: 0x3ac8ff, note: 'It puffs up into a spiky ball (armor!). Heavy hits pop it.' },
   { id: 'greatwhite', world: 3, ai: 'bull',   look: 'shark',      special: 'trail',  fx: 0x5ad8ff, name: 'Great White',      em: '🦈', hp: 1, dmg: 1, rec: 1, wins: 4500,  color: 0x8a9aaa, arena: 0x2a8aff, note: 'Charges through the sand and leaves a splash trail. Make it hit the wall!' },
   { id: 'boxjelly',   world: 3, ai: 'titan',  look: 'beachjelly', special: 'shots',  fx: 0xff8ad8, name: 'Giant Jellyfish',  em: '🪼', hp: 1, dmg: 1, rec: 1, wins: 7000,  color: 0xff8ad8, arena: 0xff8ad8, note: 'Stinging shockwaves and zaps. Keep jumping!' },
+  { id: 'seagull',    world: 3, ai: 'sky',    look: 'seagull',    special: 'shots',  fx: 0xffffff, name: 'Mega Seagull',     em: '🐦', hp: 1, dmg: 1, rec: 1, wins: 1900,  color: 0xffffff, arena: 0x8ad8ff, note: 'It steals snacks and throws fish. Only AIR hits work!' },
   { id: 'pirate',     world: 3, ai: 'shadow', look: 'pirate',     special: 'shots',  fx: 0xffa21a, name: 'Captain Cutlass',  em: '🏴‍☠️', hp: 1.9e14, dmg: 2.1e11, rec: 1.25e13, wins: 12000, color: 0x5a3a1a, arena: 0xffa21a, note: 'The Beach World final boss: a pirate captain with a hook and cannonballs.' },
   // ---- WORLD 4: Mutant World (toxic) — goes with the Mutation Lab ----
   { id: 'meteor',  world: 4, ai: 'sam', look: 'sludge', special: 'pull', fx: 0x7dff3a, name: 'Sludge Brute', em: '🧪', hp: 1.2e12,  dmg: 1.35e9,  rec: 8e10,   wins: 20000,  color: 0x2a1a5a, arena: 0x3aff6a, note: 'A huge pile of toxic sludge with barrels spinning around it. It PULLS you in!' },
-  { id: 'starhawk',world: 4, ai: 'sky', look: 'toxbat', special: 'shots', fx: 0xc8ff3a, name: 'Acid Bat', em: '🦇', hp: 6e12,    dmg: 6.7e9,   rec: 4e11,   wins: 30000,  color: 0x5affff, arena: 0x9aff3a, note: 'A giant mutant bat. Only AIR hits work. Dodge its acid blobs!' },
   { id: 'crystal', world: 4, ai: 'turtle', look: 'scorpion', special: 'webs', fx: 0x7dff3a, name: 'Mutant Scorpion', em: '🦂', hp: 3e13,    dmg: 3.3e10,  rec: 2e12,   wins: 45000,  color: 0xff8aff, arena: 0x5aff5a, note: 'Armored plates and a glowing stinger. Its slime WEBS slow you down.' },
+  { id: 'starhawk',world: 4, ai: 'sky', look: 'toxbat', special: 'shots', fx: 0xc8ff3a, name: 'Acid Bat', em: '🦇', hp: 6e12,    dmg: 6.7e9,   rec: 4e11,   wins: 30000,  color: 0x5affff, arena: 0x9aff3a, note: 'A giant mutant bat. Only AIR hits work. Dodge its acid blobs!' },
   { id: 'comet',   world: 4, ai: 'bull', look: 'rat', special: 'trail', fx: 0x9aff3a, name: 'Radioactive Rat', em: '🐀', hp: 1.5e14,  dmg: 1.7e11,  rec: 1e13,   wins: 65000, color: 0x5a8aff, arena: 0x7aff3a, note: 'A giant glowing rat. It charges and leaves a slime trail.' },
   { id: 'nebula',  world: 4, ai: 'titan', look: 'kraken', special: 'shots', fx: 0xb8ff3a, name: 'Sewer Kraken', em: '🐙', hp: 7.5e14,  dmg: 8.3e11,  rec: 5e13,   wins: 90000, color: 0xb48aff, arena: 0x8aff5a, note: 'A huge kraken from the sewers. Shockwaves, acid storms and shots.' },
   { id: 'voidlord',world: 4, ai: 'shadow', look: 'hazmat', special: 'pull', fx: 0x7dff3a, name: 'Toxic Overlord', em: '☢', hp: 3.75e17, dmg: 4.2e14, rec: 2.5e16, wins: 130000, color: 0x0a0a1a, arena: 0x5aff3a, note: 'The Mutant World final boss: a giant hazmat mutant with a gas mask. It pulls you in!' },
   // ---- WORLD 5: Prehistoric Land (unlocks after the Toxic Overlord) — a LOT stronger ----
-  { id: 'caveman',    world: 5, ai: 'sam',    look: 'caveman',    special: 'puddles', fx: 0x2a2a2a, name: 'Caveman Brute',    em: '🪨', hp: 1, dmg: 1, rec: 1, wins: 200000,  color: 0x8a5a3a, arena: 0xffa24a, note: 'A huge caveman with a club. He makes sticky TAR PITS — get out of them!' },
   { id: 'ptero',      world: 5, ai: 'sky',    look: 'ptero',      special: 'shots',   fx: 0xa08a6a, name: 'Pterodactyl',      em: '🦅', hp: 1, dmg: 1, rec: 1, wins: 300000,  color: 0xc87a4a, arena: 0xffb86a, note: 'It dives from the sky and drops rocks. Only AIR hits work!' },
+  { id: 'caveman',    world: 5, ai: 'sam',    look: 'caveman',    special: 'puddles', fx: 0x2a2a2a, name: 'Caveman Brute',    em: '🪨', hp: 1, dmg: 1, rec: 1, wins: 200000,  color: 0x8a5a3a, arena: 0xffa24a, note: 'A huge caveman with a club. He makes sticky TAR PITS — get out of them!' },
   { id: 'ankylo',     world: 5, ai: 'turtle', look: 'ankylo',     special: 'webs',    fx: 0x3a2a1a, name: 'Ankylosaurus',     em: '🦕', hp: 1, dmg: 1, rec: 1, wins: 450000,  color: 0x7a8a4a, arena: 0x9aca5a, note: 'Spiky armor and a club tail. Heavy hits break the armor. Watch the mud!' },
   { id: 'trike',      world: 5, ai: 'bull',   look: 'trike',      special: 'trail',   fx: 0xc8a06a, name: 'Triceratops',      em: '🦏', hp: 1, dmg: 1, rec: 1, wins: 650000,  color: 0x6a8a5a, arena: 0xd8a04a, note: 'Three horns and a big charge. Make it crash into the wall!' },
   { id: 'bronto',     world: 5, ai: 'titan',  look: 'bronto',     special: 'pull',    fx: 0x8aca6a, name: 'Brontosaurus',     em: '🦕', hp: 1, dmg: 1, rec: 1, wins: 900000,  color: 0x6a9a6a, arena: 0x7aca5a, note: 'So big the ground shakes. Its stomps pull you in!' },
@@ -257,6 +257,7 @@ const BOSSES = [
 
 BOSSES.forEach(b => { b.hp *= TUNE.bossPower; b.dmg *= TUNE.bossPower; b.rec *= TUNE.bossPower; });
 // each world's first boss is a little easier (80%) than the previous world's final boss; the bosses in between go up smoothly to that world's final boss
+[1, 2, 3, 4, 5].forEach(w => { const L = BOSSES.filter(b => (b.world || 1) === w), W = L.map(b => b.wins).sort((a, b) => a - b); L.forEach((b, i) => b.wins = W[i]); });
 [2, 3, 4, 5].forEach(w => {
   const list = BOSSES.filter(b => b.world === w), prev = BOSSES.filter(b => b.world === w - 1).pop(), first = list[0], last = list[list.length - 1];
   ['hp', 'dmg', 'rec'].forEach(k => { const a = prev[k] * 0.8, z = last[k]; list.forEach((b, i) => { if (i < list.length - 1) b[k] = Math.round(a * Math.pow(z / a, i / (list.length - 1))); }); });
@@ -315,14 +316,14 @@ const EGGS = [
   { id: 'lava',   world: 1, name: 'Lava Egg',   em: '🌋', power: 8,  cost: 30, needBoss: 3,  color: 0x3a2a2a, spots: 0xff5a1a, pool: { lavapup: 45, bear: 20, salamander: 22, wolf: 8, dragon: 4, phoenix: 1 } },
   { id: 'cosmic', world: 1, name: 'Cosmic Egg', em: '🌌', power: 20, cost: 80, needBoss: 5,  color: 0x2a2a6a, spots: 0xff5ad1, pool: { robocat: 40, alien: 30, starcat: 18, dragon: 8, galaxy: 3, phoenix: 1 } },
   { id: 'magma',  world: 2, name: 'Magma Egg',  em: '🔥', power: 60,  cost: 300, needBoss: -1, color: 0xff5a1a, spots: 0x3a1a0a, pool: { lavapup: 35, embercat: 30, salamander: 18, lavagolem: 12, phoenix: 4, inferno: 1 } },
-  { id: 'dragon', world: 2, name: 'Dragon Egg', em: '🐲', power: 200, cost: 1500, needBoss: 9,  color: 0x8a1a2a, spots: 0xffd21a, pool: { embercat: 35, lavagolem: 30, dragon: 20, phoenix: 10, inferno: 5 } },
+  { id: 'dragon', world: 2, name: 'Dragon Egg', em: '🐲', power: 200, cost: 1500, needBoss: 8,  color: 0x8a1a2a, spots: 0xffd21a, pool: { embercat: 35, lavagolem: 30, dragon: 20, phoenix: 10, inferno: 5 } },
   { id: 'star',   world: 4, name: 'Toxic Egg',  em: '🧪', power: 12000,  cost: 150000, needBoss: -1, color: 0x5aff3a, spots: 0x1a3a1a, pool: { starcat: 35, nebfox: 30, alien: 20, cosmodragon: 10, galaxy: 5 } },
-  { id: 'void',   world: 4, name: 'Radioactive Egg', em: '☢', power: 50000, cost: 600000, needBoss: 20, color: 0x1a2a0a, spots: 0xc8ff3a, pool: { nebfox: 35, cosmodragon: 30, galaxy: 20, inferno: 10, voidcat: 5 } },
+  { id: 'void',   world: 4, name: 'Radioactive Egg', em: '☢', power: 50000, cost: 600000, needBoss: 19, color: 0x1a2a0a, spots: 0xc8ff3a, pool: { nebfox: 35, cosmodragon: 30, galaxy: 20, inferno: 10, voidcat: 5 } },
   { id: 'phoenixegg', world: 2, name: 'Phoenix Egg', em: '🪺', power: 450, cost: 5000, needBoss: 10, color: 0xffa21a, spots: 0xff2a1a, pool: { lavagolem: 30, dragon: 25, magmaserpent: 20, phoenix: 15, inferno: 10 } },
   { id: 'starw4', world: 0, name: 'Star Egg',   em: '⭐', power: 12000, cost: 150000, needBoss: -1, color: 0x2a2a8a, spots: 0xfff36b, pool: { starcat: 30, astrofox: 30, galaxy: 15, cosmodragon2: 15, alien: 10 } },
   { id: 'blackhole', world: 0, name: 'Black Hole Egg', em: '🕳', power: 50000, cost: 600000, needBoss: 20, color: 0x0a0a1a, spots: 0x8a5aff, pool: { astrofox: 30, cosmodragon2: 30, galaxy: 20, voidcat2: 15, phoenix: 5 } },
   { id: 'shell',  world: 3, name: 'Shell Egg',  em: '🐚', power: 700,    cost: 6000,    needBoss: -1, color: 0xffd8c8, spots: 0xff8a8a, pool: { crabby: 35, beachpup: 30, dolphin: 20, parrot: 12, seadragon: 3 } },
-  { id: 'pearl',  world: 3, name: 'Pearl Egg',  em: '🦪', power: 2500,   cost: 25000,   needBoss: 14, color: 0xf0f0ff, spots: 0x8ad8ff, pool: { crabby: 30, dolphin: 30, parrot: 25, seadragon: 12, mermcat: 3 } },
+  { id: 'pearl',  world: 3, name: 'Pearl Egg',  em: '🦪', power: 2500,   cost: 25000,   needBoss: 13, color: 0xf0f0ff, spots: 0x8ad8ff, pool: { crabby: 30, dolphin: 30, parrot: 25, seadragon: 12, mermcat: 3 } },
   { id: 'dino',   world: 5, name: 'Dino Egg',   em: '🦕', power: 150000, cost: 2000000, needBoss: -1, color: 0xc8d88a, spots: 0x5a7a3a, pool: { raptor: 35, trikebaby: 30, pteropup: 20, trexbaby: 12, mammoth: 3 } },
   { id: 'fossil', world: 5, name: 'Fossil Egg', em: '🦴', power: 600000, cost: 8000000, needBoss: 26, color: 0xe8e0d0, spots: 0x8a7a6a, pool: { trikebaby: 30, pteropup: 30, trexbaby: 25, mammoth: 12, dinoking: 3 } },
 ];
@@ -2017,12 +2018,15 @@ function shockwave(B, x, z, maxR, speed, dmg, color) {
       if (Math.abs(d - r) < 0.55 && T.pos.y < 0.5) { hitDone.add(key); if (T.me) hurtMe(dmg, { x, z }, { knock: 10, up: 6 }); else NET.send('hurt', { d: dmg, x, z, k: 10, u: 6 }); } } } });
   if (B && B.local) NET.send('fx', { k: 'wave', x, z, r: maxR, s: speed, c: color || 0xffd84a });
 }
-function lightning(B, x, z, dmg) {
-  ring(x, z, 0xff3a3a, 1.8, 1.8, 1.0, { fill: true, op: 0.45, onEnd: () => {
-    BOLT.position.set(x, 15, z); BOLT.visible = true; setTimeout(() => BOLT.visible = false, 140); sfx('zap'); shake(0.25); burst(new THREE.Vector3(x, 0.3, z), 0xfff7a0, 10, 7, 0.12, 10, 0.4);
-    if (B && B.local) strikePlayers(B, x, z, 1.9, 7, 0, dmg, { knock: 6 });
+function lightning(B, x, z, dmg, o) {
+  o = o || {}; const r = o.r || 1.8, col = o.color || 0xfff7a0;
+  ring(x, z, 0xff3a3a, r, r, o.warn || 1.0, { fill: true, op: 0.45, onEnd: () => {
+    if (o.rock) { burst(new THREE.Vector3(x, 6, z), col, 1, 0, 0.6, -40, 0.15); sfx('bighit'); } else { BOLT.material.color.setHex(col); BOLT.position.set(x, 15, z); BOLT.visible = true; setTimeout(() => BOLT.visible = false, 140); sfx('zap'); }
+    shake(0.25); burst(new THREE.Vector3(x, 0.3, z), col, 10, 7, 0.12, 10, 0.4);
+    if (B && B.local) strikePlayers(B, x, z, r + 0.1, 7, 0, dmg, { knock: o.knock || 6 });
+    if (o.after) o.after();
   } });
-  if (B && B.local) NET.send('fx', { k: 'bolt', x, z });
+  if (B && B.local) NET.send('fx', { k: 'bolt', x, z, r, c: col, w: o.warn || 1, rk: o.rock ? 1 : 0 });
 }
 function updateBoss(B, dt) {
   const U = B.model.userData, id = B.kind;
@@ -2039,11 +2043,12 @@ function updateBoss(B, dt) {
   const reach = B.radius + 1.6 + (id === 'titan' ? 1.8 : 0);
   if (B.stun > 0) { B.stun -= dt; B.state = 'stun'; if (B.stun <= 0) B.state = 'chase'; poseBoss(B, dt); return; }
   B.cd -= dt; B.tele -= dt; if (B.spCd !== undefined) B.spCd -= dt; else B.spCd = 3;
+  if (B.pushT > 0) { B.pushT -= dt; for (const t of bossTargets()) if (t.me) { const dx = ME.pos.x - B.pos.x, dz = ME.pos.z - B.pos.z, d = Math.hypot(dx, dz) || 1; ME.pos.x += dx / d * 11 * dt; ME.pos.z += dz / d * 11 * dt; } }
   const st = B.state;
   if (st === 'idle' || st === 'chase') {
     B.state = 'chase'; B.yaw += angDiff(B.yaw, face) * Math.min(1, dt * 5);
     if (dist > reach * 0.9) { B.pos.x += Math.sin(B.yaw) * B.speed * dt; B.pos.z += Math.cos(B.yaw) * B.speed * dt; }
-    if (B.cd <= 0 && B.def.special && B.def.special !== 'trail' && (B.spCd = (B.spCd === undefined ? 3 : B.spCd)) <= 0) { begin(B, 'special', 0.9); B.spCd = rnd(5, 8); }
+    if (B.cd <= 0 && SPECIALS[B.def.id] && B.spCd <= 0) { begin(B, 'special', 0.9); B.spCd = rnd(5, 8); }
     else if (B.cd <= 0) {
       const r = Math.random();
       if (id === 'sam') { if (r < 0.3) begin(B, 'bounce', 0.9); else if (dist < reach + 0.5) begin(B, 'smash', 0.7); }
@@ -2067,7 +2072,8 @@ function updateBoss(B, dt) {
     if (s === 'shellwind') { B.state = 'shellspin'; B.t = 0; B.wind = 2.6; B.hitOnce = false; }
     if (s === 'shellspin') { B.cd = 1.4; }
     if (s === 'paw') { B.state = 'charge'; B.t = 0; B.wind = 3; B.chargeDir = B.yaw; B.hitOnce = false; sfx('whoosh'); }
-    if (s === 'charge') { B.cd = 1.0; }
+    if (s === 'charge') { B.cd = 1.0; if (B.stampede > 0) { B.stampede--; begin(B, 'paw', 0.5); } }
+    if (s === 'leap') { B.pos.copy(B.leapTo); B.fly = 0; shockwave(B, B.pos.x, B.pos.z, 9, 12, B.def.dmg, B.def.fx); strikePlayers(B, B.pos.x, B.pos.z, 3.2, 7, 0, B.def.dmg * 1.3, { knock: 14, up: 8 }); shake(0.7); sfx('bighit'); B.cd = 1.4; }
     if (s === 'special') doSpecial(B, T);
     if (s === 'pulling') { begin(B, 'smash', 0.35); }
     if (s === 'vanish') { const a = rnd(0, 6.28); const behind = Math.atan2(-Math.sin(T.pos.y * 0 + ME.yaw), -Math.cos(ME.yaw));
@@ -2080,8 +2086,9 @@ function updateBoss(B, dt) {
     // during special moves
     if (B.state === 'shellspin') { B.yaw += angDiff(B.yaw, face) * Math.min(1, dt * 2.2); B.pos.x += Math.sin(B.yaw) * 7 * dt; B.pos.z += Math.cos(B.yaw) * 7 * dt;
       if (!B.hitOnce && dist < B.radius + 0.7 && T.pos.y < 1.4) { B.hitOnce = true; strikePlayers(B, B.pos.x, B.pos.z, B.radius + 0.8, 7, 0, B.def.dmg, { knock: 14, up: 7 }); } }
-    if (B.state === 'charge' && B.def.special === 'trail' && (B.trailT = (B.trailT || 0) - dt) <= 0) { B.trailT = 0.22; hazard(B, B.pos.x, B.pos.z, 1.4, 4, B.def.dmg * 0.3, false, B.def.fx, 0); }
+    if (B.state === 'charge' && B.def.id === 'inferno' && (B.trailT = (B.trailT || 0) - dt) <= 0) { B.trailT = 0.22; hazard(B, B.pos.x, B.pos.z, 1.4, 4, B.def.dmg * 0.3, false, B.def.fx, 0); }
     if (B.state === 'pulling') { for (const t of bossTargets()) pullTarget(t, B, dt); }
+    if (B.state === 'leap' && B.leapTo) { const k = B.t / B.wind; B.pos.lerpVectors(B.leapFrom, B.leapTo, k); B.fly = 0.3; }
     if (B.state === 'charge') { B.pos.x += Math.sin(B.chargeDir) * 21 * dt; B.pos.z += Math.cos(B.chargeDir) * 21 * dt; if (Math.random() < 0.5) burst(B.pos.clone().setY(0.3), 0xff7a1a, 2, 2, 0.14, -2, 0.4);
       if (!B.hitOnce && dist < B.radius + 0.6 && T.pos.y < 1.6) { B.hitOnce = true; strikePlayers(B, B.pos.x, B.pos.z, B.radius + 0.8, 7, 0, B.def.dmg * 1.3, { knock: 18, up: 8 }); }
       if (Math.hypot(B.pos.x, B.pos.z) > ARENA_R - B.radius - 0.1) { B.state = 'stun'; B.stun = 2.6; B.cd = 1; shake(0.6); sfx('bighit'); burst(B.pos.clone().setY(1.5), 0xffd84a, 20, 8, 0.15, 10, 0.6); dmgNum(B.pos.clone().setY(B.height + 0.5), 'DIZZY! ×2 damage', '#ffd84a', true); NET.send('fx', { k: 'dizzy' }); } }
@@ -2094,11 +2101,11 @@ function updateBoss(B, dt) {
   poseBoss(B, dt);
 }
 function begin(B, s, wind) { B.state = s; B.t = 0; B.wind = wind; NET.send('fx', { k: 'tell', s }); }
-const WINDS = ['special', 'smash', 'swipe', 'bite', 'toss', 'bounce', 'stomp', 'storm', 'rise', 'shellwind', 'paw', 'vanish', 'combo'];
+const WINDS = ['special', 'leap', 'smash', 'swipe', 'bite', 'toss', 'bounce', 'stomp', 'storm', 'rise', 'shellwind', 'paw', 'vanish', 'combo'];
 function poseBoss(B, dt) {
   const U = B.model.userData, P = U.parts, s = B.state, k = B.wind ? clamp(B.t / B.wind, 0, 1) : 0, inner = U.inner;
   if (B.fly > 0) B.fly -= dt;
-  B.model.position.set(B.pos.x, (B.fly > 0 ? Math.sin(B.fly / 0.5 * Math.PI) * 1.5 : 0), B.pos.z); B.model.rotation.y = B.yaw;
+  B.model.position.set(B.pos.x, B.state === 'leap' ? Math.sin(Math.min(1, B.t / B.wind) * Math.PI) * 6 : (B.fly > 0 ? Math.sin(B.fly / 0.5 * Math.PI) * 1.5 : 0), B.pos.z); B.model.rotation.y = B.yaw;
   inner.rotation.set(0, 0, 0); inner.position.y = 0;
   const winding = WINDS.includes(s);
   // red glow = it's about to attack!
@@ -2157,16 +2164,17 @@ function updatePets(list, owner, yaw, dt) {
    ===================================================================== */
 const PROJ = [];
 for (let i = 0; i < 24; i++) { const m = new THREE.Mesh(GEO.sphere, new THREE.MeshBasicMaterial({ color: 0xffffff })); m.visible = false; scene.add(m); PROJ.push({ m, v: new THREE.Vector3(), life: 0, dmg: 0, local: false }); }
-function shoot(x, y, z, dx, dz, color, dmg, local) {
-  const P = PROJ.find(p => p.life <= 0) || PROJ[0]; P.m.visible = true; P.m.material.color.setHex(color); P.m.position.set(x, y, z); P.m.scale.setScalar(0.45);
-  P.v.set(dx, 0, dz).normalize().multiplyScalar(13); P.life = 2.4; P.dmg = dmg; P.local = local; P.hit = new Set();
+function shoot(x, y, z, dx, dz, color, dmg, local, o) {
+  o = o || {}; const P = PROJ.find(p => p.life <= 0) || PROJ[0]; P.m.visible = true; P.m.material.color.setHex(color); P.m.position.set(x, y, z); P.m.scale.setScalar(o.size || 0.45);
+  P.v.set(dx, 0, dz).normalize().multiplyScalar(o.speed || 13); P.life = o.life || 2.4; P.dmg = dmg; P.local = local; P.hit = new Set(); P.bounce = o.bounce || 0; P.r = Math.max(0.9, (o.size || 0.45) * 1.6); P.puddle = o.puddle || 0;
 }
 function updateProjectiles(dt) {
   for (const P of PROJ) { if (P.life <= 0) continue; P.life -= dt; P.m.position.addScaledVector(P.v, dt); P.m.position.y = Math.max(0.9, P.m.position.y - dt * 0.8);
     if (Math.random() < 0.5) burst(P.m.position, P.m.material.color.getHex(), 1, 1, 0.12, 0, 0.3);
-    if (Math.hypot(P.m.position.x, P.m.position.z) > ARENA_R + 1) P.life = 0;
+    const pd = Math.hypot(P.m.position.x, P.m.position.z);
+    if (pd > ARENA_R - 0.3) { if (P.bounce > 0) { P.bounce--; const nx = P.m.position.x / pd, nz = P.m.position.z / pd, dot = P.v.x * nx + P.v.z * nz; P.v.x -= 2 * dot * nx; P.v.z -= 2 * dot * nz; P.m.position.x = nx * (ARENA_R - 0.4); P.m.position.z = nz * (ARENA_R - 0.4); sfx('hit'); } else P.life = 0; }
     if (P.local) for (const T of bossTargets()) { const key = T.me ? 'me' : 'foe'; if (P.hit.has(key)) continue; const d = Math.hypot(T.pos.x - P.m.position.x, T.pos.z - P.m.position.z);
-      if (d < 0.9 && T.pos.y < 1.8) { P.hit.add(key); P.life = 0; if (T.me) hurtMe(P.dmg, P.m.position, { knock: 6 }); else NET.send('hurt', { d: P.dmg, x: P.m.position.x, z: P.m.position.z, k: 6, u: 0 }); } }
+      if (d < P.r && T.pos.y < 1.8) { P.hit.add(key); P.life = 0; if (P.puddle) hazard(BOSS, P.m.position.x, P.m.position.z, 1.6, 3, P.dmg * 0.3, P.puddle === 2, P.m.material.color.getHex(), 0); if (T.me) hurtMe(P.dmg, P.m.position, { knock: 6 }); else NET.send('hurt', { d: P.dmg, x: P.m.position.x, z: P.m.position.z, k: 6, u: 0 }); } }
     if (P.life <= 0) P.m.visible = false; }
 }
 // ground hazards: lava puddles, sticky webs, fire/ice trails
@@ -2187,13 +2195,56 @@ function pullTarget(t, B, dt) {
   const dx = B.pos.x - t.pos.x, dz = B.pos.z - t.pos.z, d = Math.hypot(dx, dz);
   if (t.me && d > B.radius + 1.2) { ME.pos.x += dx / d * 7 * dt; ME.pos.z += dz / d * 7 * dt; }
 }
+/* every boss has its own special attack (named over its head when it starts) */
+function fan(B, n, spread, dmg, c, o) { const y = Math.min(B.height * 0.6, 2.5); for (const t of bossTargets()) { const a0 = Math.atan2(t.pos.x - B.pos.x, t.pos.z - B.pos.z); for (let i = 0; i < n; i++) { const a = a0 + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0); shoot(B.pos.x, y, B.pos.z, Math.sin(a), Math.cos(a), c, dmg, true, o); NET.send('fx', { k: 'shot', x: +B.pos.x.toFixed(1), y, z: +B.pos.z.toFixed(1), a: +a.toFixed(2), c, o }); } } }
+function ringShots(B, n, dmg, c, o, off) { const y = Math.min(B.height * 0.5, 2.0); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (off || 0); shoot(B.pos.x, y, B.pos.z, Math.sin(a), Math.cos(a), c, dmg, true, o); NET.send('fx', { k: 'shot', x: +B.pos.x.toFixed(1), y, z: +B.pos.z.toFixed(1), a: +a.toFixed(2), c, o }); } }
+function lineHaz(B, ang, count, step, r, dmg, c, warn, life, slow) { for (let i = 1; i <= count; i++) { const x = B.pos.x + Math.sin(ang) * i * step, z = B.pos.z + Math.cos(ang) * i * step; if (Math.hypot(x, z) < ARENA_R) hazard(B, x, z, r, life, dmg, slow, c, warn + i * 0.06); } }
+function lineStrikes(B, ang, count, step, r, dmg, c, warn, o) { for (let i = 1; i <= count; i++) { const x = B.pos.x + Math.sin(ang) * i * step, z = B.pos.z + Math.cos(ang) * i * step; if (Math.hypot(x, z) < ARENA_R) lightning(B, x, z, dmg, Object.assign({ r, color: c, warn: warn + i * 0.08 }, o || {})); } }
+function startPush(B, t) { B.pushT = t; NET.send('fx', { k: 'pull', t, c: B.def.fx, dir: -1 }); for (let i = 0; i < 2; i++) setTimeout(() => { if (BOSS === B && !B.dead) ring(B.pos.x, B.pos.z, B.def.fx, 1, 10, 0.5, { op: 0.8 }); }, i * 300); }
+function startPull(B, t) { B.state = 'pulling'; B.t = 0; B.wind = t; for (let i = 0; i < 3; i++) setTimeout(() => { if (BOSS === B && !B.dead) ring(B.pos.x, B.pos.z, B.def.fx, 9, 1, 0.7, { op: 0.8 }); }, i * 700); NET.send('fx', { k: 'pull', t, c: B.def.fx }); sfx('zap'); }
+function leapTo(B, x, z) { B.state = 'leap'; B.t = 0; B.wind = 0.9; B.leapFrom = B.pos.clone(); B.leapTo = new THREE.Vector3(x, 0, z); ring(x, z, 0xff3a3a, 3.2, 3.2, 0.9, { fill: true, op: 0.4 }); NET.send('fx', { k: 'warn', x, z, r: 3.2 }); }
+const SPECIALS = {
+  // World 1
+  sam:      ['💨 Sand Spill',     (B, D, c) => { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; hazard(B, B.pos.x + Math.sin(a) * 3.2, B.pos.z + Math.cos(a) * 3.2, 1.3, 4, D * 0.2, true, c, 0.7); } }],
+  sky:      ['🪶 Feather Barrage', (B, D, c) => fan(B, 7, 1.2, D * 0.5, c, { size: 0.3, speed: 15 })],
+  turtle:   ['🐢 Shell Ricochet',  (B, D, c) => fan(B, 1, 0, D * 1.2, c, { size: 0.9, speed: 9, bounce: 3, life: 5 })],
+  bull:     ['🔥 Fire Breath',     (B, D, c) => { const t = bossTargets()[0]; if (t) { const a = Math.atan2(t.pos.x - B.pos.x, t.pos.z - B.pos.z); [-0.3, 0, 0.3].forEach(o => lineHaz(B, a + o, 4, 2.0, 1.1, D * 0.35, c, 0.5, 2.5)); } }],
+  titan:    ['➕ Thunder Cross',   (B, D, c) => { for (let k = 0; k < 4; k++) lineStrikes(B, k * Math.PI / 2 + 0.4, 5, 2.4, 1.3, D * 0.8, c, 0.8); }],
+  shadow:   ['🌟 Shuriken Storm',  (B, D, c) => { ringShots(B, 12, D * 0.5, c, { size: 0.28, speed: 12 }); setTimeout(() => { if (BOSS === B && !B.dead) ringShots(B, 12, D * 0.5, c, { size: 0.28, speed: 12 }, Math.PI / 12); }, 450); }],
+  // World 2
+  golem:    ['🌋 Lava Puddles',    (B, D, c) => { for (const t of bossTargets()) { hazard(B, t.pos.x, t.pos.z, 2.0, 4, D * 0.35, false, c, 0.9); hazard(B, t.pos.x + rnd(-4, 4), t.pos.z + rnd(-4, 4), 1.8, 4, D * 0.35, false, c, 0.9); } }],
+  firebird: ['☄ Fire Rain',        (B, D, c) => { for (const t of bossTargets()) for (let i = 0; i < 5; i++) lightning(B, t.pos.x + rnd(-4, 4), t.pos.z + rnd(-4, 4), D * 0.8, { color: c, r: 1.6, warn: 0.8 + i * 0.2, rock: true }); }],
+  obsidian: ['🫧 Bubble Wall',     (B, D, c) => { const t = bossTargets()[0]; if (!t) return; const a = Math.atan2(t.pos.x - B.pos.x, t.pos.z - B.pos.z); for (let i = -2; i <= 2; i++) shoot(B.pos.x + Math.cos(a) * i * 1.4, 1.2, B.pos.z - Math.sin(a) * i * 1.4, Math.sin(a), Math.cos(a), c, D * 0.6, true, { size: 0.8, speed: 6, life: 4 }); }],
+  inferno:  ['🔥 Fire Trail',      (B, D, c) => { begin(B, 'paw', 0.7); }],
+  volcano:  ['🌋 Eruption',        (B, D, c) => { startPull(B, 1.6); for (let i = 0; i < 8; i++) { const a = rnd(0, 6.28), d = rnd(3, 11); lightning(B, Math.sin(a) * d, Math.cos(a) * d, D * 0.7, { color: 0xff5a1a, r: 1.5, warn: 1.4 + i * 0.12, rock: true }); } }],
+  shadowking: ['🔥 Flame Slash',   (B, D, c) => { shockwave(B, B.pos.x, B.pos.z, 12, 10, D * 0.8, c); fan(B, 3, 0.5, D * 0.6, c, { size: 0.5, speed: 16 }); }],
+  // World 3
+  sandcastle: ['⏳ Quicksand',      (B, D, c) => { for (const t of bossTargets()) { hazard(B, t.pos.x, t.pos.z, 2.4, 4, D * 0.25, true, c, 0.9); hazard(B, t.pos.x + rnd(-4, 4), t.pos.z + rnd(-4, 4), 2.0, 4, D * 0.25, true, c, 0.9); } }],
+  seagull:  ['🐟 Fish Bombs',      (B, D, c) => { for (const t of bossTargets()) for (let i = 0; i < 3; i++) lightning(B, t.pos.x + (i ? rnd(-3, 3) : 0), t.pos.z + (i ? rnd(-3, 3) : 0), D * 0.8, { color: 0x8ad8ff, r: 1.8, warn: 0.9 + i * 0.3, rock: true, after: () => {} }); }],
+  puffer:   ['📍 Spike Burst',     (B, D, c) => ringShots(B, 16, D * 0.45, c, { size: 0.25, speed: 14 })],
+  greatwhite: ['🌊 Tidal Wave',    (B, D, c) => { shockwave(B, B.pos.x, B.pos.z, 14, 7, D, 0x5ad8ff); setTimeout(() => { if (BOSS === B && !B.dead) shockwave(B, B.pos.x, B.pos.z, 14, 7, D, 0x5ad8ff); }, 600); }],
+  boxjelly: ['⚡ Sting Field',     (B, D, c) => { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; hazard(B, B.pos.x + Math.sin(a) * 4, B.pos.z + Math.cos(a) * 4, 1.6, 3.5, D * 0.4, false, c, 0.6); } }],
+  pirate:   ['💣 Cannon Barrage',  (B, D, c) => { for (let i = 0; i < 7; i++) { const a = rnd(0, 6.28), d = rnd(2, 12); lightning(B, Math.sin(a) * d, Math.cos(a) * d, D, { color: 0x333333, r: 2.0, warn: 1.0 + i * 0.15, rock: true, knock: 10 }); } }],
+  // World 4
+  meteor:   ['🌀 Sludge Pull',     (B, D, c) => startPull(B, 2.2)],
+  starhawk: ['🔊 Sonic Screech',   (B, D, c) => { startPush(B, 0.8); fan(B, 5, 1.0, D * 0.5, c, { size: 0.4, speed: 14, puddle: 1 }); }],
+  crystal:  ['🦂 Poison Sting',    (B, D, c) => fan(B, 1, 0, D * 1.0, c, { size: 0.6, speed: 20, puddle: 2 })],
+  comet:    ['🐀 Rat Swarm',       (B, D, c) => fan(B, 9, 1.4, D * 0.35, 0x9a9a8a, { size: 0.22, speed: 17 })],
+  nebula:   ['🐙 Tentacle Slam',   (B, D, c) => { const off = rnd(0, 1); for (let k = 0; k < 4; k++) lineStrikes(B, off + k * Math.PI / 2, 5, 2.3, 1.4, D * 0.9, c, 0.9, { rock: true }); }],
+  voidlord: ['☁ Toxic Gas',        (B, D, c) => { for (const t of bossTargets()) hazard(B, t.pos.x, t.pos.z, 3.2, 5, D * 0.3, true, c, 1.0); startPull(B, 1.5); }],
+  // World 5
+  ptero:    ['🪨 Rock Drop',       (B, D, c) => { for (const t of bossTargets()) for (let i = 0; i < 4; i++) setTimeout(() => { if (BOSS === B && !B.dead) lightning(B, t.pos.x, t.pos.z, D * 0.8, { color: 0x8a7a6a, r: 1.6, warn: 0.7, rock: true }); }, i * 450); }],
+  caveman:  ['🛢 Tar Pits',        (B, D, c) => { for (const t of bossTargets()) { hazard(B, t.pos.x, t.pos.z, 2.2, 5, D * 0.3, true, 0x222222, 0.9); hazard(B, t.pos.x + rnd(-4, 4), t.pos.z + rnd(-4, 4), 2.0, 5, D * 0.3, true, 0x222222, 0.9); } }],
+  ankylo:   ['🔨 Tail Club Spin',  (B, D, c) => { shockwave(B, B.pos.x, B.pos.z, 7, 9, D * 1.2, 0xe8dcc0); B.state = 'shellspin'; B.t = 0; B.wind = 1.4; B.hitOnce = false; }],
+  trike:    ['🦏 Stampede',        (B, D, c) => { B.stampede = 2; begin(B, 'paw', 0.6); }],
+  bronto:   ['🌍 Earthquake',      (B, D, c) => { startPull(B, 1.4); for (let i = 0; i < 3; i++) setTimeout(() => { if (BOSS === B && !B.dead) shockwave(B, B.pos.x, B.pos.z, 14, 9, D * 0.8, 0x8a6a4a); }, 400 + i * 550); }],
+  trex:     ['🦖 Mega Leap',       (B, D, c) => { const t = bossTargets()[0]; if (t) { startPush(B, 0.5); leapTo(B, t.pos.x, t.pos.z); } }],
+};
 function doSpecial(B, T) {
-  const sp = B.def.special, c = B.def.fx, D = B.def.dmg, y = Math.min(B.height * 0.6, 2.5);
-  if (sp === 'shots') { const tgts = bossTargets(); for (const t of tgts) { const a = Math.atan2(t.pos.x - B.pos.x, t.pos.z - B.pos.z);
-      for (const off of [-0.28, 0, 0.28]) { shoot(B.pos.x, y, B.pos.z, Math.sin(a + off), Math.cos(a + off), c, D * 0.7, true); NET.send('fx', { k: 'shot', x: +B.pos.x.toFixed(1), y, z: +B.pos.z.toFixed(1), a: +(a + off).toFixed(2), c }); } } sfx('whoosh'); }
-  if (sp === 'puddles' || sp === 'webs') { for (const t of bossTargets()) { hazard(B, t.pos.x, t.pos.z, 2.0, 4, D * 0.35, sp === 'webs', c, 0.9); hazard(B, t.pos.x + rnd(-4, 4), t.pos.z + rnd(-4, 4), 1.8, 4, D * 0.35, sp === 'webs', c, 0.9); } sfx('bighit'); }
-  if (sp === 'pull') { B.state = 'pulling'; B.t = 0; B.wind = 2.2; for (let i = 0; i < 3; i++) setTimeout(() => { if (BOSS === B && !B.dead) ring(B.pos.x, B.pos.z, c, 9, 1, 0.7, { op: 0.8 }); }, i * 700);
-    NET.send('fx', { k: 'pull', t: 2.2, c }); sfx('zap'); toast('🌀 It\'s pulling you in — run away!'); }
+  const sp = SPECIALS[B.def.id]; if (!sp) return;
+  const D = B.def.dmg, c = B.def.fx || B.def.color;
+  dmgNum(B.pos.clone().setY(B.height + 0.9), sp[0] + '!', '#ffd84a', true); NET.send('fx', { k: 'name', t: sp[0] });
+  sp[1](B, D, c);
 }
 /* =====================================================================
    TROPHY SHOP: spend 🏆 on emotes, hats and trails (just for looks & fun)
@@ -2484,11 +2535,12 @@ function netMsg(ev, d) {
   else if (ev === 'bs' && BOSS && !BOSS.local) { BOSS.net = { p: new THREE.Vector3(d.p[0], 0, d.p[1]), y: d.y, s: d.s }; BOSS.wind = 1; BOSS.t = d.t; BOSS.hp = d.hp; BOSS.armor = d.ar; if (d.ar <= 0 && BOSS.maxArmor) (BOSS.model.userData.parts.armor || []).forEach(p => p.visible = false); BOSS.fly = d.f ? 0.25 : 0; if (d.dv) BOSS.diveAt = new THREE.Vector3(d.dv[0], 0, d.dv[1]); if (BOSS.state === 'stun') BOSS.stun = 1; }
   else if (ev === 'fx' && BOSS && !BOSS.local) {
     if (d.k === 'wave') ring(d.x, d.z, d.c, 0.5, d.r, d.r / d.s, { op: 0.9 });
-    if (d.k === 'bolt') lightning(null, d.x, d.z, 0);
+    if (d.k === 'bolt') lightning(null, d.x, d.z, 0, { r: d.r, color: d.c, warn: d.w, rock: d.rk });
     if (d.k === 'warn') ring(d.x, d.z, 0xff3a3a, d.r, d.r, 1.0, { fill: true, op: 0.4 });
-    if (d.k === 'shot') shoot(d.x, d.y, d.z, Math.sin(d.a), Math.cos(d.a), d.c, 0, false);
+    if (d.k === 'shot') shoot(d.x, d.y, d.z, Math.sin(d.a), Math.cos(d.a), d.c, 0, false, d.o || {});
     if (d.k === 'haz') hazard(null, d.x, d.z, d.r, d.l, 0, !!d.s, d.c, d.w);
-    if (d.k === 'pull') { ME.pullT = d.t; toast('🌀 It\'s pulling you in — run away!'); }
+    if (d.k === 'pull') { ME.pullT = d.t; ME.pullDir = d.dir || 1; }
+    if (d.k === 'name' && BOSS) dmgNum(BOSS.pos.clone().setY(BOSS.height + 0.9), d.t + '!', '#ffd84a', true);
     if (d.k === 'poof') burst(BOSS.pos.clone().setY(1.2), 0x6a3a8a, 14, 5, 0.18, 0, 0.6);
     if (d.k === 'dizzy') { shake(0.5); dmgNum(BOSS.pos.clone().setY(BOSS.height + 0.5), 'DIZZY! ×2 damage', '#ffd84a', true); }
   }
@@ -2582,7 +2634,7 @@ function frame(t) {
   // gym bits
   if (gym.visible) { bagVel -= bagSwing * 30 * dt; bagVel *= Math.pow(0.15, dt); bagSwing += bagVel * dt; bagRig.userData.swing.rotation.x = bagSwing * 0.35;
     bossDoor.userData.swirl.rotation.z += dt; onlineDoor.userData.swirl.rotation.z -= dt; worldPortal.userData.swirl.rotation.z += dt * (world2Open(S) ? 2 : 0.3); updateMachines(dt); eggMeshes.forEach((e, i) => { if (e.isSprite) return; e.rotation.y += dt * 0.8; e.position.y = 1.95 + Math.sin(now * 2 + i) * 0.06; }); }
-  if (MODE === 'arena') { updateProjectiles(dt); updateHazards(dt); if (ME.slowT > 0) ME.slowT -= dt; if (ME.pullT > 0 && BOSS) { ME.pullT -= dt; pullTarget({ me: true, pos: ME.pos }, BOSS, dt); } }
+  if (MODE === 'arena') { updateProjectiles(dt); updateHazards(dt); if (ME.slowT > 0) ME.slowT -= dt; if (ME.pullT > 0 && BOSS) { ME.pullT -= dt; if (ME.pullDir === -1) { const dx = ME.pos.x - BOSS.pos.x, dz = ME.pos.z - BOSS.pos.z, d = Math.hypot(dx, dz) || 1; ME.pos.x += dx / d * 11 * dt; ME.pos.z += dz / d * 11 * dt; } else pullTarget({ me: true, pos: ME.pos }, BOSS, dt); } }
   updateParticles(dt); updateRings(dt); updateNums(dt); updateHUDFrame(dt);
   updateCamera(dt);
   renderer.render(scene, camera);
