@@ -208,9 +208,10 @@ const ATTACKS = {
   spin:     { name: 'Spin Punch',   em: '🌀', dmg: 1.3, range: 2.6, cone: 3.2,  cd: 1.4,  wind: 0.2,  key: 'r',  unlock: 3 },
   slam:     { name: 'Ground Slam',  em: '💥', dmg: 3.0, range: 3.4, cone: 3.2,  cd: 1.2,  wind: 0.0,  key: 'f',  unlock: 2, heavy: true, air: true },
   dash:     { name: 'Dash Punch',   em: '⚡', dmg: 2.0, range: 2.2, cone: 0.7,  cd: 1.6,  wind: 0.05, key: 'c',  unlock: 1, heavy: true },
+  roll:     { name: 'Roll',         em: '🔄', dmg: 0,   range: 0,   cone: 0,    cd: 0.7,  wind: 0,    key: 'r',  unlock: 0, roll: true },   // dodge: can't be hit while rolling
 };
-const ATK_ORDER = ['punch', 'dash', 'slam'];   // (kick, uppercut and spin are only used for boss animations now)
-const DEFAULT_KEYS = { punch: ' ', dash: 'q', slam: 'f' };
+const ATK_ORDER = ['punch', 'dash', 'slam', 'roll'];   // (kick, uppercut and spin are only used for boss animations now)
+const DEFAULT_KEYS = { punch: ' ', dash: 'q', slam: 'f', roll: 'r' };
 const RESERVED = ['w', 'a', 's', 'd', 'shift', 'e', 'escape', 'p', 'k', 'c', 'tab', 'enter'];
 
 /* bosses: beat them in order. HP / damage / recommended strength / wins / trick */
@@ -1106,6 +1107,7 @@ function showFlip(big, small, color) { $('flip-n').textContent = big; $('flip-n'
 /* ---- attacks ---- */
 function pressAttack(id) {
   if (!canPlay() || ME.dead || ME.stumble > 0 || ME.flip) return;
+  if (id === 'roll') { startRoll(); return; }
   const A = ATTACKS[id]; if (!A || !attackUnlocked(S, id)) { if (A) toast('🔒 ' + A.name + ' unlocks after beating ' + A.unlock + ' boss' + (A.unlock > 1 ? 'es' : '')); return; }
   if ((ME.cds[id] || 0) > now || ME.atk) return;
   if (A.air && ME.onGround) { toast('💥 Ground Slam only works in the air — jump first!'); return; }
@@ -1129,7 +1131,7 @@ function resolveAttack(id) {
     let dmg = baseDmg(S) * A.dmg * rnd(0.9, 1.1); let crit = Math.random() < 0.1; if (crit) dmg *= 1.5;
     const boosted = ME.boost && ME.boost.until > now;
     if (boosted) dmg *= ME.boost.mult;
-    T.takeHit(dmg, { heavy: !!A.heavy || (boosted && ME.boost.mult >= 1.5), air: ME.pos.y > 0.6, crit, boosted, launch: A.launch, from: ME.pos, id });
+    T.takeHit(dmg, { heavy: !!A.heavy || (boosted && ME.boost.mult >= 1.5), air: ME.pos.y > 0.6 || id === 'slam', crit, boosted, launch: A.launch, from: ME.pos, id });
     hit = true;
   }
   if (hit && ME.boost && ME.boost.until > now) { ME.boost.hits--; if (ME.boost.hits <= 0) ME.boost = null; }
@@ -1138,6 +1140,15 @@ function resolveAttack(id) {
 }
 function targets() { const t = []; if (!MATCH || MATCH.state !== 'fight') return t; if (BOSS && !BOSS.dead && !(BOSS.kind === 'sky' && (BOSS.state === 'rise' || BOSS.state === 'dive'))) t.push(BOSS); if (FOE && FOE.alive && MATCH && MATCH.mode === 'pvp' && MATCH.state === 'fight') t.push(FOE); return t; }
 
+/* rolling: a quick dodge (on the ground) — you can't be hit while rolling */
+function startRoll() {
+  if (!canPlay() || ME.dead || ME.roll || !ME.onGround || ME.atk || (ME.cds.roll || 0) > now) return;
+  let dx = 0, dz = 0; const f = [Math.sin(camYaw), Math.cos(camYaw)], r = [-Math.cos(camYaw), Math.sin(camYaw)];
+  if (KEYS.w) { dx += f[0]; dz += f[1]; } if (KEYS.s) { dx -= f[0]; dz -= f[1]; } if (KEYS.a) { dx -= r[0]; dz -= r[1]; } if (KEYS.d) { dx += r[0]; dz += r[1]; }
+  if (!dx && !dz) { dx = Math.sin(ME.yaw); dz = Math.cos(ME.yaw); }
+  const d = Math.hypot(dx, dz); ME.roll = { t: 0, dx: dx / d, dz: dz / d }; ME.cds.roll = now + ATTACKS.roll.cd + 0.45; ME.inv = Math.max(ME.inv, 0.45); ME.stumble = 0; ME.charging = false;
+  ME.yaw = Math.atan2(dx, dz); sfx('whoosh'); burst(ME.pos, 0xd8c8a8, 5, 2.5, 0.1, 6, 0.3);
+}
 /* getting hit */
 function hurtMe(dmg, from, opts) {
   if (ME.dead || ME.inv > 0 || MODE !== 'arena') return;
@@ -1181,6 +1192,9 @@ function updateMe(dt) {
       if (KEYS.shift && canPlay() && !M.charging) { M.charging = true; M.charge = 0; } }
   }
   // flips (hold a move key in the air to keep flipping)
+  if (M.roll) { M.roll.t += dt; const k = M.roll.t / 0.45; M.pos.x += M.roll.dx * 13 * dt; M.pos.z += M.roll.dz * 13 * dt; M.yaw = Math.atan2(M.roll.dx, M.roll.dz);
+    body.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.min(1, k) * Math.PI * 2); body.position.y = 0.6;
+    if (k >= 1) { M.roll = null; body.rotation.set(0, 0, 0); body.position.y = 1.05; } }
   if (M.flipWait > 0) { M.flipWait -= dt; if (M.flipWait <= 0) { M.flipWait = 0; if (!M.flip && !M.onGround && !M.dead && !M.atk) startFlip(); } }
   if (M.flip) {
     M.flip.t += dt; const k = M.flip.t / TUNE.flipTime, a = Math.min(1, k) * Math.PI * 2;
@@ -1197,7 +1211,7 @@ function updateMe(dt) {
   if (M.boost && M.boost.until < now) M.boost = null;
   // pose
   M.model.position.copy(M.pos); M.model.rotation.y = M.yaw;
-  animateFighter(M.model, dt, { emote: M.emote, emoteWas: 1, moving: moving && M.onGround, speed, charging: M.charging, air: !M.onGround, atk: M.atk, side: M.punchSide, stumble: M.stumble > 0, dead: M.dead, hurt: M.hurtT > 0 });
+  animateFighter(M.model, dt, { emote: M.emote, emoteWas: 1, moving: moving && M.onGround && !M.roll, air: !M.onGround || !!M.roll, speed, charging: M.charging, atk: M.atk, side: M.punchSide, stumble: M.stumble > 0, dead: M.dead, hurt: M.hurtT > 0 });
   M.walkT += dt;
   if (M.emote) { M.emote.t += dt; if (M.emote.t > 2.2 || moving || M.atk || !M.onGround) { M.emote = null; M.model.userData.body.rotation.y = 0; } }
   if (S.trail) trailFor(S.trail, M.pos, (moving || !M.onGround), dt);
@@ -1600,7 +1614,7 @@ function openMenu() {
 }
 function openHelp() {
   openModal(`<h2>❓ How to play</h2>
-  <p><b>WASD</b> move · <b>mouse / touchpad</b> aim (click the game first) · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> attack keys · <b>C</b> first person / third person · <b>Esc</b> menu · mouse wheel zooms.</p>
+  <p><b>WASD</b> move · <b>mouse / touchpad</b> aim (click the game first) · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> attack keys · <b>C</b> first person / third person · <b>R</b> roll (dodge — you can't be hit while rolling) · <b>Esc</b> menu · mouse wheel zooms.</p>
   <p><b>Jumping:</b> hold <b>Shift</b> to charge, let go to jump. Longer charge = higher jump. You can always jump, even again in the air, to keep flipping longer.</p>
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for your next ${TUNE.boostHits} hits.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
