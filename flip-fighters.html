@@ -201,6 +201,7 @@ const TUNE = {
   jumpMin: 8, jumpMax: 17, chargeTime: 0.8,      // hold Shift up to 0.8 s for the biggest jump
   flipTime: 0.6,                                  // seconds for one flip (slower = easier to see)
   flipBoost: { front: 0.30, back: 0.25, side: 0.20, twist: 0.45 },   // twist = corkscrew (two keys, like W+D) // damage boost per landed flip
+  maxAirJumps: 10,                                // you can jump up to 10 times in the air before landing
   boostTime: 10,                                  // the flip boost lasts 10 s (every hit in that time is boosted)
   balanceMax: 0.5,                                // perfectly balanced = +50% strength
   baseDamage: 10, damagePerStrength: 0.1,
@@ -1420,6 +1421,13 @@ function releaseJump() {
   ME.charging = false; if (ME.dead) return;   // you can always jump — even again in the air
   if (ME.stumble > 0) ME.stumble = 0;
   const air = !ME.onGround;
+  // up to TUNE.maxAirJumps jumps in the air; landing gives them back
+  if (!air) ME.airJumps = 0;
+  else {
+    if ((ME.airJumps || 0) >= TUNE.maxAirJumps) { dmgNum(ME.pos.clone().setY(ME.pos.y + 2.6), 'No air jumps left!', '#ff8a6b'); return; }
+    ME.airJumps = (ME.airJumps || 0) + 1;
+    const left = TUNE.maxAirJumps - ME.airJumps; if (left <= 3) dmgNum(ME.pos.clone().setY(ME.pos.y + 2.6), left ? left + ' air jump' + (left > 1 ? 's' : '') + ' left' : 'last air jump!', left ? '#ffd84a' : '#ff8a6b');
+  }
   const c = clamp(ME.charge / TUNE.chargeTime, 0, 1);
   ME.squash = 0.18 + c * 0.12; ME.vel.y = lerp(TUNE.jumpMin, TUNE.jumpMax, c); ME.onGround = false; if (!air) ME.flips = []; ME.slamming = false; sfx('whoosh');
   burst(ME.pos, air ? 0xffffff : 0xd8c8a8, 6, 3, 0.12, 6, 0.4);
@@ -1565,7 +1573,7 @@ function updateMe(dt) {
   // gravity
   if (!M.onGround) {
     M.vel.y -= TUNE.gravity * dt; M.pos.y += M.vel.y * dt;
-    if (M.pos.y <= 0) { M.pos.y = 0; M.vel.y = 0; M.onGround = true; body.rotation.set(0, 0, 0);
+    if (M.pos.y <= 0) { M.pos.y = 0; M.vel.y = 0; M.onGround = true; M.airJumps = 0; body.rotation.set(0, 0, 0);
       if (M.slamming) { M.slamming = false; resolveAttack('slam'); M.atk = null; } M.flipWait = 0;
       landFlips(); if (!M.flips.length) burst(M.pos, 0xd8c8a8, 5, 2.5, 0.1, 6, 0.3);
       if (KEYS[S.keys.jump || 'shift'] && canPlay() && !M.charging) { M.charging = true; M.charge = 0; } }
@@ -2040,7 +2048,7 @@ function openMenu() {
 function openHelp() {
   openModal(`<h2>❓ How to play</h2>
   <p><b>WASD</b> move · <b>mouse / touchpad</b> look and aim (click the game first; it works while you run) · <b>← → ↑ ↓</b> turn the camera with the keyboard · <b>Space</b> or left click punch · <b>E</b> use a machine or door · <b>P</b> pets · <b>K</b> pick your attacks & keys (you have them all; equip 3, buy more slots in the Trophy Shop) · <b>C</b> first person / third person · <b>R</b> roll (dodge — you can't be hit while rolling) · <b>Esc</b> menu · mouse wheel zooms.</p>
-  <p><b>Jumping:</b> hold <b>Shift</b> (or the jump key you picked in ⚔ Attacks & Keys) to charge, let go to jump. Longer charge = higher jump. You can always jump, even again in the air, to keep flipping longer.</p>
+  <p><b>Jumping:</b> hold <b>Shift</b> (or the jump key you picked in ⚔ Attacks & Keys) to charge, let go to jump. Longer charge = higher jump. You can jump again in the air up to ${TUNE.maxAirJumps} times before you land, to keep flipping longer.</p>
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for ${TUNE.boostTime} seconds.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply how much you gain from training.</p>
