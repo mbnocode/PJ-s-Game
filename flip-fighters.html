@@ -82,6 +82,8 @@ input.txt { font: 800 22px system-ui; padding: 8px 12px; border-radius: 12px; bo
 .boss .grow { flex: 1; } .boss h3 { margin: 0; }
 .boss.locked { opacity: .5; }
 #train { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 8; width: min(520px, 94vw); text-align: center; }
+#train.mobile { left: 12px; transform: none; bottom: 84px; width: min(380px, 62vw); font-size: 13px; padding: 8px 10px; }
+#train.mobile .weights button { padding: 3px 7px; font-size: 12px; }
 #train .meter { position: relative; height: 36px; background: #0d1220; border: 3px solid #fff6; border-radius: 12px; overflow: hidden; margin: 8px 0; }
 #train .zone { position: absolute; top: 0; bottom: 0; background: linear-gradient(#7dff8a, #1fae3c); opacity: .85; }
 #train .needle { position: absolute; top: -2px; bottom: -2px; width: 6px; margin-left: -3px; background: #fff; box-shadow: 0 0 8px #fff; border-radius: 3px; }
@@ -1025,6 +1027,7 @@ let locked = false, dragLook = false;
 const ME = { model: null, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, onGround: true, charging: false, charge: 0,
   flip: null, flips: [], stumble: 0, hp: 100, maxHp: 100, cds: {}, atk: null, boost: null, hurtT: 0, dead: false, walkT: 0, knock: new THREE.Vector3(), punchSide: 0, slamming: false, inv: 0 };
 
+function canMove() { return canPlay() || (TRAIN && TRAIN.mobile && (MODE === 'gym') && !modalOpen() && $('hatch').classList.contains('hide')); }
 function canPlay() { return (MODE === 'gym' || MODE === 'arena') && !modalOpen() && $('hatch').classList.contains('hide') && !TRAIN; }
 function keyName(e) { if (e.key === ' ' || e.code === 'Space') return ' '; return (e.key || '').toLowerCase(); }
 let rebinding = null;   // set by the Keys menu
@@ -1033,7 +1036,9 @@ addEventListener('keydown', e => {
   if (rebinding) { e.preventDefault(); rebinding(k); return; }
   if (e.target && e.target.tagName === 'INPUT') return;
   if (k === ' ' || k === 'tab' || k.startsWith('arrow')) e.preventDefault();
-  if (TRAIN) { if (k === ' ') { e.preventDefault(); if (!e.repeat) trainTap(); return; } if (k === 'escape' || k === 'e' || 'wasd'.includes(k) && k.length === 1) stopTraining(); return; }
+  if (TRAIN) { if (k === ' ') { e.preventDefault(); if (!e.repeat) trainTap(); return; }
+    if (TRAIN.mobile && !modalOpen() && ('wasd'.includes(k) && k.length === 1 || k.startsWith('arrow'))) { if (k.startsWith('arrow')) e.preventDefault(); KEYS[k] = true; return; }
+    if (k === 'escape' || k === 'e' || 'wasd'.includes(k) && k.length === 1) stopTraining(); return; }
   if (k === 'escape') { if (modalOpen()) closeModal(); else if (MODE === 'gym' || MODE === 'arena') openMenu(); return; }
   if (!canPlay()) return;
   if (KEYS[k]) return;   // (held key repeating)
@@ -1052,7 +1057,7 @@ addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; if (ME.c
 
 /* mouse / touchpad aiming */
 cv.addEventListener('mousedown', e => {
-  if (TRAIN) { trainTap(); return; }
+  if (TRAIN) { if (TRAIN.mobile && !locked && cv.requestPointerLock) { try { const pr = cv.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (er) {} } trainTap(); return; }
   if (!canPlay()) return;
   if (!locked && cv.requestPointerLock) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { dragLook = true; }); } catch (er) { dragLook = true; } }
   if (locked && e.button === 0) pressAttack(atkEquipped(S, 'punch') ? 'punch' : (S.equipAtk || DEFAULT_EQUIP)[0]);
@@ -1061,7 +1066,7 @@ cv.addEventListener('mousedown', e => {
 addEventListener('mouseup', () => { dragLook = false; });
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; });
 addEventListener('mousemove', e => {
-  if (!canPlay() || (!locked && !dragLook)) return;
+  if (!canMove() || (!locked && !dragLook)) return;
   camYaw -= e.movementX * 0.0026 * (SENS || 1); camPitch = clamp(camPitch + e.movementY * 0.0022 * (SENS || 1), -0.25, 1.1);
 });
 cv.addEventListener('wheel', e => { camDist = clamp(camDist + Math.sign(e.deltaY) * 0.6, 3.5, 11); }, { passive: true });
@@ -1177,7 +1182,7 @@ function updateMe(dt) {
   if (M.charging) M.charge += dt;
   // movement input relative to where the camera looks
   let ix = 0, iz = 0;
-  if (canPlay() && !M.dead) { if (KEYS.w) iz += 1; if (KEYS.s) iz -= 1; if (KEYS.a) ix -= 1; if (KEYS.d) ix += 1; }
+  if (canMove() && !M.dead) { if (KEYS.w) iz += 1; if (KEYS.s) iz -= 1; if (KEYS.a) ix -= 1; if (KEYS.d) ix += 1; }
   _f.set(Math.sin(camYaw), 0, Math.cos(camYaw)); _r.set(-Math.cos(camYaw), 0, Math.sin(camYaw));
   const mv = new THREE.Vector3().addScaledVector(_f, iz).addScaledVector(_r, ix);
   const moving = mv.lengthSq() > 0.01; if (moving) mv.normalize();
@@ -1262,10 +1267,10 @@ let shakeAmt = 0, FIRST = false; try { FIRST = !!localStorage.getItem('ff_fp'); 
 function shake(a) { shakeAmt = Math.max(shakeAmt, a); }
 function updateCamera(dt) {
   // arrow keys turn the camera too (always works, even while running — some laptops turn the touchpad off while keys are held)
-  if (canPlay()) { const bound = k => ATK_ORDER.some(a => S.keys[a] === k);
+  if (canMove()) { const bound = k => ATK_ORDER.some(a => S.keys[a] === k);
     if (KEYS.arrowleft && !bound('arrowleft')) camYaw += 2.6 * dt * (SENS || 1); if (KEYS.arrowright && !bound('arrowright')) camYaw -= 2.6 * dt * (SENS || 1);
     if (KEYS.arrowup && !bound('arrowup')) camPitch = clamp(camPitch - 1.5 * dt, -0.25, 1.1); if (KEYS.arrowdown && !bound('arrowdown')) camPitch = clamp(camPitch + 1.5 * dt, -0.25, 1.1); }
-  const fp = FIRST && !TRAIN && MODE !== 'menu';
+  const fp = FIRST && (!TRAIN || TRAIN.mobile) && MODE !== 'menu';
   if (ME.model) ME.model.visible = !fp;
   if (fp) {   // first person: the camera is your eyes
     const body = ME.model.userData.body, eye = new THREE.Vector3(ME.pos.x, ME.pos.y + body.position.y + 0.95, ME.pos.z);
@@ -1431,10 +1436,13 @@ function startTraining(st) {
   const mx = maxWeightIdx(st.stat);
   TRAIN = { st, stat: st.stat, idx: mx, t: 0.6, reps: 0, gained: 0, anim: 0, auto: true };
   const rig = st.id === 'bag' ? bagRig : st.id === 'curl' ? curlRig : pullRig;
-  ME.pos.set(st.stand[0], 0, st.stand[1]); ME.yaw = Math.atan2(rig.position.x - ME.pos.x, rig.position.z - ME.pos.z);
-  if (st.id === 'curl') ME.yaw += Math.PI;   // sit facing away from the rack
-  camYaw = ME.yaw + (st.id === 'curl' ? Math.PI : 0) + 0.6; camPitch = 0.25;
-  renderTrain(); $('train').classList.remove('hide'); $('prompt').classList.add('hide');
+  if (st.id === 'curl') {   // curls: grab two dumbbells and walk around while you train
+    TRAIN.mobile = true; holdDumbbells(true); toast('🏋 Walk around while you curl! Esc or E puts the dumbbells back.');
+  } else {
+    ME.pos.set(st.stand[0], 0, st.stand[1]); ME.yaw = Math.atan2(rig.position.x - ME.pos.x, rig.position.z - ME.pos.z);
+    camYaw = ME.yaw + 0.6; camPitch = 0.25;
+  }
+  renderTrain(); $('train').classList.remove('hide'); $('train').classList.toggle('mobile', !!TRAIN.mobile); $('prompt').classList.add('hide');
 }
 function renderTrain() {
   const T = TRAIN, mx = maxWeightIdx(T.stat), statName = { punch: '🥊 Punch', arms: '💪 Arms', back: '🧗 Back' }[T.stat];
@@ -1444,8 +1452,8 @@ function renderTrain() {
     <div class="meter" style="height:16px"><div class="zone" id="t-bar" style="left:0;width:0"></div></div>
     <div style="font-weight:800">🔁 Training by itself: <b>+${fmt(Math.round(w * petMult(S) * worldTrainMult()))}</b> every ${+repTime().toFixed(2)}s${T.idx > 0 || petMult(S) > 1 || worldTrainMult() > 1 ? ` <span class="note">(${fmt(TUNE.weights[T.idx])} kg${T.idx ? ' × ⬆' + (1 + TUNE.levelBonus * T.idx).toFixed(2).replace(/\.?0+$/, '') + ' level' : ''}${petMult(S) > 1 ? ' × 🐾' + petMult(S).toFixed(2) + ' pets' : ''}${TUNE.worldTrain[S.world || 1] > 1 ? ' × 🌍' + TUNE.worldTrain[S.world || 1] + ' world' : ''}${rebirthMult(S) > 1 ? ' × ♻' + fmt(rebirthMult(S)) + ' rebirth' : ''})</span>` : ''}</div>
     <div class="note">${statName}: <b id="t-stat">${fmt(S[T.stat])}</b> · this session +<b id="t-gain">${fmt(T.gained)}</b> · reps <b id="t-reps">${T.reps}</b>${next ? ` · next weight (${fmt(next)} kg) at ${fmt(TUNE.unlockAt * next)}` : ' · heaviest weight!'}</div>
-    <div style="font-weight:800;color:#fff36b">👆 Click the game (or press Space) to train faster!</div>
-    <div class="note">Walk away (WASD) or press Esc to stop. Tip: keep Punch, Arms and Back even for the balance bonus.</div>`;
+    ${T.mobile ? '<div style="font-weight:800;color:#7dff8a">🚶 You can walk around (WASD) while you curl! Esc or E stops.</div>' : ''}<div style="font-weight:800;color:#fff36b">👆 Click the game (or press Space) to train faster!</div>
+    <div class="note">${T.mobile ? 'Press Esc or E to stop.' : 'Walk away (WASD) or press Esc to stop.'} Tip: keep Punch, Arms and Back even for the balance bonus.</div>`;
 }
 function pickWeight(i) { if (i <= maxWeightIdx(TRAIN.stat)) { TRAIN.idx = i; renderTrain(); } }
 function doRep() {
@@ -1466,7 +1474,12 @@ function trainTap() {   // clicking (or Space) makes the reps go faster
   burst(ME.pos.clone().setY(1.6), 0xfff36b, 2, 2, 0.06, 4, 0.25);
   if (T.t <= 0) { T.t += repTime(); doRep(); }
 }
-function stopTraining() { if (!TRAIN) return; TRAIN = null; $('train').classList.add('hide'); ME.model.userData.body.position.set(0, 1.05, 0); ME.model.userData.body.rotation.set(0, 0, 0); ME.pos.y = 0; saveGame(); }
+function holdDumbbells(on) {
+  const P = ME.model && ME.model.userData.P; if (!P) return;
+  [P.armL, P.armR].forEach(a => { if (a.userData.db) { a.remove(a.userData.db); a.userData.db = null; }
+    if (on) { const d = new THREE.Group(); d.position.set(0, -0.68, 0.05); d.add(mesh(GEO.cyl, mat(0x8a93a6, { metalness: 0.8, roughness: 0.3 }), 0.035, 0.42, 0.035).rotateZ(Math.PI / 2)); [-0.2, 0.2].forEach(x => d.add(mesh(GEO.cyl, mat(0x1a1a1a), 0.11, 0.1, 0.11, x, 0, 0).rotateZ(Math.PI / 2))); a.add(d); a.userData.db = d; } });
+}
+function stopTraining() { if (!TRAIN) return; if (TRAIN.mobile) holdDumbbells(false); TRAIN = null; $('train').classList.add('hide'); ME.model.userData.body.position.set(0, 1.05, 0); ME.model.userData.body.rotation.set(0, 0, 0); ME.pos.y = 0; saveGame(); }
 // keeps training on a timer too, so it still counts when the tab is in the background (about once a second there)
 setInterval(() => { if (TRAIN && document.hidden) { TRAIN.t -= 1; while (TRAIN.t <= 0) { TRAIN.t += repTime(); doRep(); } } }, 1000);
 function updateTraining(dt) {
@@ -1476,9 +1489,10 @@ function updateTraining(dt) {
   // animation of your fighter on the machine
   T.anim = Math.max(0, T.anim - dt); const a = Math.sin((1 - T.anim / 0.55) * Math.PI) * (T.anim > 0 ? 1 : 0);
   const P = ME.model.userData.P, body = ME.model.userData.body;
-  ME.model.position.copy(ME.pos); ME.model.rotation.y = ME.yaw;
+  if (!T.mobile) { ME.model.position.copy(ME.pos); ME.model.rotation.y = ME.yaw; }
   if (T.st.id === 'bag') { const side = T.reps % 2; P.armL.rotation.x = side ? -0.5 : -0.5 - 1.2 * a; P.armR.rotation.x = side ? -0.5 - 1.2 * a : -0.5; P.armL.rotation.z = P.armR.rotation.z = 0; }
-  if (T.st.id === 'curl') { body.position.y = 0.7; P.legL.rotation.x = P.legR.rotation.x = -1.5; P.armL.rotation.x = P.armR.rotation.x = -0.2 - 2.1 * a; P.armL.rotation.z = 0.15; P.armR.rotation.z = -0.15; }
+  if (T.st.id === 'curl' && T.mobile) { const side = T.reps % 2; P.armL.rotation.set(side ? -0.15 : -0.15 - 2.1 * a, 0, 0.12); P.armR.rotation.set(side ? -0.15 - 2.1 * a : -0.15, 0, -0.12); }
+  else if (T.st.id === 'curl') { body.position.y = 0.7; P.legL.rotation.x = P.legR.rotation.x = -1.5; P.armL.rotation.x = P.armR.rotation.x = -0.2 - 2.1 * a; P.armL.rotation.z = 0.15; P.armR.rotation.z = -0.15; }
   if (T.st.id === 'pull') {   // hang from the bar (hands on the bar at 3.3 m), then pull your chin over it
     const up = Math.sin(Math.min(1, (1 - T.anim / 0.55)) * Math.PI) * (T.anim > 0 ? 1 : 0);
     body.position.y = 2.11 + 0.45 * up;
@@ -2282,7 +2296,7 @@ function frame(t) {
   fpsT += dt; fpsN++;
   if (fpsT >= 1) { const fps = fpsN / fpsT; $('fps').textContent = Math.round(fps) + ' fps'; if (QUALITY === 'high' && fps < 32 && MODE !== 'menu') { slowFor++; if (slowFor >= 4) { QUALITY = 'low'; applyQuality(); toast('⚡ Switched to Fast graphics so it runs smoother (Menu → Settings).'); } } else slowFor = 0; fpsT = 0; fpsN = 0; }
   if (MODE === 'menu') { menuScene(dt); renderer.render(scene, camera); return; }
-  if (TRAIN) updateTraining(dt); else updateMe(dt);
+  if (TRAIN && !TRAIN.mobile) updateTraining(dt); else { updateMe(dt); if (TRAIN) updateTraining(dt); }
   updatePets(PETM, ME.pos, ME.yaw, dt);
   if (BOSS) { updateBoss(BOSS, dt); updateBossBar(); }
   updateFoe(dt);
