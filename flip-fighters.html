@@ -2775,6 +2775,7 @@ function trailFor(id, pos, moving, dt) {
   const l = textSprite('🛒 TROPHY SHOP', 0.75, '#ff8ad1', '#0d1220cc'); l.position.set(0, 3.6, 0); g.add(l);
   STATIONS.push({ id: 'shop', name: '🛒 Trophy Shop', x: 3, z: 18.2, r: 2.4 }); SOLIDS.push({ x: 3, z: 20, r: 0, box: [1.2, 19.3, 4.8, 20.7] });
 })();
+const ARM_CAP = 200;   // v63: the strongest an arm can be straight out of a chest
 
 /* ================= CHESTS, KEYS & ARMS =================
    Every boss drops a key. Each key opens one chest of its kind. A chest spins through
@@ -2804,7 +2805,7 @@ TUNE.armGrow = 1.8;    // each better chest's arms are 1.8× stronger
 function bossKeyTier(i) { return clamp(Math.floor(i / 3), 0, CHESTS.length - 1); }
 TUNE.armFuse = 1.5;   // fusing 3 of the same arm → 1 arm with 1.5× the boost
 // each fusion multiplies the arm's whole number by 1.5 (e.g. ×1.44 → ×2.16)
-function armBonus(t, r, f) { return (1 + TUNE.armBase * Math.pow(TUNE.armGrow, t) * ARM_RAR[r].f) * Math.pow(TUNE.armFuse, f || 0) - 1; }
+function armBonus(t, r, f) { return Math.min(ARM_CAP, 1 + TUNE.armBase * Math.pow(TUNE.armGrow, t) * ARM_RAR[r].f) * Math.pow(TUNE.armFuse, f || 0) - 1; }   // v63: an arm from a chest is at most ×200; fusing can go past that
 function keyBonus(k) { const a = armParse(k); return armBonus(a.t, a.r, a.f); }
 function armKey(t, r) { return t + '_' + r; }
 function armParse(k) { const [t, r, f] = String(k).split('_').map(Number); return { t, r, f: f || 0 }; }
@@ -3015,7 +3016,7 @@ function openArms() {
     return armCard(k, `<small>Have ${S.armInv[k]}${worn ? ' · wearing ' + worn : ''}</small>${free > 0 ? `<div style="display:flex;gap:4px;margin-top:4px"><button class="btn" style="padding:4px 8px" onclick="armOn('${k}',0)">⬅ Left</button><button class="btn" style="padding:4px 8px" onclick="armOn('${k}',1)">Right ➡</button></div>` : ''}`);
   }).join('') : '<p>No arms yet. Beat a boss for a key, then open a chest!</p>';
   openModal(`<h2>💪 My Arms</h2>
-    <p>Your 2 arms together: <b>×${fmtMult(armMult(S))} strength</b> ·
+    <p>Your 2 arms together: <b>×${fmtMult(armMult(S))} strength</b> <span class="note">(each arm from a chest is at most ×${ARM_CAP}; ⚡ fuse 3 to go higher)</span> ·
     <button class="btn" style="padding:6px 12px" onclick="armBest()">⭐ Wear best</button>
     <button class="btn ghost" style="padding:6px 12px" onclick="openChests()">🗝 Chests</button>
     <button class="btn ghost" style="padding:6px 12px" onclick="openArmFuse()">⚡ Fuse arms${armFuseList().length ? ' (' + armFuseList().length + ' ready)' : ''}</button></p>
