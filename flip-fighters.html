@@ -1782,13 +1782,16 @@ function updateMe(dt) {
   else if (MODE === 'arena' || M.atk) M.yaw += angDiff(M.yaw, camYaw) * Math.min(1, dt * 14);
   else if (moving) M.yaw += angDiff(M.yaw, Math.atan2(mv.x, mv.z)) * Math.min(1, dt * 12);
   // gravity
+  if (M === ME && M.onGround && MODE === 'gym' && typeof groundAt === 'function') { const g = groundAt(M.pos.x, M.pos.z, M.pos.y + 0.45); if (g > M.pos.y) M.pos.y = g; else if (g < M.pos.y - 0.05) { M.onGround = false; M.vel.y = 0; } }   // step up small ledges, fall off edges
   if (!M.onGround) {
-    M.vel.y -= TUNE.gravity * dt; M.pos.y += M.vel.y * dt;
+    const py = M.pos.y; M.vel.y -= TUNE.gravity * dt * (M === ME && typeof gravMult === 'function' ? gravMult() : 1); M.pos.y += M.vel.y * dt;
+    const gY = M === ME && MODE === 'gym' && typeof groundAt === 'function' && M.vel.y <= 0 ? groundAt(M.pos.x, M.pos.z, py + 0.02) : 0;
     if (MODE === 'gym' && M.pos.y > GYM_H - 2.4) { M.pos.y = GYM_H - 2.4; if (M.vel.y > 0) M.vel.y = 0; }   // bonk the ceiling
-    if (M.pos.y <= 0) { M.pos.y = 0; M.vel.y = 0; M.onGround = true; M.airJumps = 0; body.rotation.set(0, 0, 0);
+    if (M.pos.y <= gY) { M.pos.y = gY; M.vel.y = 0; M.onGround = true; M.airJumps = 0; body.rotation.set(0, 0, 0);
       if (M.slamming) { M.slamming = false; resolveAttack('slam'); M.atk = null; } M.flipWait = 0;
       landFlips(); if (!M.flips.length) burst(M.pos, 0xd8c8a8, 5, 2.5, 0.1, 6, 0.3);
-      if (KEYS[S.keys.jump || 'shift'] && canPlay() && !M.charging) { M.charging = true; M.charge = 0; } }
+      if (KEYS[S.keys.jump || 'shift'] && canPlay() && !M.charging) { M.charging = true; M.charge = 0; }
+      if (M === ME && typeof onLand === 'function') onLand(gY); }
   }
   // flips (hold a move key in the air to keep flipping)
   if (M.roll) { M.roll.t += dt; const k = M.roll.t / 0.45; M.pos.x += M.roll.dx * 13 * dt; M.pos.z += M.roll.dz * 13 * dt; M.yaw = Math.atan2(M.roll.dx, M.roll.dz);
@@ -1821,6 +1824,7 @@ function collide(p, r) {
   p.x = clamp(p.x, -23 + r, 23 - r); p.z = clamp(p.z, -23 + r, 23 - r);
   for (const s of SOLIDS) {
     if (s.world && s.world !== ((S && S.world) || 1)) continue;
+    if (s.top !== undefined && p.y > s.top - 0.3) continue;   // standing on top of it
     if (s.box) { const [x0, z0, x1, z1] = s.box; if (p.x > x0 - r && p.x < x1 + r && p.z > z0 - r && p.z < z1 + r) { const dl = p.x - (x0 - r), dr = (x1 + r) - p.x, dt = p.z - (z0 - r), db = (z1 + r) - p.z, m = Math.min(dl, dr, dt, db); if (m === dl) p.x = x0 - r; else if (m === dr) p.x = x1 + r; else if (m === dt) p.z = z0 - r; else p.z = z1 + r; } continue; }
     const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > 0.0001) { p.x = s.x + dx / d * m; p.z = s.z + dz / d * m; }
   }
@@ -5909,5 +5913,162 @@ updateMe = (function (prev) { return function (dt) {
   if (MODE === 'gym' && ME.pos.y < 1.25 && inRing(ME.pos) !== was) { ME.pos.x = bx; ME.pos.z = bz; ME.knock.set(0, 0, 0); if (ME.slide) ME.slide.set(0, 0, 0); }
   updateRing(dt);
 }; })(updateMe);
+
+/* ================= v67: JUMP ON EVERYTHING + SECRET PARKOUR IN EVERY WORLD ================= */
+
+/* ---- 1. anything you can see in the gym can be stood on ----
+   When a world shows, the game measures every still object (two looks 0.7 s apart; things that move are skipped)
+   and turns its top into a platform. */
+let PLATS = [];
+const _bb = new THREE.Box3();
+function visibleChain(o) { for (let x = o; x; x = x.parent) { if (!x.visible) return false; if (x === gym) return true; } return false; }
+function measure() {
+  const out = new Map();
+  gym.updateMatrixWorld(true);
+  gym.traverse(o => {
+    if (!o.isMesh || o.userData.noStand || !visibleChain(o)) return;
+    const m = o.material; if (m && m.transparent && m.opacity < 0.5 && !o.userData.stand) return;   // see-through glows and ghosts
+    _bb.setFromObject(o); const w = _bb.max.x - _bb.min.x, d = _bb.max.z - _bb.min.z, top = _bb.max.y;
+    if (!isFinite(top) || top < 0.12 || top > GYM_H - 2.6) return;
+    if (Math.min(w, d) < 0.28 && !o.userData.stand) return;    // too thin to stand on (ropes, poles, eyes)
+    if (w > 20 && d > 20) return;                                // the floor
+    if ((w > 30 || d > 30) && top > 6) return;                   // the walls
+    out.set(o, { x0: _bb.min.x - 0.15, x1: _bb.max.x + 0.15, z0: _bb.min.z - 0.15, z1: _bb.max.z + 0.15, top, o, bounce: o.userData.bounce || 0, coin: o.userData.coin ? o : null });
+  });
+  return out;
+}
+let PLAT_JOB = 0;
+function buildPlats() {
+  const job = ++PLAT_JOB; const a = measure();
+  setTimeout(() => { if (job !== PLAT_JOB) return; const b = measure(), L = [];
+    for (const [o, p] of a) { const q = b.get(o); if (!q) continue; if (Math.abs(q.top - p.top) + Math.abs(q.x0 - p.x0) + Math.abs(q.z0 - p.z0) > 0.06 && !o.userData.stand) continue; L.push(q); }
+    PLATS = L;
+    // solid obstacles: let you stand on their tops
+    for (const s of SOLIDS) { if (s.box) { const [x0, z0, x1, z1] = s.box; let t = 0; for (const p of PLATS) if (p.x1 > x0 && p.x0 < x1 && p.z1 > z0 && p.z0 < z1) t = Math.max(t, p.top); s.top = t > 0.3 ? t : undefined; }
+      else { let t = 0; for (const p of PLATS) if (s.x > p.x0 && s.x < p.x1 && s.z > p.z0 && s.z < p.z1) t = Math.max(t, p.top); s.top = t > 0.3 ? t : undefined; } }
+  }, 700);
+}
+let GROUND_P = null;
+function groundAt(x, z, y) {   // the highest top under you that isn't above your feet
+  let g = 0; GROUND_P = null;
+  for (const p of PLATS) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && p.top <= y + 0.02 && p.top > g) { g = p.top; GROUND_P = p; }
+  return g;
+}
+function gravMult() { return MODE === 'gym' && S && S.world === 6 && ME.pos.x > 14 && ME.pos.z < 0 ? 0.55 : 1; }   // low gravity on the space course
+function onLand(y) {
+  const p = GROUND_P; if (!p || MODE !== 'gym') return;
+  if (p.bounce) { ME.vel.y = p.bounce; ME.onGround = false; ME.airJumps = 0; sfx('whoosh'); burst(ME.pos.clone(), 0xffffff, 10, 5, 0.1, 6, 0.4); p.o.scale.y = (p.o.userData.sy || (p.o.userData.sy = p.o.scale.y)) * 0.6; setTimeout(() => p.o.scale.y = p.o.userData.sy, 160); }
+}
+applyWorldLook = (function (prev) { return function (w) { prev(w); setTimeout(buildPlats, 60); }; })(applyWorldLook);
+// stations only pop up when you're on the ground near them
+nearStation = (function (prev) { return function () { const s = prev(); if (s && !s.high && ME.pos.y > 2.5) return null; if (s && s.high && Math.abs(ME.pos.y - s.y) > 2) return null; return s; }; })(nearStation);
+useStation = (function (prev) { return function () { const s = nearStation(); if (s && s.use) { s.use(); return; } prev(); }; })(useStation);
+
+/* ---- 2. a secret parkour course in every world ---- */
+const COURSE = [   // x, z, top — climbs up the east wall, then a high ledge along the back wall
+  [21, -3, 1.2], [21, -6.5, 2.4], [18.5, -9.5, 3.6], [21, -12.5, 4.8], [18.2, -15.5, 6.0], [21, -18.5, 7.2], [18, -21.2, 8.4]];
+const LEDGE = { x0: 4, x1: 16, z: -22.2, top: 9.6 };
+const SECRET = { x: 6, z: -22.2 };
+const SECRET_INFO = {
+  1: '🏋 the golden dumbbell on the high shelf', 2: '🔥 the fire crystal above the lava', 3: '🏴‍☠️ the pirate treasure up the dock', 4: '☢ the glowing core on the barrels',
+  5: '🥚 the giant dino egg on the rock pillars', 6: '⭐ the lost star (low gravity!)', 7: '🟣 the goo crown (bounce!)', 8: '🌀 the hologram portal vault',
+  9: '❄ the ice crown in the frozen cave', 10: '📚 the secret bookcase attic', 11: '🚩 the flag at the top of the blocks' };
+const COURSES = {};
+function cmat(c, o) { return mat(c, o); }
+const STYLES = {
+  1:  { step: (g, x, z, t) => { g.add(mesh(GEO.box, cmat(0x9a6a3a), 2.4, 0.5, 2.4, x, t - 0.25, z)); g.add(mesh(GEO.cyl, cmat(0x2a2f3a, { metalness: .5 }), 1.0, 0.14, 1.0, x, t + 0.07, z, false)); }, ledge: 0x6a4a2a },
+  2:  { step: (g, x, z, t) => { const r = mesh(GEO.lowSphere || GEO.sphere, cmat(0x2a1a1a, { flatShading: true }), 1.5, 0.6, 1.5, x, t - 0.3, z); g.add(r); g.add(mesh(GEO.box, cmat(0x1a1010), 2.2, 0.2, 2.2, x, t - 0.1, z)); g.add(mesh(GEO.sphere, new THREE.MeshBasicMaterial({ color: 0xff6a1a }), 0.5, 0.15, 0.5, x, t - 0.55, z, false)); }, ledge: 0x2a1a1a },
+  3:  { step: (g, x, z, t) => { for (let i = -1; i <= 1; i++) g.add(mesh(GEO.box, cmat(0xb88a5a), 0.75, 0.25, 2.4, x + i * 0.8, t - 0.12, z)); g.add(mesh(GEO.cyl, cmat(0x7a5a3a), 0.12, t, 0.12, x, t / 2, z, false)); }, ledge: 0xa87a4a },
+  4:  { step: (g, x, z, t) => { g.add(mesh(GEO.cyl, cmat(0xe8c81a, { metalness: .3 }), 1.1, 1.4, 1.1, x, t - 0.7, z)); g.add(mesh(GEO.cyl, cmat(0x1a1a1a), 1.12, 0.2, 1.12, x, t - 0.7, z)); g.add(mesh(GEO.cyl, new THREE.MeshBasicMaterial({ color: 0x7dff3a }), 0.9, 0.05, 0.9, x, t + 0.01, z, false)); }, ledge: 0x4a5a2a },
+  5:  { step: (g, x, z, t) => { g.add(mesh(GEO.cyl, cmat(0x8a7a6a, { flatShading: true }), 1.2, t, 1.2, x, t / 2, z)); SOLIDS.push({ x, z, r: 1.1, world: 5 }); }, ledge: 0x7a6a5a },
+  6:  { step: (g, x, z, t) => { const a = mesh(new THREE.IcosahedronGeometry(1, 0), cmat(0x6a6a7a, { flatShading: true }), 1.4, 0.8, 1.4, x, t - 0.6, z); g.add(a); g.add(mesh(GEO.cyl, cmat(0x5a5a6a), 1.2, 0.15, 1.2, x, t - 0.07, z)); }, ledge: 0x3a3a5a },
+  7:  { step: (g, x, z, t, i) => { const b = mesh(GEO.sphere, cmat(0xa83aff, { roughness: 0.2, emissive: 0x5a1a8a, emissiveIntensity: .4 }), 1.3, 0.5, 1.3, x, t - 0.3, z); if (i % 2 === 0) b.userData.bounce = 17; g.add(b); }, ledge: 0x5a2a7a },
+  8:  { step: (g, x, z, t) => { g.add(mesh(GEO.box, cmat(0x1a2030, { metalness: .6 }), 2.2, 0.2, 2.2, x, t - 0.1, z)); g.add(mesh(GEO.box, new THREE.MeshBasicMaterial({ color: 0x3affff }), 2.3, 0.05, 0.08, x, t - 0.15, z + 1.1, false)); g.add(mesh(GEO.box, new THREE.MeshBasicMaterial({ color: 0xff3aff }), 2.3, 0.05, 0.08, x, t - 0.15, z - 1.1, false)); }, ledge: 0x1a2030 },
+  9:  { step: (g, x, z, t) => { const b = mesh(GEO.box, ice(0xbde8ff, { opacity: 0.9 }), 2.2, 0.7, 2.2, x, t - 0.35, z); b.userData.stand = 1; g.add(b); }, ledge: 0x8ac8f0 },
+  10: { step: (g, x, z, t) => { const c = mesh(GEO.box, cmat(0x3a2010), 1.2, 0.5, 2.4, x, t - 0.25, z); g.add(c); g.add(mesh(GEO.box, cmat(0xc8a84a), 0.15, 0.52, 1.6, x, t - 0.24, z)); }, ledge: 0x2a1a2a },
+  11: { step: (g, x, z, t, i) => { const q = i % 2 === 0; const b = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), PX(q ? 0xffb81a : 0xb85a2a, q ? { emissive: 0xff9a1a, emissiveIntensity: 0.3 } : {})); b.position.set(x, t - 0.8, z); b.castShadow = true; g.add(b); if (q) { b.userData.coin = 1; const s = textSprite('?', 1.0, '#ffffff'); s.position.set(0, 0, 0.85); b.add(s); } }, ledge: 0xb85a2a },
+};
+for (let w = 1; w <= 11; w++) {
+  const g = new THREE.Group(); g.visible = false; gym.add(g); COURSES[w] = g; const st = STYLES[w];
+  const worldOf = w;
+  if (w !== 8 && w !== 10) COURSE.forEach(([x, z, t], i) => st.step(g, x, z, t, i));
+  // the high ledge along the back wall
+  g.add(mesh(GEO.box, mat(st.ledge), LEDGE.x1 - LEDGE.x0, 0.4, 2.6, (LEDGE.x0 + LEDGE.x1) / 2, LEDGE.top - 0.2, LEDGE.z));
+  g.add(mesh(GEO.box, mat(0xffd84a, { emissive: 0xffa21a, emissiveIntensity: 0.4 }), LEDGE.x1 - LEDGE.x0, 0.08, 0.08, (LEDGE.x0 + LEDGE.x1) / 2, LEDGE.top - 0.4, LEDGE.z + 1.3, false));
+  // the secret prize
+  const prize = new THREE.Group(); prize.position.set(SECRET.x, LEDGE.top + 1.1, SECRET.z); g.add(prize); prize.userData.noStand = 1;
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: 0xffd84a, emissive: 0xffa21a, emissiveIntensity: 1.2, metalness: 0.6, roughness: 0.2 })); star.userData.noStand = 1; prize.add(star);
+  const lab = textSprite('🔍 SECRET', 0.6, '#ffd84a', '#0d1220cc'); lab.position.y = 1.1; prize.add(lab);
+  COURSES[w].userData.prize = prize; COURSES[w].userData.star = star;
+  // a bouncy trampoline at the start of every course
+  if (w !== 8 && w !== 10) { const tr = new THREE.Group(); tr.position.set(21, 0, 0.6); g.add(tr); const pad = mesh(GEO.cyl, mat(0x3a8aff, { roughness: 0.4 }), 1.1, 0.35, 1.1, 0, 0.35, 0); pad.userData.bounce = 15; tr.add(pad); tr.add(mesh(GEO.cyl, mat(0x2a2f3a), 1.25, 0.15, 1.25, 0, 0.15, 0)); const t2 = textSprite('🦘 BOUNCE', 0.45, '#7dd3ff', '#0d1220aa'); t2.position.y = 1.4; tr.add(t2); }
+}
+// 🌀 World 8: the hologram portal takes you straight up to the hidden vault
+(function () { const g = COURSES[8]; const p = new THREE.Group(); p.position.set(20.5, 0, -4); g.add(p); p.userData.noStand = 1;
+  const holo = new THREE.MeshBasicMaterial({ color: 0x3affff, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
+  p.add(mesh(GEO.cyl, mat(0x2a2f3c, { metalness: .7 }), 1.4, 0.2, 1.4, 0, 0.1, 0)); const ringM = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.08, 8, 32), new THREE.MeshBasicMaterial({ color: 0x3affff })); ringM.position.y = 1.6; ringM.rotation.y = Math.PI / 2; p.add(ringM);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), holo); disc.position.y = 1.6; disc.rotation.y = Math.PI / 2; p.add(disc); const beam = mesh(GEO.cyl, holo, 1.3, 3.4, 1.3, 0, 1.7, 0, false); p.add(beam);
+  const l = textSprite('🌀 HOLOGRAM PORTAL', 0.55, '#3affff', '#0d1220aa'); l.position.y = 3.6; p.add(l);
+  setInterval(() => { if (!g.visible) return; const t = performance.now() / 1000; ringM.rotation.x = t * 2; disc.material.opacity = 0.3 + Math.sin(t * 5) * 0.15; }, 40);
+  STATIONS.push({ id: 'x_holo', world: 8, name: '🌀 Hologram Portal — step in!', x: 20.5, z: -4, r: 1.6, use: () => teleportTo(SECRET.x + 3, LEDGE.top, LEDGE.z, 0x3affff, '🌀 WHOOSH! You found the secret server vault!') });
+  for (let i = 0; i < 5; i++) { const rack = mesh(GEO.box, mat(0x1a2030, { metalness: .6 }), 1.0, 2.2, 0.8, 9 + i * 1.4, LEDGE.top + 1.1, -23.1); g.add(rack); rack.userData.noStand = 1; g.add(mesh(GEO.box, new THREE.MeshBasicMaterial({ color: i % 2 ? 0x3affff : 0x5aff8a }), 0.7, 0.06, 0.05, 9 + i * 1.4, LEDGE.top + 1.5, -22.68, false)); }
+})();
+// 📚 World 10: a bookcase on the wall slides open to the secret attic
+(function () { const g = COURSES[10]; const bc = new THREE.Group(); bc.position.set(22.5, 0, -6); bc.rotation.y = -Math.PI / 2; g.add(bc);
+  bc.add(mesh(GEO.box, mat(0x3a2010), 2.6, 3.6, 0.6, 0, 1.8, 0)); const cols = [0x8a1a1a, 0x1a3a8a, 0x2a6a2a, 0x8a6a1a, 0x5a1a6a];
+  for (let r = 0; r < 4; r++) { bc.add(mesh(GEO.box, mat(0x2a1408), 2.5, 0.08, 0.5, 0, 0.4 + r * 0.85, 0.05)); for (let b = 0; b < 8; b++) bc.add(mesh(GEO.box, mat(cols[(r * 3 + b) % 5]), 0.22, 0.6 + (b % 3) * 0.08, 0.4, -1.0 + b * 0.29, 0.75 + r * 0.85, 0.1, false)); }
+  bc.userData.noStand = 1; bc.traverse(o => o.userData.noStand = 1);
+  STATIONS.push({ id: 'x_book', world: 10, name: '📚 A strange bookcase… pull a book', x: 21.2, z: -6, r: 1.8, use: () => { bc.position.z = -7.5; setTimeout(() => { bc.position.z = -6; }, 2500); teleportTo(SECRET.x + 3, LEDGE.top, LEDGE.z, 0x8a5aff, '📚 The bookcase slid open… a secret attic!'); } });
+})();
+// 🟩 World 11: green pipes warp you, ? blocks give coins when you hit them from below, and a flagpole on top
+(function () { const g = COURSES[11];
+  STATIONS.push({ id: 'x_pipe1', world: 11, name: '🟩 Pipe — jump in!', x: 21, z: 5, r: 2, use: () => teleportTo(-21, 0, -3, 0x2ac43a, '🟩 Warp pipe!') });
+  STATIONS.push({ id: 'x_pipe2', world: 11, name: '🟩 Pipe — jump in!', x: -21, z: -5, r: 2, use: () => teleportTo(21, 0, 3, 0x2ac43a, '🟩 Warp pipe!') });
+  const pole = mesh(GEO.cyl, mat(0xd8dde6, { metalness: .6 }), 0.08, 4.2, 0.08, SECRET.x - 2.5, LEDGE.top + 2.1, SECRET.z, false); g.add(pole); pole.userData.noStand = 1;
+  const flag = mesh(GEO.box, mat(0x3aff6a), 1.1, 0.7, 0.04, SECRET.x - 1.9, LEDGE.top + 3.7, SECRET.z, false); g.add(flag); flag.userData.noStand = 1;
+})();
+function teleportTo(x, y, z, col, msg) {
+  burst(ME.pos.clone().setY(1), col, 24, 8, 0.12, 0, 0.7); sfx('whoosh');
+  ME.pos.set(x, y, z); ME.vel.set(0, 0, 0); ME.knock.set(0, 0, 0); ME.onGround = y < 0.05; if (!ME.onGround) { ME.vel.y = 0.1; }
+  burst(ME.pos.clone().setY(y + 1), col, 30, 8, 0.12, 0, 0.8); screenFlash(`rgba(${(col >> 16) & 255},${(col >> 8) & 255},${col & 255},.45)`, 1); if (msg) banner(msg, '', 1800);
+}
+// show this world's course
+applyWorldLook = (function (prev) { return function (w) { for (const k in COURSES) COURSES[k].visible = +k === w; prev(w); }; })(applyWorldLook);
+
+/* ---- 3. finding the secret ---- */
+function secretFound(w) { return !!(S && S.secrets && S.secrets[w]); }
+function claimSecret(w) {
+  S.secrets = S.secrets || {}; if (S.secrets[w]) return; S.secrets[w] = Date.now(); S.st.secrets = Object.keys(S.secrets).length;
+  const top = bestKeyTier(), tro = Math.max(5, Math.round(trophyUnit() * 3));
+  S.chestKeys[top] = (S.chestKeys[top] || 0) + 5; S.rtokens = (S.rtokens || 0) + 2; S.wins += tro; S.totalWins = (S.totalWins || 0) + tro;
+  SLOWMO = 0.6; sfx('win'); shake(0.4); screenFlash('rgba(255,216,74,.5)', 1);
+  burst(new THREE.Vector3(SECRET.x, LEDGE.top + 1.2, SECRET.z), 0xffd84a, 50, 10, 0.15, 6, 1.2);
+  banner('🔍 SECRET FOUND!', `${SECRET_INFO[w]} · +${fmt(tro)} 🏆 · 🗝 5 ${CHESTS[top].name} keys · ♻ 2 · secrets ${Object.keys(S.secrets).length}/11`, 3600);
+  saveGame(); updateHUD();
+}
+function bestKeyTier() { let t = 0; BOSSES.forEach((b, i) => { if (S.beaten[b.id]) t = Math.max(t, bossKeyTier(i)); }); return t; }
+// ? blocks: jump up into one from below for a coin (each block refills after 20 s)
+const QHIT = new Map();
+setInterval(() => {
+  if (!S || MODE !== 'gym') return; const w = S.world || 1, g = COURSES[w]; if (!g) return;
+  const P = g.userData.prize, star = g.userData.star, t = performance.now() / 1000;
+  star.rotation.y = t * 2; P.position.y = LEDGE.top + 1.1 + Math.sin(t * 2) * 0.15; star.material.emissiveIntensity = secretFound(w) ? 0.2 : 1.2; P.children[1].visible = !secretFound(w);
+  if (!secretFound(w) && Math.hypot(ME.pos.x - SECRET.x, ME.pos.z - SECRET.z) < 1.6 && Math.abs(ME.pos.y - LEDGE.top) < 2) claimSecret(w);
+  if (w === 11 && ME.vel.y > 0) for (const p of PLATS) { if (!p.coin) continue; const b = p.o, bottom = p.top - 1.6;
+    if (ME.pos.x > p.x0 && ME.pos.x < p.x1 && ME.pos.z > p.z0 && ME.pos.z < p.z1 && ME.pos.y + 2.0 > bottom && ME.pos.y + 2.0 < bottom + 0.6) {
+      ME.vel.y = -2; const last = QHIT.get(b) || 0; if (performance.now() - last < 20000) { sfx('hit'); continue; } QHIT.set(b, performance.now());
+      const got = Math.max(1, Math.round(trophyUnit() * 0.02)); S.wins += got; S.totalWins = (S.totalWins || 0) + got; updateHUD(); sfx('coin');
+      b.position.y += 0.25; setTimeout(() => b.position.y -= 0.25, 120); b.material = PX(0x8a5a2a); setTimeout(() => b.material = PX(0xffb81a, { emissive: 0xff9a1a, emissiveIntensity: 0.3 }), 20000);
+      burst(new THREE.Vector3(b.position.x, p.top + 0.4, b.position.z), 0xffd84a, 12, 6, 0.14, 10, 0.6); dmgNum(new THREE.Vector3(b.position.x, p.top + 1, b.position.z), '+' + fmt(got) + ' 🪙', '#ffd84a', true); } }
+}, 50);
+// an achievement line for secrets
+achLine('secret', '🔍', 'Secret Finder', 'secrets', [1, 4, 11], n => n === 11 ? 'Find the secret in every world' : `Find ${n} world secret${n > 1 ? 's' : ''}`);
+ACH_DIFF.secret = [1, 2, 4];
+// a hint in How to Play and a Secrets list in the ☰ Menu
+function openSecrets() { openModal(`<h2>🔍 World Secrets</h2><p class="note">Every world hides a secret way up high. Jump on things, bounce, and look around! Each one gives 🗝 5 keys, ♻ 2 and lots of 🏆.</p>
+  ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(w => `<div class="boss"><div class="grow"><h3>${WORLDS[w].em} ${WORLDS[w].name}</h3><div class="note">${secretFound(w) ? '✅ ' + SECRET_INFO[w] : worldOpen(S, w) ? '❓ Not found yet' + (w === 8 ? ' — hint: something glows by the east wall' : w === 10 ? ' — hint: one bookcase looks odd' : w === 11 ? ' — hint: climb the blocks!' : ' — hint: start at the 🦘 bounce pad') : '🔒 world locked'}</div></div></div>`).join('')}
+  <button class="btn ghost" onclick="closeModal()">Close</button>`); }
+openMenu = (function (prev) { return function () { prev(); const c = $('modal-c'); if (!c) return; const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = `🔍 Secrets (${Object.keys((S && S.secrets) || {}).length}/11)`; b.onclick = openSecrets; const first = c.querySelector('button'); if (first) first.parentNode.insertBefore(b, first); }; })(openMenu);
+setTimeout(buildPlats, 1500);
 </script>
 </body></html>
