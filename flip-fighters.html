@@ -1564,7 +1564,7 @@ function landFlips() {
   let wipe = false;
   if (ME.flip) { if (ME.flip.t / TUNE.flipTime >= 0.75) ME.flips.push(ME.flip.type); else wipe = true; ME.flip = null; }
   const body = ME.model.userData.body; body.rotation.set(0, 0, 0);
-  if (wipe) { ME.stumble = 0.8; ME.flips = []; ME.boost = null; showFlip('WIPEOUT!', 'land your flips all the way', '#ff8a6b'); sfx('fail'); return; }
+  if (wipe) { ME.stumble = 0.8; ME.flips = []; const keep = ME.boost && ME.boost.until > now; showFlip('WIPEOUT!', keep ? 'your +' + Math.round((ME.boost.mult - 1) * 100) + '% boost is still on' : 'land your flips all the way', '#ff8a6b'); sfx('fail'); return; }   // (v56: a wipeout no longer takes away a boost you already had)
   ME.squash = -0.22;
   const n = ME.flips.length; if (!n) return;
   let add = 0; ME.flips.forEach(t => add += TUNE.flipBoost[t] * (1 + 0.25 * upLv(S, 'flip')));
