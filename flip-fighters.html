@@ -226,7 +226,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const escH = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let HITSTOP = 0, SLOWMO = 0;   // v65: tiny freezes on big hits, slow motion on the final blow
+let HITSTOP = 0, SLOWMO = 0;
+let CAM_MODE = (() => { try { return localStorage.getItem('ff_cam') || 'free'; } catch (e) { return 'free'; } })();   // v66: 'free' (mouse), 'fixed' (like Dragon Isle) or 'lock' (follows the boss)   // v65: tiny freezes on big hits, slow motion on the final blow
 const GYM_H = 16;   // how tall the gym walls and ceiling are
 const fmt = n => n >= 1e48 ? n.toExponential(1).replace('e+', 'e') : n >= 1e45 ? (n / 1e45).toFixed(1) + 'Qd' : n >= 1e42 ? (n / 1e42).toFixed(1) + 'Td' : n >= 1e39 ? (n / 1e39).toFixed(1) + 'Dd' : n >= 1e36 ? (n / 1e36).toFixed(1) + 'Ud' : n >= 1e33 ? (n / 1e33).toFixed(1) + 'Dc' : n >= 1e30 ? (n / 1e30).toFixed(1) + 'No' : n >= 1e27 ? (n / 1e27).toFixed(1) + 'Oc' : n >= 1e24 ? (n / 1e24).toFixed(1) + 'Sp' : n >= 1e21 ? (n / 1e21).toFixed(1) + 'Sx' : n >= 1e18 ? (n / 1e18).toFixed(1) + 'Qi' : n >= 1e15 ? (n / 1e15).toFixed(1) + 'Qa' : n >= 1e12 ? (n / 1e12).toFixed(1) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n));
 function angDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
@@ -1251,12 +1252,11 @@ const SOLIDS = [];     // circles you can't walk through in the gym: {x,z,r}
   // rubber mats under the machines
   const matM = mat(0x2a2f3a, { roughness: 0.95 });
   [[-11, -10], [0, -12], [11, -10]].forEach(([x, z]) => { const m = mesh(GEO.box, matM, 7, 0.06, 6, x, 0.03, z); m.castShadow = false; gym.add(m); });
-  // the fight ring in the middle (just for looks)
-  const ringBase = mesh(GEO.box, mat(0x2c86e8), 8, 0.35, 8, 0, 0.17, 1); gym.add(ringBase);
+  // the sparring ring in the middle (v66: flip over the ropes to fight sparring partners)
+  const ringBase = mesh(GEO.box, mat(0x2c86e8), 8, 0.1, 8, 0, 0.03, 1); gym.add(ringBase); GYMLOOK.ring = ringBase;
   [[-4, -3], [4, -3], [-4, 5], [4, 5]].forEach(([x, z]) => gym.add(mesh(GEO.cyl, mat(0xdddddd, { metalness: 0.6, roughness: 0.3 }), 0.12, 1.6, 0.12, x, 1.1, z)));
   const rope = mat(0xe8402a);
   for (let h = 0; h < 3; h++) { const y = 0.75 + h * 0.4; [[0, -3, 8, 0], [0, 5, 8, 0], [-4, 1, 8, 1], [4, 1, 8, 1]].forEach(([x, z, l, r]) => { const m = mesh(GEO.cyl, rope, 0.04, l, 0.04, x, y, z); m.rotation.z = Math.PI / 2; if (r) m.rotation.y = Math.PI / 2; gym.add(m); }); }
-  SOLIDS.push({ x: 0, z: 1, r: 0, box: [-4.2, -3.2, 4.2, 5.2] });
   // walls
   const wallTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#3a4566'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffb341'; x.fillRect(0, h * 0.62, w, 18); x.fillStyle = '#2c86e8'; x.fillRect(0, h * 0.62 + 24, w, 8); x.fillStyle = '#ffffff10'; for (let i = 0; i < w; i += 32) x.fillRect(i, 0, 2, h * 0.6); }, 1);
   wallTex.repeat.set(6, 1);
@@ -1712,7 +1712,7 @@ function pressAttack(id) {
   ME.yaw = camYaw;   // you hit where you're aiming
   if (id === 'punch') ME.punchSide ^= 1;
   if (id === 'slam') { ME.vel.y = -26; ME.slamming = true; }
-  if (id === 'dash') { ME.knock.set(Math.sin(camYaw), 0, Math.cos(camYaw)).multiplyScalar(22); }
+  if (id === 'dash') { const y = CAM_MODE === 'free' ? camYaw : aimYaw(); ME.yaw = y; ME.knock.set(Math.sin(y), 0, Math.cos(y)).multiplyScalar(22); }
   if (id === 'uppercut' && ME.onGround) ME.vel.y = 5, ME.onGround = false;
   sfx('whoosh'); NET.atk = id;
   if (MODE === 'gym') bagCheck();
@@ -1778,7 +1778,8 @@ function updateMe(dt) {
   else M.pos.addScaledVector(mv, speed * dt);
   M.pos.addScaledVector(M.knock, dt); M.knock.multiplyScalar(Math.pow(0.002, dt));
   // facing: in the arena you always face where you aim; in the gym you face where you walk
-  if (MODE === 'arena' || M.atk) M.yaw += angDiff(M.yaw, camYaw) * Math.min(1, dt * 14);
+  if (CAM_MODE !== 'free' && M === ME) { if (M.atk) M.yaw += angDiff(M.yaw, aimYaw()) * Math.min(1, dt * 18); else if (moving) M.yaw += angDiff(M.yaw, Math.atan2(mv.x, mv.z)) * Math.min(1, dt * 12); else if (MODE === 'arena') M.yaw += angDiff(M.yaw, aimYaw()) * Math.min(1, dt * 6); }
+  else if (MODE === 'arena' || M.atk) M.yaw += angDiff(M.yaw, camYaw) * Math.min(1, dt * 14);
   else if (moving) M.yaw += angDiff(M.yaw, Math.atan2(mv.x, mv.z)) * Math.min(1, dt * 12);
   // gravity
   if (!M.onGround) {
@@ -1864,6 +1865,11 @@ function updateCamera(dt) {
     if (KEYS.arrowleft && !bound('arrowleft')) camYaw += 2.6 * dt * (SENS || 1); if (KEYS.arrowright && !bound('arrowright')) camYaw -= 2.6 * dt * (SENS || 1);
     if (KEYS.arrowup && !bound('arrowup')) camPitch = clamp(camPitch - 1.5 * dt, -0.25, 1.1); if (KEYS.arrowdown && !bound('arrowdown')) camPitch = clamp(camPitch + 1.5 * dt, -0.25, 1.1); }
   const fp = FIRST && (!TRAIN || TRAIN.mobile) && MODE !== 'menu';
+  // v66 camera settings
+  if (!fp && !(TRAIN && !TRAIN.mobile) && MODE !== 'menu') {
+    if (CAM_MODE === 'fixed') { camYaw = FIXED_YAW; camPitch = 0.62; }
+    else if (CAM_MODE === 'lock') { const T = lockTarget(); if (T) camYaw += angDiff(camYaw, Math.atan2(T.pos.x - ME.pos.x, T.pos.z - ME.pos.z)) * Math.min(1, dt * 5); }
+  }
   if (ME.model) ME.model.visible = !fp;
   if (fp) {   // first person: the camera is your eyes
     const body = ME.model.userData.body, eye = new THREE.Vector3(ME.pos.x, ME.pos.y + body.position.y + 0.95, ME.pos.z);
@@ -1875,7 +1881,7 @@ function updateCamera(dt) {
     return;
   }
   const t = new THREE.Vector3(ME.pos.x, ME.pos.y * 0.6 + 1.7, ME.pos.z);
-  let dist = camDist;
+  let dist = CAM_MODE === 'fixed' ? Math.max(camDist, 11) : camDist;
   const back = new THREE.Vector3(-Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), -Math.cos(camYaw) * Math.cos(camPitch));
   const want = t.clone().addScaledVector(back, dist); const sh = MODE === 'arena' ? 0.9 : 0; want.x += -Math.cos(camYaw) * sh; want.z += Math.sin(camYaw) * sh;
   // don't go through the gym walls
@@ -5800,5 +5806,108 @@ function foeImpact(F, o) { const big = o.heavy || o.crit, huge = big && o.booste
   const p = F.pos.clone().setY(1.3); const z = huge ? 1.4 : big ? 1.1 : 0.7; impact(p, col, z); impact(p, col, z, true);
   HITSTOP = Math.max(HITSTOP, huge ? 0.1 : big ? 0.07 : 0.03); shake(huge ? 0.5 : big ? 0.3 : 0.1);
   if (big) { sfx('bighit'); dmgNum(p.clone().setY(3.2), POW_WORDS[Math.floor(Math.random() * POW_WORDS.length)], huge ? '#ffd84a' : '#ff8a1a', true); } }
+
+/* ================= v66: CAMERA SETTING + SPARRING RING ================= */
+
+/* ---- 🎥 camera: Free (mouse), Fixed (like Dragon Isle) or Follow the boss ---- */
+const FIXED_YAW = Math.PI;   // fixed camera looks across the gym toward the machines
+// who you're fighting right now (the closest boss / friend / sparring partner)
+function lockTarget() { let best = null, bd = 1e9; for (const T of targets()) { const d = Math.hypot(T.pos.x - ME.pos.x, T.pos.z - ME.pos.z); if (d < bd) { bd = d; best = T; } } return bd < 40 ? best : null; }
+// where your attacks go when the mouse doesn't aim: at the closest enemy, or the way you face
+function aimYaw() { const T = lockTarget(); return T && Math.hypot(T.pos.x - ME.pos.x, T.pos.z - ME.pos.z) < 14 ? Math.atan2(T.pos.x - ME.pos.x, T.pos.z - ME.pos.z) : ME.yaw; }
+function setCam(m) { CAM_MODE = m; try { localStorage.setItem('ff_cam', m); } catch (e) {} if (m === 'free') camPitch = 0.32; openSettings(); }
+openSettings = (function (prev) { return function () { prev(); const c = $('modal-c'); if (!c) return;
+  const row = document.createElement('div'); row.className = 'kb';
+  row.innerHTML = `<b>🎥 Camera</b><div class="key" style="display:flex;gap:6px;flex-wrap:wrap">${[['free', '🖱 Free (mouse)'], ['fixed', '📌 Fixed (like Dragon Isle)'], ['lock', '🎯 Follow the boss']].map(([m, t]) => `<button class="btn ${CAM_MODE === m ? '' : 'ghost'}" onclick="setCam('${m}')">${t}</button>`).join('')}</div>`;
+  const note = document.createElement('p'); note.className = 'note';
+  note.textContent = CAM_MODE === 'fixed' ? 'Fixed: the camera stays at one angle and follows you. W moves up the screen, your attacks aim at the closest enemy.' : CAM_MODE === 'lock' ? 'Follow the boss: in fights the camera turns by itself to keep the boss (or your opponent) in front of you. Attacks aim at it.' : 'Free: move the mouse (or ← →) to turn the camera. Attacks go where you look.';
+  const h = c.querySelector('h2'); h.parentNode.insertBefore(note, h.nextSibling); h.parentNode.insertBefore(row, h.nextSibling); }; })(openSettings);
+
+/* ---- 🥊 the sparring ring: flip over the ropes and fight sparring partners ---- */
+const RING = { x0: -4, x1: 4, z0: -3, z1: 5, on: false, npcs: [], hp: 100, lvl: 1, kos: 0, out: 0, spawnT: 0 };
+const inRing = p => p.x > RING.x0 && p.x < RING.x1 && p.z > RING.z0 && p.z < RING.z1;
+const ringBar = document.createElement('div');
+ringBar.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:4;background:#0d1220dd;border:2px solid #e8402a;border-radius:12px;padding:6px 14px;color:#fff;font:700 14px system-ui;text-align:center;display:none;min-width:240px';
+document.body.appendChild(ringBar);
+function drawRingBar() { if (!RING.on) { ringBar.style.display = 'none'; return; } ringBar.style.display = 'block';
+  ringBar.innerHTML = `🥊 SPARRING · Level ${RING.lvl} · ${RING.kos} KOs<div style="height:8px;background:#333;border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.max(0, RING.hp)}%;background:${RING.hp > 35 ? '#5ee07a' : '#ff5a5a'}"></div></div><small style="opacity:.8">Jump over the ropes to leave</small>`; }
+const NPC_COL = [['#ffd2a8', '#e83a3a', '#222222'], ['#8a5a3a', '#3a8aff', '#ffffff'], ['#f0c8a0', '#3ab03a', '#ff8a1a'], ['#5a3a2a', '#c06aff', '#ffd84a'], ['#ffe0c0', '#ff8a1a', '#3a3aff']];
+function spawnNpc() {
+  const c = NPC_COL[Math.floor(Math.random() * NPC_COL.length)];
+  const model = makeFighter({ skin: c[0], shirt: c[1], glove: c[2] }); scene.add(model);
+  const side = Math.random() < 0.5 ? -1 : 1, pos = new THREE.Vector3(side * 3, 0, rnd(-2, 4));
+  const maxHp = baseDmg(S) * (5 + RING.lvl * 1.2);
+  const N = { model, pos, radius: 0.55, height: 2.2, hp: maxHp, maxHp, yaw: 0, atk: null, cd: rnd(1, 2), knock: new THREE.Vector3(), vy: 0, hurtT: 0, dead: 0, walkT: 0 };
+  N.takeHit = (dmg, o) => npcHit(N, dmg, o);
+  RING.npcs.push(N); burst(pos.clone().setY(1), 0xffffff, 12, 5, 0.12, 6, 0.5); return N;
+}
+function npcHit(N, dmg, o) {
+  if (N.dead) return; N.hp -= dmg; N.hurtT = 0.25;
+  const big = o.heavy || o.crit, huge = big && o.boosted, col = o.boosted ? 0xffd21a : o.crit ? 0xff8a1a : 0xffffff, p = N.pos.clone().setY(1.3);
+  impact(p, col, huge ? 1.4 : big ? 1.1 : 0.7); impact(p, col, huge ? 1.4 : big ? 1.1 : 0.7, true); burst(p, col, big ? 14 : 7, big ? 9 : 6, 0.1, 10, 0.4);
+  dmgNum(p.clone().setY(2.6), (o.crit ? 'CRIT ' : '') + fmt(dmg), o.boosted ? '#fff36b' : '#fff', big);
+  if (big) dmgNum(p.clone().setY(3.3), POW_WORDS[Math.floor(Math.random() * POW_WORDS.length)], huge ? '#ffd84a' : '#ff8a1a', true);
+  HITSTOP = Math.max(HITSTOP, huge ? 0.1 : big ? 0.07 : 0.03); shake(huge ? 0.5 : big ? 0.28 : 0.1);
+  const dx = N.pos.x - ME.pos.x, dz = N.pos.z - ME.pos.z, d = Math.hypot(dx, dz) || 1; N.knock.set(dx / d, 0, dz / d).multiplyScalar(big ? 14 : 6); if (o.launch || huge) N.vy = 7;
+  if (N.atk) N.atk = null;   // hitting them interrupts their punch
+  if (N.hp <= 0) npcKO(N);
+}
+function npcKO(N) {
+  N.dead = 1.4; N.vy = 9; const dx = N.pos.x - ME.pos.x, dz = N.pos.z - ME.pos.z, d = Math.hypot(dx, dz) || 1; N.knock.set(dx / d, 0, dz / d).multiplyScalar(18);
+  SLOWMO = 0.45; sfx('bighit'); dmgNum(N.pos.clone().setY(3), 'K.O.!', '#ffd84a', true);
+  const got = Math.max(1, Math.round(trophyUnit() * 0.04 * Math.pow(1.15, RING.lvl - 1)));
+  S.wins += got; S.totalWins = (S.totalWins || 0) + got; RING.kos++; S.sparKOs = (S.sparKOs || 0) + 1;
+  if (RING.kos % 3 === 0) { RING.lvl++; RING.hp = Math.min(100, RING.hp + 30); banner('🥊 SPARRING LEVEL ' + RING.lvl, 'tougher partners, more trophies', 1400); }
+  toast(`🥊 KO! +${fmt(got)} 🏆`); updateHUD(); saveGame(); drawRingBar();
+}
+function ringHitMe(N) {
+  if (ME.roll || ME.inv > 0 || ME.pos.y > 1.4) return;   // roll or jump to dodge
+  const dmg = 7 + RING.lvl * 1.5; RING.hp -= dmg; ME.hurtT = 0.25; ME.inv = 0.3; sfx('hurt'); shake(0.25);
+  screenFlash('radial-gradient(circle, rgba(255,0,0,0) 45%, rgba(255,30,30,.5) 100%)', 1); HITSTOP = Math.max(HITSTOP, 0.04);
+  dmgNum(ME.pos.clone().setY(2.5), '-' + Math.round(dmg) + '%', '#ff6b6b');
+  const dx = ME.pos.x - N.pos.x, dz = ME.pos.z - N.pos.z, d = Math.hypot(dx, dz) || 1; ME.knock.set(dx / d, 0, dz / d).multiplyScalar(7);
+  if (RING.hp <= 0) {   // knocked out of the ring!
+    banner('💫 KNOCKED OUT!', 'you got thrown out of the ring — jump back in to try again', 2000);
+    ME.pos.set(0, 0, 7.5); ME.vel.set(0, 0, 0); ME.onGround = true; ME.knock.set(0, 0, 0); endSparring();
+  }
+  drawRingBar();
+}
+function startSparring() { RING.on = true; RING.hp = 100; RING.spawnT = 0.6; banner('🥊 SPARRING!', 'knock out the sparring partners — flip boosts work here too', 1500); sfx('coin'); drawRingBar(); }
+function endSparring() { RING.on = false; RING.npcs.forEach(N => scene.remove(N.model)); RING.npcs = []; drawRingBar(); }
+function updateRing(dt) {
+  if (MODE !== 'gym' || !S) { if (RING.on) endSparring(); return; }
+  const inside = inRing(ME.pos);
+  if (inside && !RING.on && ME.onGround) startSparring();
+  if (!inside && RING.on) { RING.out += dt; if (RING.out > 1.5) { endSparring(); toast('🥊 You left the ring.'); } } else RING.out = 0;
+  if (!RING.on) return;
+  RING.spawnT -= dt; const alive = RING.npcs.filter(N => !N.dead).length, want = Math.min(3, 1 + Math.floor((RING.lvl - 1) / 2));
+  if (alive < want && RING.spawnT <= 0) { spawnNpc(); RING.spawnT = 1.6; }
+  for (const N of RING.npcs.slice()) {
+    N.knock.multiplyScalar(Math.pow(0.004, dt)); N.pos.addScaledVector(N.knock, dt);
+    if (N.vy || N.pos.y > 0) { N.vy -= 25 * dt; N.pos.y += N.vy * dt; if (N.pos.y <= 0) { N.pos.y = 0; N.vy = 0; } }
+    if (N.dead) { N.dead -= dt; N.model.rotation.x = Math.min(1.5, N.model.rotation.x + dt * 6); if (N.dead <= 0) { scene.remove(N.model); RING.npcs.splice(RING.npcs.indexOf(N), 1); burst(N.pos.clone().setY(0.5), 0xffffff, 10, 4, 0.12, 4, 0.5); } N.model.position.copy(N.pos); continue; }
+    N.pos.x = clamp(N.pos.x, RING.x0 + 0.5, RING.x1 - 0.5); N.pos.z = clamp(N.pos.z, RING.z0 + 0.5, RING.z1 - 0.5);
+    const dx = ME.pos.x - N.pos.x, dz = ME.pos.z - N.pos.z, d = Math.hypot(dx, dz); N.yaw += angDiff(N.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 8);
+    let moving = false; N.cd -= dt;
+    if (N.atk) { N.atk.t += dt; if (!N.atk.done && N.atk.t > 0.38) { N.atk.done = true; if (d < 1.9) ringHitMe(N); } if (N.atk.t > 0.7) { N.atk = null; N.cd = rnd(0.9, 1.8) / (1 + RING.lvl * 0.08); } }
+    else if (d > 1.4 && N.hurtT <= 0) { const sp = 3.2 + RING.lvl * 0.2; N.pos.x += dx / d * sp * dt; N.pos.z += dz / d * sp * dt; moving = true; }
+    else if (N.cd <= 0 && N.hurtT <= 0) N.atk = { id: 'punch', t: 0, done: false };
+    // don't stack on top of each other
+    for (const O of RING.npcs) if (O !== N && !O.dead) { const ex = N.pos.x - O.pos.x, ez = N.pos.z - O.pos.z, e = Math.hypot(ex, ez); if (e < 1.1 && e > 0) { N.pos.x += ex / e * (1.1 - e) * 0.5; N.pos.z += ez / e * (1.1 - e) * 0.5; } }
+    if (N.hurtT > 0) N.hurtT -= dt; N.walkT += dt;
+    N.model.position.copy(N.pos); N.model.rotation.y = N.yaw;
+    animateFighter(N.model, dt, { moving, speed: 3.5, atk: N.atk ? { id: 'punch', t: Math.max(0, N.atk.t - 0.28) } : null, side: 1, hurt: N.hurtT > 0, air: N.pos.y > 0.05 });
+  }
+  // a soft glow on the one about to punch (so you can dodge)
+  drawRingBar.t = (drawRingBar.t || 0) + dt; if (drawRingBar.t > 0.3) { drawRingBar.t = 0; drawRingBar(); }
+}
+// your attacks can hit the sparring partners
+targets = (function (prev) { return function () { const t = prev(); if (MODE === 'gym' && RING.on) RING.npcs.forEach(N => { if (!N.dead) t.push(N); }); return t; }; })(targets);
+// the ropes: you can't walk through them, but you can jump or flip over
+updateMe = (function (prev) { return function (dt) {
+  const bx = ME.pos.x, bz = ME.pos.z, was = inRing(ME.pos); prev(dt);
+  if (MODE === 'gym' && ME.pos.y < 1.25 && inRing(ME.pos) !== was) { ME.pos.x = bx; ME.pos.z = bz; ME.knock.set(0, 0, 0); if (ME.slide) ME.slide.set(0, 0, 0); }
+  updateRing(dt);
+}; })(updateMe);
 </script>
 </body></html>
