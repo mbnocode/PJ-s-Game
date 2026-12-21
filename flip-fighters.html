@@ -226,6 +226,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const escH = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let HITSTOP = 0, SLOWMO = 0;   // v65: tiny freezes on big hits, slow motion on the final blow
 const GYM_H = 16;   // how tall the gym walls and ceiling are
 const fmt = n => n >= 1e48 ? n.toExponential(1).replace('e+', 'e') : n >= 1e45 ? (n / 1e45).toFixed(1) + 'Qd' : n >= 1e42 ? (n / 1e42).toFixed(1) + 'Td' : n >= 1e39 ? (n / 1e39).toFixed(1) + 'Dd' : n >= 1e36 ? (n / 1e36).toFixed(1) + 'Ud' : n >= 1e33 ? (n / 1e33).toFixed(1) + 'Dc' : n >= 1e30 ? (n / 1e30).toFixed(1) + 'No' : n >= 1e27 ? (n / 1e27).toFixed(1) + 'Oc' : n >= 1e24 ? (n / 1e24).toFixed(1) + 'Sp' : n >= 1e21 ? (n / 1e21).toFixed(1) + 'Sx' : n >= 1e18 ? (n / 1e18).toFixed(1) + 'Qi' : n >= 1e15 ? (n / 1e15).toFixed(1) + 'Qa' : n >= 1e12 ? (n / 1e12).toFixed(1) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n));
 function angDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
@@ -246,7 +247,8 @@ const TUNE = {
   weights: [5, 10, 20, 35, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 25000, 50000, 100000],
   bossPower: 2,                                   // every boss has 2× health and hits 2× harder (suggested strength ×2 too)
   levelBonus: 0.25,                               // each weight level adds +25% per rep on top of the weight (level 10 = ×3.5)
-  unlockAt: 50,                                   // next weight unlocks when that stat ≥ 50 × the new weight
+  unlockAt: 50,                                   // (old: one number for every weight; v65 uses unlockMult below)
+  unlockLow: 10, unlockHigh: 300,                // v65: the first weights unlock at 10× their weight, the heaviest at 300×
   repTime: 1,                                     // training is automatic: one rep every 1 s
   worldTrain: [1, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024],                // training boost in each world: 1, 2, 4, 8, 16
   rebirthNeed: 200000, rebirthTrophies: 50 / 1.2, rebirthTrophyGrow: 1.5, rebirthGrow: 2,            // first rebirth at 200K strength, each next one needs 2× more (×5 and ×10 rebirths need what the 5th / 10th would)
@@ -2021,7 +2023,9 @@ function collectLab() {
 setInterval(() => { if (S && S.lab && !S.lab.told && Date.now() >= S.lab.done) { S.lab.told = 1; toast('🧬 Your pet is done mutating! Go to the Mutation Lab in World 3.', 5000); } }, 2000);
 function worldTrainMult() { return (TUNE.worldTrain[(S && S.world) || 1] || 1) * rebirthMult(S); }
 function repValue(idx) { return TUNE.weights[idx] * (1 + TUNE.levelBonus * idx); }   // heavier weight levels give more than their weight
-function maxWeightIdx(stat) { let m = 0; TUNE.weights.forEach((w, i) => { if (i === 0 || S[stat] >= TUNE.unlockAt * w) m = i; }); return m; }
+function unlockMult(i) { const n = TUNE.weights.length - 1; return Math.round(TUNE.unlockLow * Math.pow(TUNE.unlockHigh / TUNE.unlockLow, i / n)); }   // v65: easy early, hard late
+function unlockNeed(i) { return unlockMult(i) * TUNE.weights[i]; }
+function maxWeightIdx(stat) { let m = 0; TUNE.weights.forEach((w, i) => { if (i === 0 || S[stat] >= unlockNeed(i)) m = i; }); return m; }
 function startTraining(st) {
   unlockMouse();
   const mx = maxWeightIdx(st.stat);
@@ -2047,7 +2051,7 @@ function renderTrain() {
     <div class="weights">${TUNE.weights.map((w, i) => i > mx + 1 ? '' : `<button class="${i === T.idx ? 'on' : ''}" ${i > mx ? 'disabled' : ''} onclick="pickWeight(${i})">${i > mx ? '🔒' : ''}${fmt(w)} kg <small style="opacity:.7">Lv${i + 1}</small></button>`).join('')}</div>
     <div class="meter" style="height:16px"><div class="zone" id="t-bar" style="left:0;width:0"></div></div>
     <div style="font-weight:800">🔁 Training by itself: <b>+${fmt(Math.round(w * petMult(S) * worldTrainMult()))}</b> every ${+repTime().toFixed(2)}s${T.idx > 0 || petMult(S) > 1 || worldTrainMult() > 1 ? ` <span class="note">(${fmt(TUNE.weights[T.idx])} kg${T.idx ? ' × ⬆' + (1 + TUNE.levelBonus * T.idx).toFixed(2).replace(/\.?0+$/, '') + ' level' : ''}${petMult(S) > 1 ? ' × 🐾' + petMult(S).toFixed(2) + ' pets' : ''}${TUNE.worldTrain[S.world || 1] > 1 ? ' × 🌍' + TUNE.worldTrain[S.world || 1] + ' world' : ''}${rebirthMult(S) > 1 ? ' × ♻' + fmt(rebirthMult(S)) + ' rebirth' : ''})</span>` : ''}</div>
-    <div class="note">${statName}: <b id="t-stat">${fmt(S[T.stat])}</b> · this session +<b id="t-gain">${fmt(T.gained)}</b> · reps <b id="t-reps">${T.reps}</b>${next ? ` · next weight (${fmt(next)} kg) at ${fmt(TUNE.unlockAt * next)}` : ' · heaviest weight!'}</div>
+    <div class="note">${statName}: <b id="t-stat">${fmt(S[T.stat])}</b> · this session +<b id="t-gain">${fmt(T.gained)}</b> · reps <b id="t-reps">${T.reps}</b>${next ? ` · next weight (${fmt(next)} kg) at ${fmt(unlockNeed(TUNE.weights.indexOf(next)))}` : ' · heaviest weight!'}</div>
     ${T.mobile ? '<div style="font-weight:800;color:#7dff8a">🚶 You can walk around (WASD) while you curl! Esc or E stops.</div>' : ''}<div style="font-weight:800;color:#fff36b">👆 Click the game (or press Space) to train faster!</div>
     <div class="note">${T.mobile ? 'Press Esc or E to stop.' : 'Walk away (WASD) or press Esc to stop.'} Tip: keep Punch, Arms and Back even for the balance bonus.</div>`;
 }
@@ -3397,7 +3401,7 @@ function claimQuest(i) {
 
 /* ---- 🏅 achievements: done once, forever ---- */
 const ACH = [];
-function achLine(id, em, name, st, steps, text) { steps.forEach((n, i) => ACH.push({ id: id + i, em, name: name + (steps.length > 1 ? ' ' + 'I II III IV V VI'.split(' ')[i] : ''), st, n, text: text(n), lvl: i })); }
+function achLine(id, em, name, st, steps, text) { steps.forEach((n, i) => ACH.push({ id: id + i, em, name: name + (steps.length > 1 ? ' ' + 'I II III IV V VI VII VIII IX X XI XII'.split(' ')[i] : ''), st, n, text: text(n), lvl: i })); }
 achLine('boss', '⚔', 'Boss Beater', 'bossWins', [1, 10, 50, 200, 1000], n => `Beat bosses ${fmt(n)} time${n > 1 ? 's' : ''}`);
 achLine('flip', '🤸', 'Flipper', 'flips', [10, 100, 1000, 10000], n => `Land ${fmt(n)} flips`);
 achLine('combo', '🌀', 'Combo King', 'combo', [3, 5, 8, 12, 20], n => `Land ${n} flips in one jump`);
@@ -3473,7 +3477,7 @@ function openRewards(tab) {
     const list = ACH.slice().sort((a, b) => (!!S.ach[a.id] - !!S.ach[b.id]) || (achDone(b) - achDone(a)));
     const got = ACH.filter(a => S.ach[a.id]).length;
     body = `<p>${got} / ${ACH.length} done.</p><div class="achgrid">${list.map(A => { const v = stGet(A.st), done = achDone(A), have = !!S.ach[A.id];
-      return `<div class="achc ${have ? 'have' : done ? 'ready' : ''}"><div style="font-size:24px">${A.em}</div><b>${A.name}</b><small>${A.text}</small><small>${have ? '✅ Claimed' : fmt(Math.min(v, A.n)) + ' / ' + fmt(A.n)}</small>
+      return `<div class="achc ${have ? 'have' : done ? 'ready' : ''}"><div style="font-size:24px">${A.em}</div><b>${A.name}</b>${typeof achTier === 'function' ? `<small style="color:${achTier(A).css};font-weight:800">${achTier(A).name}</small>` : ''}<small>${A.text}</small><small>${have ? '✅ Claimed' : fmt(Math.min(v, A.n)) + ' / ' + fmt(A.n)}</small>
         ${!have && done ? `<button class="btn" style="padding:4px 10px" onclick="claimAch('${A.id}')">Claim ${rewardText(achReward(A))}</button>` : `<small class="note">${rewardText(achReward(A))}</small>`}</div>`; }).join('')}</div>`;
   }
   if (REW_TAB === 'board') {
@@ -5283,7 +5287,9 @@ function coopLose() { if (!MATCH || MATCH.state === 'over') return; MATCH.state 
 let last = performance.now(), fpsT = 0, fpsN = 0, slowFor = 0;
 function frame(t) {
   requestAnimationFrame(frame);
-  let dt = Math.min(0.05, (t - last) / 1000); last = t; now += dt;
+  let dt = Math.min(0.05, (t - last) / 1000); last = t;
+  if (HITSTOP > 0) { HITSTOP -= dt; dt *= 0.05; } else if (SLOWMO > 0) { SLOWMO -= dt; dt *= 0.3; }
+  now += dt;
   fpsT += dt; fpsN++;
   if (fpsT >= 1) { const fps = fpsN / fpsT; $('fps').textContent = Math.round(fps) + ' fps'; if (QUALITY === 'high' && fps < 32 && MODE !== 'menu') { slowFor++; if (slowFor >= 4) { QUALITY = 'low'; applyQuality(); toast('⚡ Switched to Fast graphics so it runs smoother (Menu → Settings).'); } } else slowFor = 0; fpsT = 0; fpsN = 0; }
   if (MODE === 'menu') { menuScene(dt); renderer.render(scene, camera); return; }
@@ -5407,6 +5413,7 @@ makeFoe = function (id, d) {
     const f = clamp(TUNE.pvpHit * (dmg / baseDmg(S)) * Math.sqrt((power(S) + 50) / (F.power + 50)), o && o.pet ? 0.005 : 0.02, 0.35);
     NET.send('hit', { to: id, f: +f.toFixed(3), k: o.launch ? 4 : 8, u: o.launch ? 9 : 0, x: +ME.pos.x.toFixed(1), z: +ME.pos.z.toFixed(1) }); F.hp = Math.max(0, F.hp - f * F.maxHp);
     burst(F.pos.clone().setY(1.3), o.boosted ? 0xffd21a : 0xffffff, 8, 6, 0.1, 8, 0.35); dmgNum(F.pos.clone().setY(2.5), (o.crit ? 'CRIT ' : '') + Math.round(f * 100) + '%', o.boosted ? '#fff36b' : '#fff', o.boosted);
+    if (typeof foeImpact === 'function' && !(o && o.pet)) foeImpact(F, o);
   };
   FOES[id] = F; FOE = foeList()[0] || null; drawFoeBars();
   return F;
@@ -5708,5 +5715,90 @@ openArms = (function (prev) { return function () { prev(); const m = $('modal-c'
     : '✨ Arms from the Coral chest and up have powers: 👟 speed, ❤ health, 🦘 jump, 🏆 boss trophies or 🗝 bonus keys.';
   const h = m.querySelector('h2'); if (h && h.nextSibling) h.parentNode.insertBefore(box, h.nextSibling); else m.appendChild(box); }; })(openArms);
 // wearing or taking off arms changes health right away (armChanged already resets max health)
+
+/* ================= v65: COOLER HITS + ACHIEVEMENT PRIZES BY DIFFICULTY ================= */
+
+/* ---- 🏅 each achievement gives a set prize based on how hard it is ---- */
+const ACH_TIERS = [
+  { name: 'Easy',      css: '#7dffb0', keys: 1,  tok: 0 },
+  { name: 'Medium',    css: '#7dd3ff', keys: 3,  tok: 0 },
+  { name: 'Hard',      css: '#ffd84a', keys: 5,  tok: 1 },
+  { name: 'Very hard', css: '#ff9a3a', keys: 10, tok: 3 },
+  { name: 'Legendary', css: '#ff5ad1', keys: 25, tok: 10 },
+];
+// how hard each step of each line is (0 = Easy … 4 = Legendary)
+const ACH_DIFF = {
+  boss: [0, 1, 2, 3, 4], flip: [0, 1, 2, 3], combo: [0, 1, 2, 3, 4], egg: [0, 1, 2, 3], chest: [0, 1, 2, 3],
+  reb: [1, 2, 3, 4], world: [0, 1, 1, 2, 2, 2, 3, 3, 4, 4], final: [1, 2, 3, 4], reps: [0, 1, 2, 3],
+  fuse: [0, 1, 2], pvp: [1, 2, 3], trade: [1, 2], paint: [1, 2],
+};
+function achTier(A) { const line = A.id.replace(/\d+$/, ''); const L = ACH_DIFF[line] || []; return ACH_TIERS[L[A.lvl] !== undefined ? L[A.lvl] : Math.min(4, A.lvl)]; }
+achReward = function (A) { const T = achTier(A); return { keys: T.keys, tok: T.tok }; };
+/* ---- 💥 hits that feel big ---- */
+// a glowing star flash and a ring that pops at the spot you hit
+const IMPACT_TEX = (function () { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.9)'); g.addColorStop(0.5, 'rgba(255,255,255,0.25)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  x.fillStyle = 'rgba(255,255,255,0.95)'; for (let i = 0; i < 8; i++) { x.save(); x.translate(64, 64); x.rotate(i * Math.PI / 4); x.beginPath(); x.moveTo(-5, 0); x.lineTo(0, -64 * (i % 2 ? 0.6 : 1)); x.lineTo(5, 0); x.fill(); x.restore(); }
+  const t = new THREE.CanvasTexture(c); return t; })();
+const RING_TEX = (function () { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.strokeStyle = '#fff'; x.lineWidth = 10; x.beginPath(); x.arc(64, 64, 54, 0, 7); x.stroke(); return new THREE.CanvasTexture(c); })();
+const IMPACTS = [];
+for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: i % 2 ? RING_TEX : IMPACT_TEX, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false })); s.visible = false; s.renderOrder = 999; scene.add(s); IMPACTS.push({ s, t: 0, dur: 0, s0: 1, s1: 2, ring: i % 2 === 1 }); }
+function impact(pos, color, size, ring) {
+  const I = IMPACTS.filter(x => x.ring === !!ring).find(x => !x.s.visible) || IMPACTS.find(x => x.ring === !!ring);
+  I.s.visible = true; I.s.position.copy(pos); I.s.material.color.setHex(color); I.s.material.rotation = Math.random() * 6.28;
+  Object.assign(I, { t: 0, dur: ring ? 0.35 : 0.18, s0: size * (ring ? 0.4 : 0.5), s1: size * (ring ? 1.8 : 1.1) });
+}
+// white flash on the screen edges for the biggest hits, red when you get hit
+const SCREENFX = document.createElement('div'); SCREENFX.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .25s ease-out'; document.body.appendChild(SCREENFX);
+function screenFlash(css, op) { SCREENFX.style.transition = 'none'; SCREENFX.style.background = css; SCREENFX.style.opacity = op; requestAnimationFrame(() => requestAnimationFrame(() => { SCREENFX.style.transition = 'opacity .3s ease-out'; SCREENFX.style.opacity = 0; })); }
+const POW_WORDS = ['POW!', 'WHAM!', 'BAM!', 'SMASH!', 'KAPOW!', 'BOOM!', 'CRUNCH!'];
+
+hitFx = (function (prev) { return function (B, dmg, o) {
+  prev(B, dmg, o);
+  const big = o.heavy || o.crit, huge = (o.heavy && o.boosted) || (o.crit && o.boosted);
+  const p = new THREE.Vector3(B.pos.x, Math.max(1, B.height * 0.55), B.pos.z);
+  if (o.from) { const dx = o.from.x - B.pos.x, dz = o.from.z - B.pos.z, d = Math.hypot(dx, dz) || 1; p.x += dx / d * (B.radius || 1.2) * 0.8; p.z += dz / d * (B.radius || 1.2) * 0.8; }   // on the side you hit
+  const col = o.boosted ? 0xffd21a : o.crit ? 0xff8a1a : 0xffffff, sz = Math.min(2.2, (B.radius || 1.2)) * (huge ? 1.3 : big ? 1.0 : 0.7);
+  impact(p, col, sz); impact(p, col, sz, true); if (big) setTimeout(() => impact(p, o.boosted ? 0xff5a1a : 0x8ad8ff, sz * 1.3, true), 60);
+  burst(p, col, huge ? 26 : big ? 16 : 7, huge ? 14 : big ? 10 : 6, huge ? 0.16 : 0.11, 10, big ? 0.55 : 0.35);
+  if (big) burst(p, 0xffffff, 10, 16, 0.06, 2, 0.25);   // fast white streaks
+  // the boss gets knocked back and squashes
+  B.recoil = Math.min(0.7, (B.recoil || 0) + (huge ? 0.6 : big ? 0.4 : 0.18)); B.squish = huge ? 0.28 : big ? 0.18 : 0.08;
+  if (o.from) { const dx = B.pos.x - o.from.x, dz = B.pos.z - o.from.z, d = Math.hypot(dx, dz) || 1; B.recoilDir = { x: dx / d, z: dz / d }; }
+  // freeze-frame, shake and sound
+  HITSTOP = Math.max(HITSTOP, huge ? 0.13 : big ? 0.085 : 0.035); shake(huge ? 0.65 : big ? 0.4 : 0.12);
+  if (big) { sfx('bighit'); dmgNum(p.clone().setY(p.y + 1.2), POW_WORDS[Math.floor(Math.random() * POW_WORDS.length)], huge ? '#ffd84a' : '#ff8a1a', true); ring(B.pos.x, B.pos.z, col, 0.5, (B.radius || 1.2) * 2.5, 0.35, { op: 0.6 }); }
+  if (huge) screenFlash('radial-gradient(circle, rgba(255,255,255,0) 40%, rgba(255,220,120,.55) 100%)', 1);
+}; })(hitFx);
+
+// knock-back + squash on the boss model (after it's posed each frame)
+updateBoss = (function (prev) { return function (B, dt) {
+  prev(B, dt); if (!B.model) return;
+  if (!B._bs) B._bs = B.model.scale.clone();
+  if (B.recoil > 0 && B.recoilDir) { B.model.position.x += B.recoilDir.x * B.recoil; B.model.position.z += B.recoilDir.z * B.recoil; B.recoil = Math.max(0, B.recoil - dt * 3.5); }
+  if (B.squish > 0) { const k = B.squish; B.model.scale.set(B._bs.x * (1 + k * 0.6), B._bs.y * (1 - k), B._bs.z * (1 + k * 0.6)); B.squish = Math.max(0, B.squish - dt * 1.4); if (B.squish === 0) B.model.scale.copy(B._bs); }
+}; })(updateBoss);
+
+// the knock-out blow: slow motion, a big flash and shockwaves
+bossDie = (function (prev) { return function (B) {
+  SLOWMO = 0.9; HITSTOP = 0.12; shake(1);
+  const p = new THREE.Vector3(B.pos.x, Math.max(1, B.height * 0.55), B.pos.z);
+  const R = Math.min(2.2, B.radius || 1.2); impact(p, 0xffffff, R * 2); [0, 120, 240].forEach((ms, i) => setTimeout(() => { impact(p, [0xffd84a, 0xff8a1a, 0xffffff][i], R * (1.5 + i * 0.6), true); ring(B.pos.x, B.pos.z, [0xffd84a, 0xff8a1a, 0xffffff][i], 0.5, 8 + i * 4, 0.6, { op: 0.7 }); }, ms));
+  dmgNum(p.clone().setY(p.y + 2), 'K.O.!', '#ffd84a', true); screenFlash('rgba(255,255,255,.45)', 1);
+  prev(B);
+}; })(bossDie);
+
+// when YOU get hit: a red flash around the screen and a tiny freeze
+hurtMe = (function (prev) { return function (dmg, from, opts) { const before = ME.hp; prev(dmg, from, opts); if (ME.hp < before) { screenFlash('radial-gradient(circle, rgba(255,0,0,0) 45%, rgba(255,30,30,.6) 100%)', 1); HITSTOP = Math.max(HITSTOP, 0.05); } }; })(hurtMe);
+
+// animate the flashes (also runs while time is frozen, so the flash pops right away)
+(function tick() { requestAnimationFrame(tick); const dt = 1 / 60;
+  for (const I of IMPACTS) { if (!I.s.visible) continue; I.t += dt; const k = Math.min(1, I.t / I.dur); const s = I.s0 + (I.s1 - I.s0) * (1 - Math.pow(1 - k, 3)); I.s.scale.set(s, s, 1); I.s.material.opacity = 0.85 * (1 - k); if (k >= 1) I.s.visible = false; } })();
+
+// the same punchy hits on online friends
+function foeImpact(F, o) { const big = o.heavy || o.crit, huge = big && o.boosted, col = o.boosted ? 0xffd21a : o.crit ? 0xff8a1a : 0xffffff;
+  const p = F.pos.clone().setY(1.3); const z = huge ? 1.4 : big ? 1.1 : 0.7; impact(p, col, z); impact(p, col, z, true);
+  HITSTOP = Math.max(HITSTOP, huge ? 0.1 : big ? 0.07 : 0.03); shake(huge ? 0.5 : big ? 0.3 : 0.1);
+  if (big) { sfx('bighit'); dmgNum(p.clone().setY(3.2), POW_WORDS[Math.floor(Math.random() * POW_WORDS.length)], huge ? '#ffd84a' : '#ff8a1a', true); } }
 </script>
 </body></html>
