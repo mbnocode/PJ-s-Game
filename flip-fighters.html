@@ -579,7 +579,7 @@ function rawStr(f) { return f.punch + f.arms + f.back; }
 function balance(f) { const mx = Math.max(f.punch, f.arms, f.back); if (mx <= 0) return 0; return Math.min(f.punch, f.arms, f.back) / mx; }
 function balanceMult(f) { return 1 + TUNE.balanceMax * balance(f); }
 // a pet's bonus = (rarity − 1) × its egg's power (better eggs = stronger pets) × 2 if golden
-function petBonus(p) { const egg = EGGS[p.e || 0] || EGGS[0]; let b = (RARITY[PETS[p.t].rar] - 1) * egg.power; if (p.g) b *= 2; if (p.f) b *= Math.pow(TUNE.fuseBoost, p.f); const m = p.m && MUTATIONS.find(x => x.id === p.m); if (m) b *= m.mult; return b; }
+function petBonus(p) { const egg = EGGS[p.e || 0] || EGGS[0]; let b = (RARITY[PETS[p.t].rar] - 1) * (p.pw || egg.power); /* p.pw: token pets keep the power they hatched with */ if (p.g) b *= 2; if (p.f) b *= Math.pow(TUNE.fuseBoost, p.f); const m = p.m && MUTATIONS.find(x => x.id === p.m); if (m) b *= m.mult; return b; }
 function petMutTag(p) {   // the mutation shows on its own line under the name, with its boost
   const m = p.m && MUTATIONS.find(x => x.id === p.m); if (!m) return '';
   const c = m.id === 'void' ? '#b48aff' : '#' + m.color.toString(16).padStart(6, '0');
@@ -3445,7 +3445,7 @@ setInterval(() => {
 let BOARD = { status: 'idle', rows: [], sort: 'power', at: 0 };
 async function boardPost() {
   if (!S || !ARC || !ARC.token) return;
-  try { await rpc('ff_board_post', { p_token: ARC.token, p_name: String(S.name || '').slice(0, 16), p_power: Math.min(power(S), 1e300), p_rebirths: S.rebirths || 0, p_combo: S.bestFlips || 0, p_bosses: stGet('bossWins'), p_world: topWorld(), p_tower: (S.tower && S.tower.best) || 0 }); BOARD.posted = true; } catch (e) {}
+  try { await rpc('ff_board_post', { p_token: ARC.token, p_name: (typeof rankBadge === 'function' ? rankBadge(S) : '') + String(S.name || '').slice(0, 14), p_power: Math.min(power(S), 1e300), p_rebirths: S.rebirths || 0, p_combo: S.bestFlips || 0, p_bosses: stGet('bossWins'), p_world: topWorld(), p_tower: (S.tower && S.tower.best) || 0 }); BOARD.posted = true; } catch (e) {}
 }
 setInterval(boardPost, 60000);
 async function boardLoad(sort) {
@@ -6148,12 +6148,126 @@ let AURA = null, AURA_FOR = null, auraT = 0;
 })();
 
 // list the looks in the Rebirth menu, and celebrate a new one
-openRebirth = (function (prev) { return function () { prev(); const c = $('modal-c'); if (!c || !S || c.querySelector('#reblooks')) return;
+drawRebirth = (function (prev) { return function (tab, msg) { prev(tab, msg); const c = $('modal-c'); if (tab || !c || !S || c.querySelector('#reblooks')) return;
   const box = document.createElement('div'); box.id = 'reblooks'; box.style.cssText = 'margin-top:10px;padding:10px;border-radius:12px;background:#ffffff10';
   const cur = rebLookIdx(S), next = REB_LOOKS[cur + 1];
   box.innerHTML = `<b>✨ Rebirth looks</b> — the more you rebirth, the cooler you look!<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${REB_LOOKS.map((L, i) => `<span style="padding:4px 8px;border-radius:8px;background:${i <= cur ? '#ffd84a33' : '#0003'};border:1px solid ${i === cur ? '#ffd84a' : '#fff2'};opacity:${i <= cur ? 1 : 0.55}">${L.name} <small>${i <= cur ? '✅' : '♻ ' + L.n}</small></span>`).join('')}</div>${next ? `<p class="note">Next look at ${next.n} rebirths: ${next.name}</p>` : '<p class="note">You have every look! 👑</p>'}`;
-  c.appendChild(box); }; })(openRebirth);
+  c.appendChild(box); }; })(drawRebirth);
 let LAST_LOOK = null, LAST_LS = null;
 setInterval(() => { if (!S) return; const i = rebLookIdx(S); if (LAST_LS !== S) { LAST_LS = S; LAST_LOOK = i; } if (LAST_LOOK !== null && i > LAST_LOOK && MODE !== 'menu') { banner('✨ NEW LOOK!', REB_LOOKS[i].name + ' — you look way cooler now', 2600); sfx('win'); } LAST_LOOK = i; }, 500);
+
+/* ================= v70: MORE TO DO WITH ♻ TOKENS — token pets, endless upgrades, rebirth ranks, token boosts ================= */
+
+/* ---- 🥚 token pets: an egg you can only open with ♻ tokens ---- */
+Object.assign(PETS, {
+  rebornphoenix: { name: 'Reborn Phoenix', em: '🐦‍🔥', rar: 'Epic',      body: 0xff6a1a, wings: 1, fly: 1, tail: 1, glow: 0xffd84a, beak: 1 },
+  halocat:       { name: 'Halo Cat',       em: '😇', rar: 'Epic',      body: 0xfff4c8, ears: 'point', tail: 1, glow: 0xffd84a, wings: 1 },
+  cyclebunny:    { name: 'Cycle Bunny',    em: '🐇', rar: 'Legendary', body: 0x8affff, ears: 'long', tail: 1, glow: 0x5ad8ff, spikes: 0xffffff },
+  tokenturtle:   { name: 'Token Turtle',   em: '🐢', rar: 'Legendary', body: 0xffd84a, shell: 0xc8a020, metal: 1, glow: 0xffd84a },
+  eternallion:   { name: 'Eternal Lion',   em: '🦁', rar: 'Mythic',    body: 0xffd84a, ears: 'round', tail: 1, horn: 0xffffff, glow: 0xff9a1a, big: 1, spikes: 0xfff4c8 },
+  rebirthdragon: { name: 'Rebirth Dragon', em: '🐉', rar: 'Mythic',    body: 0xc06aff, wings: 1, fly: 1, tail: 1, horn: 0xffd84a, spikes: 0xff5ad1, glow: 0xff5ad1, big: 1 },
+});
+const TOKEN_EGG = EGGS.length;
+EGGS.push({ id: 'tokenegg', world: 0, name: 'Rebirth Egg', em: '♻', power: 1, cost: 0, needBoss: -1, color: 0xffd84a, spots: 0xc06aff, pool: { rebornphoenix: 30, halocat: 25, cyclebunny: 18, tokenturtle: 14, eternallion: 8, rebirthdragon: 5 } });
+const TEGG_COST = 5;
+// token pets are 2× as strong as pets from the best egg you can buy right now (and keep that power forever)
+function bestEggPower() { let m = 1; EGGS.forEach(e => { if (e.world > 0 && worldOpen(S, e.world) && (e.needBoss < 0 || S.beaten[BOSSES[e.needBoss] && BOSSES[e.needBoss].id])) m = Math.max(m, e.power); }); return m; }
+function buyTokenEgg() {
+  if ((S.rtokens || 0) < TEGG_COST) return; S.rtokens -= TEGG_COST; S.eggs = (S.eggs || 0) + 1;
+  const e = EGGS[TOKEN_EGG], t = rollPet(e), pet = { t, g: 0, e: TOKEN_EGG, pw: bestEggPower() * 2 };
+  S.pets.push(pet); saveGame(); closeModal(); hatch(e, t, pet);
+}
+
+/* ---- ♾ endless upgrades (no max — each level costs 1 more token) ---- */
+const INF_UPS = [
+  { id: 'train', em: '💪', name: 'Endless Training', desc: '+10% training per level' },
+  { id: 'tro',   em: '🏆', name: 'Endless Trophies', desc: '+5% boss trophies per level' },
+  { id: 'hp',    em: '❤', name: 'Endless Health',   desc: '+5% health per level' },
+  { id: 'dmg',   em: '👊', name: 'Endless Power',    desc: '+5% damage per level' },
+];
+const infLv = (f, id) => (f && f.inf && f.inf[id]) || 0;
+const infCost = id => 2 + infLv(S, id);
+function buyInf(id) { const c = infCost(id); if ((S.rtokens || 0) < c) return; S.rtokens -= c; S.inf = S.inf || {}; S.inf[id] = infLv(S, id) + 1; sfx('win'); const u = INF_UPS.find(x => x.id === id); toast(u.em + ' ' + u.name + ' Lv ' + S.inf[id] + '!'); if (id === 'hp') ME.maxHp = maxHP(S); saveGame(); updateHUD(); openRebirth('shop'); }
+
+/* ---- 🏅 rebirth ranks (a badge by your name + a big permanent bonus) ---- */
+const RANKS = [
+  { b: '',   name: 'No rank',  cost: 0 },
+  { b: '🥉', name: 'Bronze',   cost: 10 },
+  { b: '🥈', name: 'Silver',   cost: 25 },
+  { b: '🥇', name: 'Gold',     cost: 60 },
+  { b: '💎', name: 'Diamond',  cost: 150 },
+  { b: '👑', name: 'Legend',   cost: 400 },
+];
+const rankOf = f => Math.min(RANKS.length - 1, (f && f.rrank) || 0);
+function rankBadge(f) { const r = rankOf(f); return r ? RANKS[r].b + ' ' : ''; }
+function buyRank() { const n = rankOf(S) + 1; if (n >= RANKS.length || (S.rtokens || 0) < RANKS[n].cost) return; S.rtokens -= RANKS[n].cost; S.rrank = n; sfx('win'); shake(0.4); banner(RANKS[n].b + ' ' + RANKS[n].name.toUpperCase() + ' RANK!', '+15% training and +10% boss trophies for every rank', 2600); saveGame(); updateHUD(); openRebirth('rank'); }
+
+/* ---- ⚡ token boosts (10 minutes each, real time; buy again to add more time, up to 60 min) ---- */
+const BOOSTS = [
+  { id: 'train', em: '💪', name: '2× Training', cost: 2 },
+  { id: 'tro',   em: '🏆', name: '2× Boss Trophies', cost: 3 },
+  { id: 'luck',  em: '🍀', name: 'Super Luck', cost: 2, desc: 'Epic+ pets twice as likely, and +25% bonus-key chance' },
+];
+const boostOn = id => !!(S && S.tboost && S.tboost[id] > Date.now());
+const boostLeft = id => Math.max(0, ((S && S.tboost && S.tboost[id]) || 0) - Date.now());
+function buyBoost(id) { const B = BOOSTS.find(x => x.id === id); if ((S.rtokens || 0) < B.cost) return; if (boostLeft(id) > 50 * 60000) { toast('That boost is already at the max (60 min).'); return; }
+  S.rtokens -= B.cost; S.tboost = S.tboost || {}; S.tboost[id] = Math.max(Date.now(), S.tboost[id] || 0) + 10 * 60000; sfx('win'); toast('⚡ ' + B.em + ' ' + B.name + ' for ' + Math.round(boostLeft(id) / 60000) + ' min!'); saveGame(); openRebirth('boost'); }
+const mmss = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+/* ---- the bonuses themselves ---- */
+rebirthMult = (function (prev) { return function (f) { return prev(f) * (1 + 0.1 * infLv(f, 'train')) * (1 + 0.15 * rankOf(f)) * (f === S && boostOn('train') ? 2 : 1); }; })(rebirthMult);
+bossEarnMult = (function (prev) { return function (f) { return prev(f) * (1 + 0.05 * infLv(f, 'tro')) * (1 + 0.1 * rankOf(f)) * (f === S && boostOn('tro') ? 2 : 1); }; })(bossEarnMult);
+maxHP = (function (prev) { return function (f) { return Math.round(prev(f) * (1 + 0.05 * infLv(f, 'hp'))); }; })(maxHP);
+baseDmg = (function (prev) { return function (f) { return prev(f) * (1 + 0.05 * infLv(f, 'dmg')); }; })(baseDmg);
+let ROLLING = false;
+upLv = (function (prev) { return function (f, id) { const v = prev(f, id); return ROLLING && id === 'luck' && f === S && boostOn('luck') ? v + 3.4 : v; }; })(upLv);
+rollPet = (function (prev) { return function (e) { ROLLING = true; try { return prev(e); } finally { ROLLING = false; } }; })(rollPet);
+dropKey = (function (prev) { return function (B) { let msg = prev(B); if (boostOn('luck') && Math.random() < 0.25) { const t = bossKeyTier(B.i); S.chestKeys[t] = (S.chestKeys[t] || 0) + 1; msg += ' + 🍀 1 lucky key!'; } return msg; }; })(dropKey);
+// your badge shows to online friends and on the leaderboard
+meInfo = (function (prev) { return function () { const o = prev(); o.name = rankBadge(S) + (o.name || ''); return o; }; })(meInfo);
+
+/* ---- the Rebirth menu: more tabs ---- */
+drawRebirth = (function (prev) { return function (tab, msg) {
+  const tk = S.rtokens || 0;
+  const tabs = `<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">${[[null, '♻ Rebirth'], ['shop', '🛍 Upgrades'], ['tegg', '🥚 Token Egg'], ['rank', '🏅 Rank'], ['boost', '⚡ Boosts']].map(([t, n]) => `<button class="btn ${tab === t || (!tab && !t) ? '' : 'ghost'}" style="padding:6px 12px" onclick="openRebirth(${t ? `'${t}'` : ''})">${n}</button>`).join('')}<span class="note" style="align-self:center;margin-left:auto">You have <b>${tk} ♻</b></span></div>`;
+  if (tab === 'tegg') {
+    const e = EGGS[TOKEN_EGG], tot = Object.values(e.pool).reduce((a, b) => a + b, 0), pw = bestEggPower() * 2;
+    openModal(`<h2>🥚 Rebirth Egg</h2>${tabs}<p>Only opens with ♻ tokens. Its pets can't be found anywhere else, and they're <b>2× as strong</b> as pets from the best egg you can buy right now — they keep that power forever.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${Object.keys(e.pool).map(t => { const d = PETS[t]; return `<div class="panel" style="text-align:center"><div style="font-size:28px">${d.em}</div><b>${d.name}</b><div class="r-${d.rar}" style="font-size:12px">${d.rar} · ${Math.round(e.pool[t] / tot * 100)}%</div><small class="note">×${fmt(1 + (RARITY[d.rar] - 1) * pw)} training</small></div>`; }).join('')}</div>
+      <p style="text-align:center;margin-top:12px"><button class="btn rebgo" ${tk >= TEGG_COST ? '' : 'disabled'} onclick="buyTokenEgg()">${tk >= TEGG_COST ? '🥚 Hatch for ' + TEGG_COST + ' ♻' : '🔒 Needs ' + TEGG_COST + ' ♻'}</button></p>`);
+    return;
+  }
+  if (tab === 'rank') {
+    const r = rankOf(S), nx = RANKS[r + 1];
+    openModal(`<h2>🏅 Rebirth Rank</h2>${tabs}<p>Your rank: <b style="font-size:20px">${r ? RANKS[r].b + ' ' + RANKS[r].name : 'No rank yet'}</b></p>
+      <p class="note">Every rank gives <b>+15% training</b> and <b>+10% boss trophies</b> forever, and puts a badge next to your name for online friends and on the leaderboard.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">${RANKS.slice(1).map((R, i) => `<div class="panel" style="text-align:center;min-width:90px;opacity:${i + 1 <= r ? 1 : 0.55};border-color:${i + 1 === r ? '#ffd84a' : ''}"><div style="font-size:28px">${R.b}</div><b>${R.name}</b><div class="note">${i + 1 <= r ? '✅' : R.cost + ' ♻'}</div></div>`).join('')}</div>
+      <p style="text-align:center">${nx ? `<button class="btn rebgo" ${tk >= nx.cost ? '' : 'disabled'} onclick="buyRank()">${tk >= nx.cost ? 'Rank up to ' + nx.b + ' ' + nx.name + ' — ' + nx.cost + ' ♻' : '🔒 ' + nx.b + ' ' + nx.name + ' needs ' + nx.cost + ' ♻'}</button>` : '<b>👑 You have the top rank!</b>'}</p>`);
+    return;
+  }
+  if (tab === 'boost') {
+    openModal(`<h2>⚡ Token Boosts</h2>${tabs}<p>Each boost lasts <b>10 minutes</b> (real time). Buy again to add 10 more minutes, up to 60.</p>
+      ${BOOSTS.map(B => `<div class="boss"><div class="em">${B.em}</div><div class="grow"><h3>${B.name}</h3><div class="note">${B.desc || ''}${boostOn(B.id) ? ` <b style="color:#7dff8a">· ON — ${mmss(boostLeft(B.id))} left</b>` : ''}</div></div><button class="btn" ${tk >= B.cost ? '' : 'disabled'} onclick="buyBoost('${B.id}')">${B.cost} ♻</button></div>`).join('')}`);
+    return;
+  }
+  prev(tab, msg);
+  const c = $('modal-c'); if (!c) return;
+  const old = c.querySelector('div[style*="margin-bottom:10px"]'); if (old && /Rebirth Shop|♻ Rebirth/.test(old.textContent)) old.outerHTML = tabs;
+  if (tab === 'shop') {
+    const box = document.createElement('div'); box.innerHTML = `<h3 style="margin-top:14px">♾ Endless upgrades <span class="note">no max — each level costs 1 more ♻</span></h3>` +
+      INF_UPS.map(u => `<div class="boss"><div class="em">${u.em}</div><div class="grow"><h3>${u.name} <span class="note">Lv ${infLv(S, u.id)}</span></h3><div class="note">${u.desc} · now +${Math.round(infLv(S, u.id) * (u.id === 'train' ? 10 : 5))}%</div></div><button class="btn" ${tk >= infCost(u.id) ? '' : 'disabled'} onclick="buyInf('${u.id}')">${infCost(u.id)} ♻</button></div>`).join('');
+    c.appendChild(box);
+  }
+}; })(drawRebirth);
+
+/* ---- boost timers on screen ---- */
+const BCHIPS = document.createElement('div'); BCHIPS.style.cssText = 'position:fixed;z-index:4;transform:translateX(-50%);display:flex;gap:6px;pointer-events:none;font:800 12px system-ui'; document.body.appendChild(BCHIPS);
+setInterval(() => {
+  const on = S && MODE !== 'menu' ? BOOSTS.filter(B => boostOn(B.id)) : [];
+  if (!on.length) { BCHIPS.style.display = 'none'; return; }
+  const ref = $('b-reb'), w = $('wins'), r = (ref && ref.style.display !== 'none' ? ref : w).getBoundingClientRect();
+  BCHIPS.style.display = 'flex'; BCHIPS.style.left = (r.left + r.width / 2) + 'px'; BCHIPS.style.top = (r.bottom + 5) + 'px';
+  BCHIPS.innerHTML = on.map(B => `<span style="background:#0d1220dd;border:2px solid #7dff8a;border-radius:999px;padding:3px 10px;color:#fff">${B.em} ${B.name} ${mmss(boostLeft(B.id))}</span>`).join('');
+}, 500);
 </script>
 </body></html>
