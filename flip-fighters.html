@@ -216,7 +216,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const escH = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = n => n >= 1e24 ? (n / 1e24).toFixed(1) + 'Sp' : n >= 1e21 ? (n / 1e21).toFixed(1) + 'Sx' : n >= 1e18 ? (n / 1e18).toFixed(1) + 'Qi' : n >= 1e15 ? (n / 1e15).toFixed(1) + 'Qa' : n >= 1e12 ? (n / 1e12).toFixed(1) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n));
+const fmt = n => n >= 1e36 ? (n / 1e36).toExponential(1).replace('e+', 'e') + 'Ud' : n >= 1e33 ? (n / 1e33).toFixed(1) + 'Dc' : n >= 1e30 ? (n / 1e30).toFixed(1) + 'No' : n >= 1e27 ? (n / 1e27).toFixed(1) + 'Oc' : n >= 1e24 ? (n / 1e24).toFixed(1) + 'Sp' : n >= 1e21 ? (n / 1e21).toFixed(1) + 'Sx' : n >= 1e18 ? (n / 1e18).toFixed(1) + 'Qi' : n >= 1e15 ? (n / 1e15).toFixed(1) + 'Qa' : n >= 1e12 ? (n / 1e12).toFixed(1) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n));
 function angDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
 
 /* ---------------- TUNE: all the game numbers ---------------- */
@@ -441,9 +441,9 @@ const EGGS = [
   { id: 'amber',  world: 5, name: 'Amber Egg',  em: '🟠', power: 2400000,  cost: 32000000,  needBoss: 28, color: 0xff9a1a, spots: 0x8a4a1a, pool: { ambercat: 45, babybronto: 35, dinoking: 20 } },
   { id: 'galaxyegg', world: 6, name: 'Galaxy Egg', em: '🌌', power: 80000000, cost: 480000000, needBoss: 34, color: 0x3a1a8a, spots: 0xff5ad1, pool: { saturnsnail: 40, cometcat: 35, celestial: 25 } },
   // v55: World 7 eggs
-  { id: 'gooegg',    world: 7, name: 'Goo Egg',    em: '🟣', power: 300000000,  cost: 2000000000,  needBoss: -1, color: 0xa04aff, spots: 0xe0aaff, pool: { goopup: 45, oozecat: 35, grapeslime: 15, gloopdragon: 5 } },
-  { id: 'oozeegg',   world: 7, name: 'Ooze Egg',   em: '🫧', power: 1200000000, cost: 8000000000,  needBoss: 38, color: 0x6a1aaa, spots: 0xff5aff, pool: { blobbunny: 40, sludgesnail: 35, plasmabat: 20, oozeking: 5 } },
-  { id: 'plasmaegg', world: 7, name: 'Plasma Egg', em: '⚡', power: 5000000000, cost: 32000000000, needBoss: 40, color: 0x3a0a6a, spots: 0xff3aff, pool: { jellysquid: 45, purplehydra: 35, sludgetitan: 20 } },
+  { id: 'gooegg',    world: 7, name: 'Bubble Egg', em: '🫧', power: 300000000,  cost: 2000000000,  needBoss: -1, color: 0xa04aff, spots: 0xe0aaff, pool: { goopup: 45, oozecat: 35, grapeslime: 15, gloopdragon: 5 } },
+  { id: 'oozeegg',   world: 7, name: 'Spore Egg',  em: '🍄', power: 1200000000, cost: 8000000000,  needBoss: 38, color: 0x6a1aaa, spots: 0xff5aff, pool: { blobbunny: 40, sludgesnail: 35, plasmabat: 20, oozeking: 5 } },
+  { id: 'plasmaegg', world: 7, name: 'Crystal Egg', em: '💎', power: 5000000000, cost: 32000000000, needBoss: 40, color: 0x3a0a6a, spots: 0xff3aff, pool: { jellysquid: 45, purplehydra: 35, sludgetitan: 20 } },
 ];
 /* World 3 mutations: rarity decides the multiplier on the pet's bonus */
 const MUTATIONS = [
@@ -3789,6 +3789,171 @@ ARM_STYLE.push(
   /* sludge */ { base: [0x5a1a8a, { metalness: .2, roughness: .2, emissive: 0x3a0a6a, emissiveIntensity: .4 }], trim: [0xc06aff, { emissive: 0xa04aff, emissiveIntensity: 1 }], acc: [0xe0aaff, { emissive: 0xc06aff, emissiveIntensity: 1.2, transparent: true, opacity: .85 }], extra: 'slime' },
   /* plasma */ { base: [0x2a0a3a, { metalness: .45, roughness: .25 }], trim: [0xff3aff, { emissive: 0xff1aff, emissiveIntensity: 1.4 }], acc: [0x8affff, { emissive: 0x3affff, emissiveIntensity: 1.5 }], extra: 'reactor' },
 );
+
+/* ================= v58: WORLD 7 GETS ITS OWN CREATURES =================
+   Not recolored animals: brand-new pets (with new body parts) and 6 brand-new boss models. */
+
+/* ---- new pet body parts: shape 'cube', cap (mushroom), stalks (eye stalks), cyclops, tentacles, antennae, spikes ---- */
+Object.assign(PETS, {
+  goopup:      { name: 'Wobblecube',    em: '🧊', rar: 'Rare',      body: 0xb46aff, shape: 'cube', glow: 0xd08aff },
+  oozecat:     { name: 'Sporeling',     em: '🍄', rar: 'Epic',      body: 0xf0d8ff, cap: 0x8a2ad8, spots: 0xffffff },
+  grapeslime:  { name: 'Peepstalk',     em: '👀', rar: 'Legendary', body: 0x6a2ab8, stalks: 1, tentacles: 4, glow: 0xff5aff },
+  gloopdragon: { name: 'Glimmerwyrm',   em: '🐲', rar: 'Mythic',    body: 0x7a3aff, wings: 1, fly: 1, tail: 1, horn: 0x8affff, spikes: 0x8affff, glow: 0x8affff, big: 1 },
+  blobbunny:   { name: 'Fuzzmoth',      em: '🦋', rar: 'Epic',      body: 0xe0c8ff, wings: 1, fly: 1, antennae: 0xffd84a, eyesTop: 1 },
+  sludgesnail: { name: 'Bramblehog',    em: '🦔', rar: 'Epic',      body: 0x8a5a7a, ears: 'round', spikes: 0xd08aff },
+  plasmabat:   { name: 'Zappling',      em: '⚡', rar: 'Legendary', body: 0xff7aff, shape: 'cube', antennae: 0x8affff, fly: 1, glow: 0x8affff },
+  oozeking:    { name: 'Mire Monarch',  em: '👑', rar: 'Mythic',    body: 0x9a5aff, cap: 0xffd21a, spots: 0xff3aff, tentacles: 6, big: 1, glow: 0xffd21a },
+  jellysquid:  { name: 'Tentaclop',     em: '👁', rar: 'Legendary', body: 0xd08aff, cyclops: 1, tentacles: 6, fly: 1, glow: 0xffffff },
+  purplehydra: { name: 'Crystal Mantis', em: '🦗', rar: 'Mythic',   body: 0x5a2aaa, antennae: 0x8affff, spikes: 0x8affff, wings: 1, fly: 1, glow: 0x8affff },
+  sludgetitan: { name: 'Shroomzilla',   em: '👾', rar: 'Mythic',    body: 0x4a1a6a, cap: 0xff3aff, spots: 0xffd84a, cyclops: 1, big: 1, glow: 0xff3aff },
+});
+const _makePetNoParts = makePet;
+makePet = function (t, gold, pet) {
+  const g = _makePetNoParts(t, gold, pet), d = PETS[t]; if (!d) return g;
+  if (!(d.shape || d.cap || d.stalks || d.cyclops || d.tentacles || d.antennae || d.spikes)) return g;
+  const inner = g.userData.inner, body = inner.children[0], head = inner.children[1], bm = body.material, s = d.big ? 1.3 : 1;
+  const eyes = head.children.filter(m => m.isMesh && m.geometry === GEO.sphere && m.scale.x <= 0.06 && Math.abs(m.position.x) > 0.05 && m.position.z > 0.15);
+  if (d.shape === 'cube') {   // a wobbly jelly cube
+    body.geometry = GEO.box; body.scale.set(0.5 * s, 0.46 * s, 0.5 * s); body.position.y = 0.26;
+    head.children[0].geometry = GEO.box; head.children[0].scale.set(0.36, 0.34, 0.36);
+    body.material = bm.clone(); body.material.transparent = true; body.material.opacity = 0.85; body.material.roughness = 0.1;
+  }
+  if (d.stalks || d.cyclops) eyes.forEach(e => e.visible = false);
+  if (d.stalks) [-1, 1].forEach(k => {   // eyes on wiggly stalks
+    const st = mesh(GEO.cyl, bm, 0.025, 0.28, 0.025, 0.08 * k, 0.3, 0.05, false); st.rotation.z = -0.25 * k; head.add(st);
+    head.add(mesh(GEO.sphere, mat(0xffffff), 0.08, 0.08, 0.08, 0.12 * k, 0.45, 0.08, false)); head.add(mesh(GEO.sphere, mat(0x111111), 0.04, 0.04, 0.03, 0.12 * k, 0.45, 0.15, false));
+  });
+  if (d.cyclops) { head.add(mesh(GEO.sphere, mat(0xffffff), 0.11, 0.12, 0.06, 0, 0.05, 0.17, false)); head.add(mesh(GEO.sphere, mat(0x2a0a4a), 0.06, 0.07, 0.04, 0, 0.05, 0.215, false)); }
+  if (d.cap) {   // a mushroom cap with spots
+    const capM = gold ? GOLD : mat(d.cap, { roughness: 0.5 });
+    head.add(mesh(GEO.sphere, capM, 0.32, 0.16, 0.32, 0, 0.17, 0));
+    for (let i = 0; i < 6; i++) { const a = i * 1.05; head.add(mesh(GEO.sphere, mat(d.spots || 0xffffff), 0.045, 0.02, 0.045, Math.cos(a) * 0.2, 0.27, Math.sin(a) * 0.2, false)); }
+  }
+  if (d.tentacles) for (let i = 0; i < d.tentacles; i++) {   // little tentacles underneath
+    const a = i / d.tentacles * Math.PI * 2, tn = mesh(GEO.sphere, bm, 0.045, 0.16, 0.045, Math.cos(a) * 0.18 * s, 0.06, Math.sin(a) * 0.18 * s, false); tn.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); inner.add(tn);
+  }
+  if (d.antennae) [-1, 1].forEach(k => { const an = mesh(GEO.cyl, mat(0x2a1a3a), 0.012, 0.25, 0.012, 0.07 * k, 0.28, 0.02, false); an.rotation.z = -0.4 * k; head.add(an); head.add(mesh(GEO.sphere, mat(d.antennae, { emissive: d.antennae, emissiveIntensity: 0.8 }), 0.04, 0.04, 0.04, 0.13 * k, 0.4, 0.02, false)); });
+  if (d.spikes) for (let i = 0; i < 5; i++) {   // a row of crystal spikes down the back
+    const sp = mesh(GEO.cone, mat(d.spikes, { emissive: d.spikes, emissiveIntensity: 0.5, roughness: 0.1 }), 0.05, 0.16, 0.05, 0, 0.48 * s - i * 0.03, (0.05 - i * 0.08) * s, false); sp.rotation.x = -0.4 - i * 0.12; inner.add(sp);
+  }
+  return g;
+};
+
+/* ---- 6 brand-new boss models ---- */
+const purpleGoo = () => new THREE.MeshStandardMaterial({ color: 0x9a4aff, roughness: 0.15, metalness: 0.1, emissive: 0x5a1aaa, emissiveIntensity: 0.45, transparent: true, opacity: 0.93 });
+Object.assign(BOSS_LOOKS, {
+  glorp(inner, U) {   // Glorp the Hungry: a giant one-eyed blob with a huge toothy mouth and a long tongue
+    const goo = purpleGoo();
+    const body = mesh(GEO.sphere, goo, 2.2, 1.9, 2.0, 0, 2.0, 0); inner.add(body);
+    inner.add(mesh(GEO.sphere, mat(0xffffff), 0.75, 0.75, 0.5, 0, 3.3, 1.45)); const pupil = mesh(GEO.sphere, mat(0x1a0a2a), 0.36, 0.36, 0.2, 0, 3.3, 1.88, false); inner.add(pupil);
+    inner.add(mesh(GEO.box, mat(0x3a0a5a), 1.1, 0.18, 0.1, 0, 4.05, 1.55, false).rotateZ(0.12));
+    const mouth = new THREE.Group(); mouth.position.set(0, 1.85, 1.6); inner.add(mouth);
+    mouth.add(mesh(GEO.sphere, mat(0x2a0518), 1.15, 0.6, 0.35));
+    for (let i = 0; i < 7; i++) { const x = -0.9 + i * 0.3; const t1 = mesh(GEO.cone, mat(0xfff8e8), 0.1, 0.28, 0.1, x, 0.42, 0.2, false); t1.rotation.x = Math.PI; mouth.add(t1); mouth.add(mesh(GEO.cone, mat(0xfff8e8), 0.09, 0.24, 0.09, x + 0.15, -0.42, 0.2, false)); }
+    const tongue = mesh(GEO.sphere, mat(0xff5aa8, { roughness: 0.3 }), 0.4, 0.14, 0.9, 0, -0.35, 0.6); mouth.add(tongue);
+    for (let i = 0; i < 9; i++) { const a = i * 0.7; inner.add(mesh(GEO.sphere, goo, 0.2, 0.42, 0.2, Math.sin(a) * 2.1, 0.7 + (i % 3) * 0.25, Math.cos(a) * 1.9)); }
+    U.parts.armL = limb(inner, -2.1, 2.6, 0.3, 0.38, 1.0, goo); U.parts.armR = limb(inner, 2.1, 2.6, 0.3, 0.38, 1.0, goo);
+    [U.parts.armL, U.parts.armR].forEach(a => a.add(mesh(GEO.sphere, goo, 0.6, 0.5, 0.6, 0, -1.8, 0)));
+    U.radius = 2.1; U.height = 4.4;
+    U.anim = (B, dt, s, k) => {
+      const w = 1 + Math.sin(now * 4) * 0.05; body.scale.set(2.2 * w, 1.9 / w, 2.0 * w);
+      const open = s === 'smash' || s === 'special' || s === 'pulling' ? 1 : 0.3 + Math.sin(now * 2) * 0.1; mouth.scale.y += (open - mouth.scale.y) * 0.2;
+      tongue.position.z = 0.6 + Math.sin(now * 6) * 0.15 + (s === 'pulling' ? 0.8 : 0); tongue.rotation.y = Math.sin(now * 5) * 0.3;
+      pupil.position.x = Math.sin(now * 1.3) * 0.25;
+      const sw = s === 'chase' ? Math.sin(now * 5) * 0.5 : 0; U.parts.armL.rotation.x = s === 'smash' ? -2.6 * k : sw; U.parts.armR.rotation.x = s === 'smash' ? -2.6 * k : -sw;
+    };
+  },
+  grapegoliath(inner, U) {   // Grape Goliath: a walking giant bunch of grapes with vine arms and leaf armor
+    const grapeM = mat(0x6a1aaa, { roughness: 0.25, metalness: 0.1, emissive: 0x2a0a4a, emissiveIntensity: 0.3 }), grape2 = mat(0x8a3ad8, { roughness: 0.25 }), vine = mat(0x4a8a2a, { roughness: 0.7 }), leaf = mat(0x5aaa3a, { roughness: 0.6, side: THREE.DoubleSide });
+    U.parts.grapes = [];
+    for (let row = 0; row < 6; row++) { const n = 7 - row, r = 1.7 - row * 0.22, y = 0.9 + row * 0.62; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + row * 0.4; const gp = mesh(GEO.sphere, (i + row) % 3 ? grapeM : grape2, 0.55, 0.55, 0.55, Math.cos(a) * r * 0.75, y, Math.sin(a) * r * 0.6); inner.add(gp); U.parts.grapes.push(gp); } }
+    const face = new THREE.Group(); face.position.set(0, 3.4, 1.0); inner.add(face);
+    eyePair(face, 0.35, 0.1, 0.1, 0.17, 0xfff36b); [-1, 1].forEach(k => face.add(mesh(GEO.box, mat(0x2a0a3a), 0.35, 0.08, 0.06, 0.35 * k, 0.35, 0.1, false).rotateZ(0.3 * k)));
+    face.add(mesh(GEO.box, mat(0x1a0a2a), 0.55, 0.12, 0.06, 0, -0.35, 0.1, false));
+    const stem = mesh(GEO.cyl, mat(0x6a4a2a), 0.12, 0.9, 0.12, 0, 5.0, 0); stem.rotation.z = 0.3; inner.add(stem);
+    U.parts.armor = [];
+    [[0, 4.8, -0.2, 0], [-1.3, 3.0, -0.6, 0.8], [1.3, 3.0, -0.6, -0.8], [0, 2.2, -1.2, 0.2]].forEach(([x, y, z, r]) => { const l = mesh(GEO.sphere, leaf, 1.1, 0.08, 0.8, x, y, z); l.rotation.set(-0.6, 0, r); inner.add(l); U.parts.armor.push(l); });
+    U.parts.armL = limb(inner, -1.6, 3.2, 0, 0.16, 1.5, vine); U.parts.armR = limb(inner, 1.6, 3.2, 0, 0.16, 1.5, vine);
+    [U.parts.armL, U.parts.armR].forEach(a => { for (let i = 0; i < 5; i++) a.add(mesh(GEO.sphere, grapeM, 0.28, 0.28, 0.28, (i % 2 - 0.5) * 0.3, -1.9 - Math.floor(i / 2) * 0.25, (i % 3 - 1) * 0.2)); });
+    [-0.6, 0.6].forEach(x => inner.add(capsule(0.22, 0.6, vine, x, 0.4, 0)));
+    U.radius = 1.8; U.height = 5.2;
+    U.anim = (B, dt, s, k) => { U.parts.grapes.forEach((gp, i) => gp.scale.setScalar(0.55 + Math.sin(now * 3 + i) * 0.025)); const sw = s === 'chase' ? Math.sin(now * 4) * 0.6 : 0; U.parts.armL.rotation.x = sw - (s === 'smash' ? 2.4 * k : 0); U.parts.armR.rotation.x = -sw - (s === 'smash' ? 2.4 * k : 0); U.parts.armL.rotation.z = -0.3; U.parts.armR.rotation.z = 0.3; };
+  },
+  squelchslug(inner, U) {   // Squelchback Slug: a huge glossy slug with eye stalks that charges on a trail of slime
+    const skin = new THREE.MeshStandardMaterial({ color: 0xb05aff, roughness: 0.1, metalness: 0.15, emissive: 0x5a1a8a, emissiveIntensity: 0.35 }), spot = mat(0x4a0a7a), belly = mat(0xe0b0ff, { roughness: 0.4 });
+    U.parts.segs = [];
+    for (let i = 0; i < 6; i++) { const r = 1.35 - i * 0.16; const sg = mesh(GEO.sphere, skin, r, r * 0.85, r, 0, r * 0.8, 1.2 - i * 0.95); inner.add(sg); U.parts.segs.push(sg); if (i % 2 === 0) inner.add(mesh(GEO.sphere, spot, 0.25, 0.1, 0.25, 0.4, r * 1.6, 1.2 - i * 0.95, false)); }
+    inner.add(mesh(GEO.box, belly, 2.6, 0.18, 5.6, 0, 0.1, -1.1, false));
+    const head = new THREE.Group(); head.position.set(0, 1.4, 2.2); inner.add(head); head.add(mesh(GEO.sphere, skin, 1.1, 0.95, 1.0));
+    head.add(mesh(GEO.box, mat(0x2a0518), 0.9, 0.15, 0.1, 0, -0.35, 0.95, false));
+    U.parts.stalks = [-1, 1].map(k => { const st = new THREE.Group(); st.position.set(0.4 * k, 0.6, 0.3); head.add(st); st.add(mesh(GEO.cyl, skin, 0.1, 1.2, 0.1, 0, 0.6, 0)); st.add(mesh(GEO.sphere, mat(0xffffff), 0.26, 0.26, 0.26, 0, 1.3, 0)); st.add(mesh(GEO.sphere, mat(0x111111), 0.12, 0.12, 0.08, 0, 1.3, 0.22, false)); return st; });
+    [-1, 1].forEach(k => { const f = mesh(GEO.cyl, skin, 0.06, 0.5, 0.06, 0.35 * k, -0.1, 0.9); f.rotation.x = 1.2; head.add(f); });
+    U.radius = 1.8; U.height = 3.4;
+    U.anim = (B, dt, s, k) => { const sp = s === 'charge' || s === 'chase' ? 9 : 3; U.parts.segs.forEach((sg, i) => { sg.position.y = sg.scale.y * 0.95 + Math.sin(now * sp - i * 0.8) * 0.12; }); U.parts.stalks.forEach((st, i) => st.rotation.z = Math.sin(now * 3 + i * 2) * 0.35); };
+  },
+  gloommoth(inner, U) {   // Gloom Moth: a giant fuzzy moth with eye-pattern wings (only air hits!)
+    const fuzz = mat(0x6a4a8a, { roughness: 0.95 }), wingM = mat(0x8a3ad8, { side: THREE.DoubleSide, roughness: 0.7 }), ring1 = mat(0xffd84a, { side: THREE.DoubleSide, emissive: 0xffb01a, emissiveIntensity: 0.5 }), ring2 = mat(0x1a0a2a, { side: THREE.DoubleSide });
+    inner.add(capsule(0.55, 1.6, fuzz, 0, 2.8, 0)); inner.add(mesh(GEO.sphere, mat(0xe0c8ff, { roughness: 1 }), 0.7, 0.45, 0.6, 0, 3.6, 0.2));
+    const head = new THREE.Group(); head.position.set(0, 4.0, 0.4); inner.add(head); head.add(mesh(GEO.sphere, fuzz, 0.5));
+    [-1, 1].forEach(k => { head.add(mesh(GEO.sphere, mat(0x1a0a2a, { roughness: 0.1 }), 0.22, 0.26, 0.18, 0.28 * k, 0.05, 0.35)); const an = new THREE.Group(); an.position.set(0.18 * k, 0.4, 0.1); an.rotation.z = -0.5 * k; head.add(an); an.add(mesh(GEO.cyl, mat(0x3a2a4a), 0.03, 1.0, 0.03, 0, 0.5, 0)); for (let i = 0; i < 5; i++) an.add(mesh(GEO.box, mat(0x5a4a6a), 0.3 - i * 0.04, 0.03, 0.02, 0, 0.3 + i * 0.16, 0)); });
+    U.parts.wings = [-1, 1].map(k => { const w = new THREE.Group(); w.position.set(0.4 * k, 3.2, -0.1); inner.add(w);
+      w.add(mesh(GEO.sphere, wingM, 1.8, 1.4, 0.04, 1.6 * k, 0.6, 0)); w.add(mesh(GEO.sphere, wingM, 1.2, 1.0, 0.04, 1.2 * k, -0.9, 0));
+      w.add(mesh(GEO.sphere, ring1, 0.6, 0.6, 0.05, 1.9 * k, 0.7, 0.02, false)); w.add(mesh(GEO.sphere, ring2, 0.32, 0.32, 0.06, 1.9 * k, 0.7, 0.03, false)); w.add(mesh(GEO.sphere, ring1, 0.3, 0.3, 0.05, 1.3 * k, -0.9, 0.02, false)); return w; });
+    for (let i = 0; i < 3; i++) [-1, 1].forEach(k => { const lg = mesh(GEO.cyl, mat(0x2a1a3a), 0.04, 0.8, 0.04, 0.35 * k, 2.2 - i * 0.3, 0.2); lg.rotation.z = 0.8 * k; inner.add(lg); });
+    U.parts.shield = mesh(GEO.sphere, new THREE.MeshStandardMaterial({ color: 0xd08aff, transparent: true, opacity: 0.16, emissive: 0xa04aff, emissiveIntensity: 0.6, depthWrite: false }), 3.4, 2.6, 3.4, 0, 3.0, 0, false); inner.add(U.parts.shield); U.parts.shield.userData.keep = 1;
+    U.radius = 1.6; U.height = 4.6;
+    U.anim = (B, dt, s) => { U.parts.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * Math.sin(now * (s === 'rise' ? 12 : 5)) * 0.6); if (Math.random() < 0.15) burst(new THREE.Vector3(B.model.position.x + rnd(-2, 2), B.model.position.y + 3, B.model.position.z + rnd(-2, 2)), 0xffd84a, 1, 0.8, 0.08, 1, 0.8); };
+  },
+  murkhydra(inner, U) {   // Murk Hydra: a swamp beast with 3 long necks and 3 dragon heads
+    const scale = mat(0x3a1a5a, { roughness: 0.5, metalness: 0.2 }), belly = mat(0x8a5ab8, { roughness: 0.6 }), horn = mat(0xe8d8ff);
+    inner.add(mesh(GEO.sphere, scale, 2.0, 1.5, 2.2, 0, 1.8, 0)); inner.add(mesh(GEO.sphere, belly, 1.5, 1.1, 1.6, 0, 1.6, 0.6));
+    for (let i = 0; i < 6; i++) inner.add(mesh(GEO.cone, mat(0x9a5aff, { emissive: 0x6a2aff, emissiveIntensity: 0.5 }), 0.2, 0.6, 0.2, 0, 3.1 - i * 0.1, 0.6 - i * 0.55));
+    U.parts.necks = [-1, 0, 1].map(k => {
+      const n = new THREE.Group(); n.position.set(0.9 * k, 2.8, 0.8); n.rotation.z = -0.45 * k; inner.add(n);
+      for (let i = 0; i < 6; i++) n.add(mesh(GEO.sphere, scale, 0.42 - i * 0.03, 0.42 - i * 0.03, 0.42 - i * 0.03, 0, i * 0.45, i * 0.12));
+      const h = new THREE.Group(); h.position.set(0, 2.8, 0.9); n.add(h); h.add(mesh(GEO.sphere, scale, 0.55, 0.45, 0.6));
+      h.add(mesh(GEO.box, scale, 0.55, 0.3, 0.8, 0, -0.1, 0.6)); h.add(mesh(GEO.box, mat(0x2a0518), 0.5, 0.06, 0.6, 0, -0.22, 0.65, false));
+      eyePair(h, 0.25, 0.15, 0.4, 0.1, 0xff5aff); [-1, 1].forEach(j => { const hr = mesh(GEO.cone, horn, 0.08, 0.5, 0.08, 0.25 * j, 0.45, -0.2); hr.rotation.x = -0.6; h.add(hr); });
+      n.userData.head = h; return n; });
+    const tail = new THREE.Group(); tail.position.set(0, 1.5, -1.8); inner.add(tail); for (let i = 0; i < 6; i++) tail.add(mesh(GEO.sphere, scale, 0.5 - i * 0.07, 0.5 - i * 0.07, 0.5 - i * 0.07, 0, -i * 0.1, -i * 0.45));
+    [-1, 1].forEach(k => [-1, 1].forEach(j => inner.add(capsule(0.35, 0.6, scale, 1.2 * k, 0.5, 0.9 * j))));
+    U.radius = 2.2; U.height = 6.2;
+    U.anim = (B, dt, s, k) => { U.parts.necks.forEach((n, i) => { n.rotation.x = Math.sin(now * 2 + i * 2) * 0.18 - (s === 'stomp' || s === 'special' ? 0.5 * k : 0); n.rotation.y = Math.sin(now * 1.5 + i) * 0.25; n.userData.head.rotation.x = Math.sin(now * 3 + i) * 0.2; }); tail.rotation.y = Math.sin(now * 2) * 0.4; };
+  },
+  mirequeen(inner, U) {   // the Mire Queen: a giant floating jelly queen with a glowing crystal heart and a crown
+    const jelly = new THREE.MeshStandardMaterial({ color: 0xc06aff, roughness: 0.05, metalness: 0.1, emissive: 0x7a2aff, emissiveIntensity: 0.4, transparent: true, opacity: 0.72 });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.6), jelly); dome.scale.set(2.1, 2.0, 2.1); dome.position.y = 3.2; inner.add(dome);
+    inner.add(mesh(GEO.torus, mat(0xe0aaff, { emissive: 0xb04aff, emissiveIntensity: 0.6 }), 1.75, 1.75, 2.5, 0, 2.6, 0).rotateX(Math.PI / 2));
+    const core = mesh(new THREE.OctahedronGeometry(1, 0), mat(0xff5aff, { emissive: 0xff2aff, emissiveIntensity: 1.4, roughness: 0.1 }), 0.55, 0.75, 0.55, 0, 3.9, 0, false); inner.add(core);
+    eyePair(inner, 0.6, 4.3, 1.7, 0.2, 0xffffff); [-1, 1].forEach(k => inner.add(mesh(GEO.sphere, mat(0x2a0a4a), 0.1, 0.1, 0.05, 0.6 * k, 4.3, 1.9, false)));
+    const crown = new THREE.Group(); crown.position.y = 5.3; inner.add(crown);
+    crown.add(mesh(GEO.cyl, mat(0xffd21a, { metalness: 0.45, roughness: 0.25, emissive: 0x8a6a00, emissiveIntensity: 0.4 }), 0.9, 0.3, 0.9));
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; crown.add(mesh(GEO.cone, mat(0xffd21a, { metalness: 0.45, roughness: 0.25 }), 0.16, 0.6, 0.16, Math.cos(a) * 0.82, 0.45, Math.sin(a) * 0.82)); crown.add(mesh(GEO.sphere, mat(0xff3aff, { emissive: 0xff3aff, emissiveIntensity: 1 }), 0.09, 0.09, 0.09, Math.cos(a) * 0.82, 0.8, Math.sin(a) * 0.82, false)); }
+    U.parts.tents = [];
+    for (let t = 0; t < 8; t++) { const a = t / 8 * Math.PI * 2, tn = new THREE.Group(); tn.position.set(Math.cos(a) * 1.4, 2.5, Math.sin(a) * 1.4); inner.add(tn);
+      for (let i = 0; i < 6; i++) tn.add(mesh(GEO.sphere, jelly, 0.2 - i * 0.02, 0.28, 0.2 - i * 0.02, 0, -i * 0.42, 0)); tn.userData.a = a; U.parts.tents.push(tn); }
+    U.parts.armL = limb(inner, -2.0, 3.4, 0.4, 0.25, 1.6, jelly); U.parts.armR = limb(inner, 2.0, 3.4, 0.4, 0.25, 1.6, jelly);
+    [U.parts.armL, U.parts.armR].forEach(a => { for (let j = 0; j < 3; j++) { const c = mesh(GEO.cone, mat(0xffd21a, { metalness: 0.4 }), 0.1, 0.45, 0.1, (j - 1) * 0.18, -2.5, 0.1); c.rotation.x = Math.PI; a.add(c); } });
+    U.radius = 2.1; U.height = 6.0;
+    U.anim = (B, dt, s, k) => {
+      inner.position.y += Math.sin(now * 2) * 0.25 + 0.3; core.rotation.y += dt * 2; core.material.emissiveIntensity = 1.1 + Math.sin(now * 5) * 0.4;
+      U.parts.tents.forEach((tn, i) => { tn.rotation.x = Math.sin(now * 2.5 + i) * 0.35; tn.rotation.z = Math.cos(now * 2 + i) * 0.3; });
+      const pulse = 1 + Math.sin(now * 3) * 0.04; dome.scale.set(2.1 * pulse, 2.0 / pulse, 2.1 * pulse); crown.rotation.y += dt * 0.6;
+      const sw = Math.sin(now * 3) * 0.3; U.parts.armL.rotation.x = s === 'smash' || s === 'combo' ? -2.4 * k : sw; U.parts.armR.rotation.x = s === 'smash' || s === 'combo' ? -2.4 * k * ((B.combo || 0) % 2 ? 1 : 0.4) : -sw;
+    };
+  },
+});
+// the World 7 bosses use their new bodies (no more purple paint on World 4 bosses) and get new names
+[['gloopgolem', 'glorp', 'Glorp the Hungry', '👅', 'A giant one-eyed blob with a huge mouth. It slurps you in with its tongue!'],
+ ['grapescorp', 'grapegoliath', 'Grape Goliath', '🍇', 'A walking giant bunch of grapes. Leaf armor: break it with heavy hits and flip boosts. Watch for grape bombs!'],
+ ['sludgerat', 'squelchslug', 'Squelchback Slug', '🐌', 'A huge slimy slug that charges on a trail of slime. Dodge, then hit it while it is dizzy.'],
+ ['oozebat', 'gloommoth', 'Gloom Moth', '🦋', 'A giant moth with spooky eye wings. Only AIR hits work! It drops gloom dust.'],
+ ['goohydra', 'murkhydra', 'Murk Hydra', '🐉', 'Three heads, three times the trouble. Jump over its strike lines.'],
+ ['sludgeking', 'mirequeen', 'Mire Queen', '👑', 'The final boss of the whole game: a giant jelly queen with a crystal heart. She flips, pulls and floods the floor!'],
+].forEach(([id, look, name, em, note]) => { const b = BOSSES.find(x => x.id === id); if (!b) return; b.look = look; delete b.tint; b.name = name; b.em = em; b.note = note; });
+SPECIALS.gloopgolem[0] = '👅 Big Slurp'; SPECIALS.sludgerat[0] = '🐌 Slime Slide'; SPECIALS.oozebat[0] = '🦋 Gloom Dust'; SPECIALS.goohydra[0] = '🐉 Triple Bite'; SPECIALS.sludgeking[0] = '👑 Mire Flood';
+// eggs get their own names too
+[['gooegg', 'Bubble Egg', '🫧'], ['oozeegg', 'Spore Egg', '🍄'], ['plasmaegg', 'Crystal Egg', '💎']].forEach(([id, name, em]) => { const e = EGGS.find(x => x.id === id); if (e) { e.name = name; e.em = em; } });
 /* =====================================================================
    GAME FLOW: save slots → gym → arena
    ===================================================================== */
@@ -3862,7 +4027,7 @@ function victory(B) {
   const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('🔓 New boss: ' + nx.name), 1700);
   const nextWorld = { shadow: 2, shadowking: 3, pirate: 4, voidlord: 5, trex: 6, voidemperor: 7 }[B.def.id];
   if (first && nextWorld) setTimeout(() => { banner(WORLDS[nextWorld].em + ' WORLD ' + nextWorld + ' UNLOCKED!', 'Go through the World Portal to ' + WORLDS[nextWorld].name, 3500); updateWorldPortal(); }, 1700);
-  if (first && B.def.id === 'sludgeking') setTimeout(() => toast('👑 You beat the Purple Sludge King! You are the champion of ALL 7 worlds!', 6000), 2600);
+  if (first && B.def.id === 'sludgeking') setTimeout(() => toast('👑 You beat the Mire Queen! You are the champion of ALL 7 worlds!', 6000), 2600);
   const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0) || (B.def.id === 'shadowking' && e.world === 3 && e.needBoss < 0) || (B.def.id === 'pirate' && e.world === 4 && e.needBoss < 0) || (B.def.id === 'voidlord' && e.world === 5 && e.needBoss < 0) || (B.def.id === 'trex' && e.world === 6 && e.needBoss < 0) || (B.def.id === 'voidemperor' && e.world === 7 && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
   saveGame(); setTimeout(() => leaveArena(), 1600);
 }
