@@ -613,8 +613,7 @@ function worldOpen(f, w) { return (WORLD_KEY[w] && !!f.beaten[WORLD_KEY[w]]) || 
 function worldBosses(w) { return BOSSES.map((b, i) => i).filter(i => (BOSSES[i].world || 1) === w); }
 function bossUnlocked(f, i) {
   const w = BOSSES[i].world || 1, list = worldBosses(w), k = list.indexOf(i);
-  if (!worldOpen(f, w)) return false;
-  return k === 0 || !!f.beaten[BOSSES[list[k - 1]].id] || !!f.beaten[BOSSES[i].id];
+  return worldOpen(f, w);   // v68: every boss in a world you've opened can be fought, in any order
 }
 function bossesBeaten(f) { let n = 0; for (const b of BOSSES) if (f.beaten[b.id]) n++; return n; }
 function attackUnlocked(f, id) { return true; }   // (all attacks are yours now)
@@ -2221,7 +2220,7 @@ $('hatch-ok').onclick = () => { $('hatch').classList.add('hide'); afterPets(); }
 
 function openBosses() {
   const beaten = bossesBeaten(S), pw = power(S);
-  openModal(`<h2>⚔ Boss Fights</h2><p>Your strength: <b>💪 ${fmt(pw)}</b>. Beat a boss to earn 🏆 wins (you can fight them again for more). Each new boss unlocks a new attack!</p>
+  openModal(`<h2>⚔ Boss Fights</h2><p>Your strength: <b>💪 ${fmt(pw)}</b>. Fight any boss in this world, in any order — the red button means it's probably too strong for you right now. Beat the last boss to open the next world.</p>
     ${S.world > 1 ? '<p>' + WORLDS[S.world].em + ' <b>' + WORLDS[S.world].name + '</b> bosses</p>' : ''}${BOSSES.map((b, i) => { if ((b.world || 1) !== (S.world || 1)) return ''; const locked = !bossUnlocked(S, i); const n = S.beaten[b.id] || 0; const ready = pw >= b.rec;
       return `<div class="boss ${locked ? 'locked' : ''}"><div class="em">${b.em}</div><div class="grow"><h3>${b.name}</h3><div class="note">${b.note}</div>
       <div class="note">Suggested strength: <b style="color:${ready ? '#7dff8a' : '#ff8a6b'}">${fmt(b.rec)}</b> · Reward: <b>🏆 ${b.wins}</b>${n ? ' · Beaten ' + n + '×' : ''}</div></div>
@@ -2789,7 +2788,7 @@ function trailFor(id, pos, moving, dt) {
   const l = textSprite('🛒 TROPHY SHOP', 0.75, '#ff8ad1', '#0d1220cc'); l.position.set(0, 3.6, 0); g.add(l);
   STATIONS.push({ id: 'shop', name: '🛒 Trophy Shop', x: 3, z: 18.2, r: 2.4 }); SOLIDS.push({ x: 3, z: 20, r: 0, box: [1.2, 19.3, 4.8, 20.7] });
 })();
-const ARM_CAP = 200;   // v63: the strongest an arm can be straight out of a chest
+const ARM_CAP = 1000;   // v68: the strongest an arm can be straight out of a chest (Legendary from the last chest)
 
 /* ================= CHESTS, KEYS & ARMS =================
    Every boss drops a key. Each key opens one chest of its kind. A chest spins through
@@ -2819,7 +2818,9 @@ TUNE.armGrow = 1.8;    // each better chest's arms are 1.8× stronger
 function bossKeyTier(i) { return clamp(Math.floor(i / 3), 0, CHESTS.length - 1); }
 TUNE.armFuse = 1.5;   // fusing 3 of the same arm → 1 arm with 1.5× the boost
 // each fusion multiplies the arm's whole number by 1.5 (e.g. ×1.44 → ×2.16)
-function armBonus(t, r, f) { return Math.min(ARM_CAP, 1 + TUNE.armBase * Math.pow(TUNE.armGrow, t) * ARM_RAR[r].f) * Math.pow(TUNE.armFuse, f || 0) - 1; }   // v63: an arm from a chest is at most ×200; fusing can go past that
+// v68: grows smoothly from ×1.05 (Common Copper) to ×1000 (Legendary from the last chest): each chest ≈ ×1.35, each rarity step ≈ ×1.16
+function armBase(t, r) { const top = CHESTS.length - 1 + 2, s = clamp((t + r * 0.5) / top, 0, 1); return Math.exp(Math.log(1.05) + (Math.log(ARM_CAP) - Math.log(1.05)) * s); }
+function armBonus(t, r, f) { return armBase(t, r) * Math.pow(TUNE.armFuse, f || 0) - 1; }   // v63: an arm from a chest is at most ×200; fusing can go past that
 function keyBonus(k) { const a = armParse(k); return armBonus(a.t, a.r, a.f); }
 function armKey(t, r) { return t + '_' + r; }
 function armParse(k) { const [t, r, f] = String(k).split('_').map(Number); return { t, r, f: f || 0 }; }
@@ -5111,7 +5112,7 @@ function victory(B) {
   const first = !S.beaten[B.def.id]; S.beaten[B.def.id] = (S.beaten[B.def.id] || 0) + 1; const got = Math.round(B.def.wins * (1 + 0.25 * upLv(S, 'trophy')) * bossEarnMult(S)); S.wins += got; S.totalWins += got;
   const newAtk = null;
   banner('VICTORY!', '+' + fmt(got) + ' 🏆 wins' + (newAtk ? ' · New attack: ' + ATTACKS[newAtk].name + '!' : ''), 1500);
-  const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('🔓 New boss: ' + nx.name), 1700);
+  const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('➡ Next up: ' + nx.name), 1700);
   const nextWorld = { shadow: 2, shadowking: 3, pirate: 4, voidlord: 5, trex: 6, voidemperor: 7, sludgeking: 8, omegaprime: 9, frostking: 10, vampirelord: 11 }[B.def.id];
   if (first && nextWorld) setTimeout(() => { banner(WORLDS[nextWorld].em + ' WORLD ' + nextWorld + ' UNLOCKED!', 'Go through the World Portal to ' + WORLDS[nextWorld].name, 3500); updateWorldPortal(); }, 1700);
   if (first && B.def.id === 'finalglitch') setTimeout(() => toast('👾 You beat The Final Glitch! You are the champion of ALL 11 worlds!', 6000), 2600);
@@ -6070,5 +6071,82 @@ function openSecrets() { openModal(`<h2>🔍 World Secrets</h2><p class="note">E
   <button class="btn ghost" onclick="closeModal()">Close</button>`); }
 openMenu = (function (prev) { return function () { prev(); const c = $('modal-c'); if (!c) return; const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = `🔍 Secrets (${Object.keys((S && S.secrets) || {}).length}/11)`; b.onclick = openSecrets; const first = c.querySelector('button'); if (first) first.parentNode.insertBefore(b, first); }; })(openMenu);
 setTimeout(buildPlats, 1500);
+
+/* ================= v68: TROPHY BAR + REBIRTH LOOKS ================= */
+
+/* ---- 🏆 a bar that fills with trophies; when it's full you can rebirth ---- */
+const TBAR = document.createElement('div');
+TBAR.style.cssText = 'position:fixed;z-index:4;width:230px;transform:translateX(-50%);cursor:pointer;display:none;font:800 11px system-ui;color:#fff;text-align:center;user-select:none';
+TBAR.innerHTML = '<div id="tb-out" style="height:16px;border-radius:9px;background:#0d1220dd;border:2px solid #ffd84a66;overflow:hidden;position:relative"><div id="tb-in" style="height:100%;width:0;background:linear-gradient(90deg,#ffb81a,#ffd84a);transition:width .3s"></div><div id="tb-txt" style="position:absolute;inset:0;line-height:12px;text-shadow:0 1px 2px #000"></div></div>';
+TBAR.title = 'Fill the bar with trophies to rebirth'; TBAR.onclick = () => { if (S && typeof openRebirth === 'function') openRebirth(); };
+document.body.appendChild(TBAR);
+const tbStyle = document.createElement('style'); tbStyle.textContent = '@keyframes tbpulse{0%,100%{box-shadow:0 0 6px #ffd84a,0 0 0 #ffd84a}50%{box-shadow:0 0 18px #ffd84a,0 0 30px #ff9a1a}} .tb-ready #tb-out{animation:tbpulse 1s infinite;border-color:#fff} .tb-ready #tb-in{background:linear-gradient(90deg,#ff5ad1,#ffd84a,#5ee07a,#4aa8ff,#c06aff)!important}'; document.head.appendChild(tbStyle);
+function drawTrophyBar() {
+  const w = $('wins'); if (!S || !w || MODE === 'menu' || MODE === 'slots' || w.offsetParent === null) { TBAR.style.display = 'none'; return; }
+  const r = w.getBoundingClientRect(); TBAR.style.display = 'block'; TBAR.style.left = (r.left + r.width / 2) + 'px'; TBAR.style.top = (r.bottom + 4) + 'px';
+  const cost = rebirthCost(S), have = S.wins || 0, k = Math.min(1, have / cost), ready = have >= cost;
+  $('tb-in').style.width = (k * 100).toFixed(1) + '%';
+  $('tb-txt').textContent = ready ? '♻ REBIRTH READY! — click' : `♻ Rebirth ${fmt(have)} / ${fmt(cost)} 🏆`;
+  TBAR.classList.toggle('tb-ready', ready);
+  if (ready && !drawTrophyBar.told) { drawTrophyBar.told = true; toast('♻ Your trophy bar is full — you can rebirth! Click the bar.', 4500); sfx('coin'); }
+  if (!ready) drawTrophyBar.told = false;
+}
+setInterval(drawTrophyBar, 400);
+
+/* ---- ✨ rebirth looks: the more you rebirth, the cooler you look ---- */
+const REB_LOOKS = [
+  { n: 1,   id: 'bronze',  name: '🥉 Bronze Ring',     col: 0xcd7f32 },
+  { n: 3,   id: 'silver',  name: '🥈 Silver Sparkle',  col: 0xd8e0f0 },
+  { n: 5,   id: 'gold',    name: '🥇 Golden Glow',     col: 0xffd84a },
+  { n: 10,  id: 'fire',    name: '🔥 Fire Aura',       col: 0xff6a1a },
+  { n: 20,  id: 'storm',   name: '⚡ Storm Aura',      col: 0x5ad8ff },
+  { n: 35,  id: 'rainbow', name: '🌈 Rainbow Aura',    col: 0xffffff },
+  { n: 50,  id: 'galaxy',  name: '🌌 Galaxy Aura',     col: 0xa86aff },
+  { n: 75,  id: 'wings',   name: '🪽 Light Wings',     col: 0xfff4c8 },
+  { n: 100, id: 'god',     name: '👑 Legend Halo',     col: 0xffd84a },
+];
+function rebLook(f) { let L = null; for (const x of REB_LOOKS) if ((f.rebirths || 0) >= x.n) L = x; return L; }
+function rebLookIdx(f) { const L = rebLook(f); return L ? REB_LOOKS.indexOf(L) : -1; }
+const auraM = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+function buildAura(i) {
+  const g = new THREE.Group(); g.userData.noStand = 1; const L = REB_LOOKS[i]; if (!L) return g; g.userData.i = i;
+  const ringAt = (y, r, c, th) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, th || 0.04, 8, 40), auraM(c)); m.rotation.x = Math.PI / 2; m.position.y = y; g.add(m); return m; };
+  g.userData.rings = [ringAt(0.05, 0.75, L.col, 0.05)];                       // everyone with a look gets a ring at the feet
+  if (i >= 1) g.userData.rings.push(ringAt(0.05, 0.95, L.col, 0.025));
+  if (i >= 2) { const glow = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), auraM(L.col)); glow.material.opacity = 0.12; glow.scale.set(0.75, 1.25, 0.75); glow.position.y = 1.1; g.add(glow); g.userData.glow = glow; }
+  if (i >= 6) { g.userData.orbs = []; for (let k = 0; k < 6; k++) { const o = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), auraM(k % 2 ? 0xffffff : 0xa86aff)); g.add(o); g.userData.orbs.push(o); } }
+  if (i >= 7) { g.userData.wings = [-1, 1].map(s => { const w = new THREE.Group(); w.position.set(0.15 * s, 1.55, -0.25); g.add(w);
+      for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.9 - k * 0.15, 0.22), auraM(0xfff4c8)); f.position.set((0.45 + k * 0.05) * s, 0.25 - k * 0.2, 0); f.rotation.z = (0.5 - k * 0.25) * s; w.add(f); } return w; }); }
+  if (i >= 8) { const halo = ringAt(2.45, 0.35, 0xffd84a, 0.05); halo.rotation.x = Math.PI / 2 - 0.2; g.userData.halo = halo; }
+  return g;
+}
+let AURA = null, AURA_FOR = null, auraT = 0;
+(function tick() { requestAnimationFrame(tick);
+  if (!S || !ME.model || MODE === 'menu') return;
+  const i = rebLookIdx(S);
+  if (!AURA || AURA_FOR !== ME.model || AURA.userData.i !== i) { if (AURA && AURA.parent) AURA.parent.remove(AURA); AURA = buildAura(i); AURA.userData.i = i; ME.model.add(AURA); AURA_FOR = ME.model; }
+  if (i < 0) return; const L = REB_LOOKS[i], t = performance.now() / 1000; auraT += 1 / 60;
+  AURA.visible = ME.model.visible;
+  AURA.userData.rings.forEach((r, k) => { r.rotation.z = t * (k ? -1.5 : 1); const s = 1 + Math.sin(t * 3 + k) * 0.06; r.scale.set(s, s, s); });
+  if (L.id === 'rainbow' || i >= 5) AURA.userData.rings.forEach((r, k) => r.material.color.setHSL((t * 0.3 + k * 0.3) % 1, 1, 0.6));
+  if (AURA.userData.glow) { AURA.userData.glow.material.opacity = 0.1 + Math.sin(t * 4) * 0.04; if (i >= 5) AURA.userData.glow.material.color.setHSL((t * 0.2) % 1, 1, 0.6); }
+  if (AURA.userData.orbs) AURA.userData.orbs.forEach((o, k) => { const a = t * 1.6 + k * Math.PI / 3; o.position.set(Math.cos(a) * 0.9, 0.6 + (k % 3) * 0.55 + Math.sin(t * 2 + k) * 0.1, Math.sin(a) * 0.9); o.rotation.y = t * 3; });
+  if (AURA.userData.wings) AURA.userData.wings.forEach((w, k) => w.rotation.y = (k ? -1 : 1) * (0.35 + Math.sin(t * 3) * 0.25));
+  if (AURA.userData.halo) AURA.userData.halo.position.y = 2.45 + Math.sin(t * 2) * 0.05;
+  // little particles around you
+  if (auraT > (i >= 3 ? 0.06 : 0.25)) { auraT = 0; const p = ME.pos.clone().add(new THREE.Vector3(rnd(-0.5, 0.5), rnd(0.1, 1.8), rnd(-0.5, 0.5)));
+    if (L.id === 'fire') burst(p, Math.random() < 0.5 ? 0xff6a1a : 0xffd84a, 1, 1.2, 0.09, -3, 0.6);
+    else if (L.id === 'storm') burst(p, Math.random() < 0.5 ? 0x5ad8ff : 0xffffff, 1, 4, 0.05, 0, 0.25);
+    else burst(p, i >= 5 ? new THREE.Color().setHSL(Math.random(), 1, 0.6).getHex() : L.col, 1, 0.8, 0.05, -1, 0.7); }
+})();
+
+// list the looks in the Rebirth menu, and celebrate a new one
+openRebirth = (function (prev) { return function () { prev(); const c = $('modal-c'); if (!c || !S || c.querySelector('#reblooks')) return;
+  const box = document.createElement('div'); box.id = 'reblooks'; box.style.cssText = 'margin-top:10px;padding:10px;border-radius:12px;background:#ffffff10';
+  const cur = rebLookIdx(S), next = REB_LOOKS[cur + 1];
+  box.innerHTML = `<b>✨ Rebirth looks</b> — the more you rebirth, the cooler you look!<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${REB_LOOKS.map((L, i) => `<span style="padding:4px 8px;border-radius:8px;background:${i <= cur ? '#ffd84a33' : '#0003'};border:1px solid ${i === cur ? '#ffd84a' : '#fff2'};opacity:${i <= cur ? 1 : 0.55}">${L.name} <small>${i <= cur ? '✅' : '♻ ' + L.n}</small></span>`).join('')}</div>${next ? `<p class="note">Next look at ${next.n} rebirths: ${next.name}</p>` : '<p class="note">You have every look! 👑</p>'}`;
+  c.appendChild(box); }; })(openRebirth);
+let LAST_LOOK = null, LAST_LS = null;
+setInterval(() => { if (!S) return; const i = rebLookIdx(S); if (LAST_LS !== S) { LAST_LS = S; LAST_LOOK = i; } if (LAST_LOOK !== null && i > LAST_LOOK && MODE !== 'menu') { banner('✨ NEW LOOK!', REB_LOOKS[i].name + ' — you look way cooler now', 2600); sfx('win'); } LAST_LOOK = i; }, 500);
 </script>
 </body></html>
