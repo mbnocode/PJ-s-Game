@@ -531,6 +531,8 @@ function petMutTag(p) {   // the mutation shows on its own line under the name, 
 function petName(p) { const m = p.m && MUTATIONS.find(x => x.id === p.m); return (p.g ? 'Golden ' : '') + PETS[p.t].name + (p.f ? ' ⚡' + (p.f + 1) : ''); }
 function rebirthMult(f) { return 1 + (f.rebirths || 0) * TUNE.rebirthBonus; }
 // v40: rebirths cost 🏆 trophies (spent), 50 for the first, ×1.5 more each rebirth; ×5 / ×10 cost the sum of 5 / 10 in a row
+// v60: every rebirth also gives +10% boss trophies
+function bossEarnMult(f) { return 1 + 0.1 * (f.rebirths || 0); }
 function rebirthCost(f, n) { let c = 0; const r = f.rebirths || 0; for (let k = 0; k < (n || 1); k++) c += TUNE.rebirthTrophies * Math.pow(TUNE.rebirthTrophyGrow, r + k); return Math.round(c); }
 function rebirthNeed(f, n) { return TUNE.rebirthNeed * Math.pow(TUNE.rebirthGrow, (f.rebirths || 0) + (n || 1) - 1); }   // n = how many rebirths at once (1, 5 or 10)
 function petMult(f) { let m = 1; for (const i of f.equipped) { const p = f.pets[i]; if (p) m += petBonus(p); } return m; }
@@ -1867,11 +1869,11 @@ function drawRebirth(tab, msg) {
   }
   const pw2 = power(S);
   openModal(`<h2>♻ Rebirth</h2>${tabs}${msg ? `<div class="panel" style="border-color:#ffd84a;margin-bottom:10px;font-weight:800">${msg}</div>` : ''}
-    <p>Rebirths: <b>${r}</b> · training boost now <b>×${fmt(rebirthMult(S))}</b> · tokens <b>${tk} ♻</b> · your trophies <b>🏆 ${fmt(S.wins)}</b></p>
+    <p>Rebirths: <b>${r}</b> · training boost now <b>×${fmt(rebirthMult(S))}</b> · boss trophies <b>+${Math.round((bossEarnMult(S) - 1) * 100)}%</b> · tokens <b>${tk} ♻</b> · your trophies <b>🏆 ${fmt(S.wins)}</b></p>
     <p class="note">Rebirthing starts you over with 0 Punch, Arms and Back. Rebirths cost 🏆 trophies. You keep the rest of your trophies, and your pets, eggs, arms, keys, beaten bosses, worlds, upgrades and items. Bigger rebirths count as 5 or 10 at once and cost the same as 5 or 10 rebirths in a row.</p>
     ${[1, 5, 10].map(n => { const need = rebirthCost(S, n), ok = S.wins >= need;
       return `<div class="boss"><div class="em">${n === 1 ? '♻' : n === 5 ? '🌟' : '💫'}</div><div class="grow"><h3>${n === 1 ? 'Rebirth' : 'Rebirth ×' + n}</h3>
-        <div class="note">+${n} rebirth${n > 1 ? 's' : ''} → training <b>×${fmt(rebirthMult(S) + TUNE.rebirthBonus * n)}</b> · +${n} ♻ token${n > 1 ? 's' : ''}</div>
+        <div class="note">+${n} rebirth${n > 1 ? 's' : ''} → training <b>×${fmt(rebirthMult(S) + TUNE.rebirthBonus * n)}</b> · boss trophies <b>+${Math.round((bossEarnMult(S) - 1 + 0.1 * n) * 100)}%</b> · +${n} ♻ token${n > 1 ? 's' : ''}</div>
         <div class="note">Costs 🏆 <b style="color:${ok ? '#7dff8a' : '#ff8a6b'}">${fmt(need)}</b></div></div>
         <button class="btn" ${ok ? '' : 'disabled'} onclick="doRebirth(${n})">${ok ? 'Rebirth' + (n > 1 ? ' ×' + n : '') : '🔒'}</button></div>`; }).join('')}`);
 }
@@ -4523,7 +4525,7 @@ function startBoss(i, coop) {
 function updateBossBar() { if (!BOSS) return; $('bb-hp').style.width = (BOSS.hp / BOSS.maxHp * 100) + '%'; if (BOSS.maxArmor) $('bb-arm').style.width = (BOSS.armor / BOSS.maxArmor * 100) + '%'; }
 function victory(B) {
   if (!MATCH || MATCH.state === 'over') return; MATCH.state = 'over';
-  const first = !S.beaten[B.def.id]; S.beaten[B.def.id] = (S.beaten[B.def.id] || 0) + 1; const got = Math.round(B.def.wins * (1 + 0.25 * upLv(S, 'trophy'))); S.wins += got; S.totalWins += got;
+  const first = !S.beaten[B.def.id]; S.beaten[B.def.id] = (S.beaten[B.def.id] || 0) + 1; const got = Math.round(B.def.wins * (1 + 0.25 * upLv(S, 'trophy')) * bossEarnMult(S)); S.wins += got; S.totalWins += got;
   const newAtk = null;
   banner('VICTORY!', '+' + fmt(got) + ' 🏆 wins' + (newAtk ? ' · New attack: ' + ATTACKS[newAtk].name + '!' : ''), 1500);
   const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('🔓 New boss: ' + nx.name), 1700);
