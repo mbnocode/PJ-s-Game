@@ -226,7 +226,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const escH = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = n => n >= 1e36 ? (n / 1e36).toExponential(1).replace('e+', 'e') + 'Ud' : n >= 1e33 ? (n / 1e33).toFixed(1) + 'Dc' : n >= 1e30 ? (n / 1e30).toFixed(1) + 'No' : n >= 1e27 ? (n / 1e27).toFixed(1) + 'Oc' : n >= 1e24 ? (n / 1e24).toFixed(1) + 'Sp' : n >= 1e21 ? (n / 1e21).toFixed(1) + 'Sx' : n >= 1e18 ? (n / 1e18).toFixed(1) + 'Qi' : n >= 1e15 ? (n / 1e15).toFixed(1) + 'Qa' : n >= 1e12 ? (n / 1e12).toFixed(1) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n));
+const GYM_H = 16;   // how tall the gym walls and ceiling are
+const fmt = n => n >= 1e48 ? n.toExponential(1).replace('e+', 'e') : n >= 1e45 ? (n / 1e45).toFixed(1) + 'Qd' : n >= 1e42 ? (n / 1e42).toFixed(1) + 'Td' : n >= 1e39 ? (n / 1e39).toFixed(1) + 'Dd' : n >= 1e36 ? (n / 1e36).toFixed(1) + 'Ud' : n >= 1e33 ? (n / 1e33).toFixed(1) + 'Dc' : n >= 1e30 ? (n / 1e30).toFixed(1) + 'No' : n >= 1e27 ? (n / 1e27).toFixed(1) + 'Oc' : n >= 1e24 ? (n / 1e24).toFixed(1) + 'Sp' : n >= 1e21 ? (n / 1e21).toFixed(1) + 'Sx' : n >= 1e18 ? (n / 1e18).toFixed(1) + 'Qi' : n >= 1e15 ? (n / 1e15).toFixed(1) + 'Qa' : n >= 1e12 ? (n / 1e12).toFixed(1) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n));
 function angDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
 
 /* ---------------- TUNE: all the game numbers ---------------- */
@@ -247,7 +248,7 @@ const TUNE = {
   levelBonus: 0.25,                               // each weight level adds +25% per rep on top of the weight (level 10 = ×3.5)
   unlockAt: 50,                                   // next weight unlocks when that stat ≥ 50 × the new weight
   repTime: 1,                                     // training is automatic: one rep every 1 s
-  worldTrain: [1, 1, 2, 4, 8, 16, 32, 64, 128],                // training boost in each world: 1, 2, 4, 8, 16
+  worldTrain: [1, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024],                // training boost in each world: 1, 2, 4, 8, 16
   rebirthNeed: 200000, rebirthTrophies: 50 / 1.2, rebirthTrophyGrow: 1.5, rebirthGrow: 2,            // first rebirth at 200K strength, each next one needs 2× more (×5 and ×10 rebirths need what the 5th / 10th would)
   rebirthBonus: 1,                                // each rebirth = +100% training forever
   fuseBoost: 2.5, fuseMax: 5,                     // World 2 Pet Fusion: 2 same pets → 1 pet with 2.5× bonus (up to level 5)
@@ -329,12 +330,33 @@ const BOSSES = [
   { id: 'roborhino',   world: 8, ai: 'bull',   look: 'roborhino',   special: 'trail', fx: 0x3ab8ff, name: 'Rocket Rhino',  em: '🦏', hp: 1, dmg: 1, rec: 1, wins: 20000000000, color: 0x4a5a7a, arena: 0x3ab8ff, note: 'A metal rhino with rocket boosters. Dodge the charge, then hit it while it is dizzy.' },
   { id: 'mechtitan',   world: 8, ai: 'titan',  look: 'mechtitan',   special: 'shots', fx: 0xff5a1a, name: 'Mech Titan',    em: '🦾', hp: 1, dmg: 1, rec: 1, wins: 35000000000, color: 0x5a5f6c, arena: 0xff5a1a, note: 'A giant walking battle mech with missile pods. Jump over its shockwaves!' },
   { id: 'omegaprime',  world: 8, ai: 'shadow', look: 'omegaprime',  special: 'pull',  fx: 0x3affff, name: 'Omega Prime',   em: '🤖', hp: 3.75e29, dmg: 4.2e26, rec: 2.5e28, wins: 60000000000, color: 0x1a1f2c, arena: 0x3affff, note: 'The final boss of the whole game: the ultimate cyborg with an energy sword and jet wings. It flips!' },
+  // ---- WORLD 9: Frozen Peaks (after Omega Prime) ----
+  { id: 'yeti', world: 9, ai: 'sam', look: 'yeti', special: 'pull', fx: 0x8ad8ff, name: 'Yeti', em: '🦍', hp: 1, dmg: 1, rec: 1, wins: 100000000000, color: 0xe8f4ff, arena: 0x8ad8ff, note: 'A huge furry snow monster. It pulls you in with a blizzard!' },
+  { id: 'icephoenix', world: 9, ai: 'sky', look: 'icephoenix', special: 'shots', fx: 0x5ab8ff, name: 'Ice Phoenix', em: '🐦', hp: 1, dmg: 1, rec: 1, wins: 170000000000, color: 0x8ad8ff, arena: 0x5ab8ff, note: 'A flying bird made of ice. Only AIR hits work!' },
+  { id: 'frostturtle', world: 9, ai: 'turtle', look: 'frostturtle', special: 'webs', fx: 0x8affff, name: 'Frost Turtle', em: '🐢', hp: 1, dmg: 1, rec: 1, wins: 300000000000, color: 0x4a8aaa, arena: 0x8affff, note: 'Its shell is covered in ice crystals. Break the crystal armor with heavy hits and flip boosts!' },
+  { id: 'mammoth', world: 9, ai: 'bull', look: 'mammoth', special: 'trail', fx: 0xbde8ff, name: 'Woolly Mammoth', em: '🦣', hp: 1, dmg: 1, rec: 1, wins: 500000000000, color: 0x8a5a3a, arena: 0xbde8ff, note: 'A giant mammoth that charges and slides on the ice. Dodge, then hit it while it is dizzy.' },
+  { id: 'icegolem', world: 9, ai: 'titan', look: 'icegolem', special: 'shots', fx: 0x5ad8ff, name: 'Ice Golem', em: '🧊', hp: 1, dmg: 1, rec: 1, wins: 850000000000, color: 0xbde8ff, arena: 0x5ad8ff, note: 'A giant made of ice blocks with a glowing heart. Jump over its shockwaves!' },
+  { id: 'frostking', world: 9, ai: 'shadow', look: 'frostking', special: 'pull', fx: 0x8affff, name: 'Frost King', em: '👑', hp: 3.75e32, dmg: 4.2e29, rec: 2.5e31, wins: 1400000000000, color: 0xd8f0ff, arena: 0x8affff, note: 'The king of winter. He freezes the floor, flips, and throws icicles!' },
+  // ---- WORLD 10: Haunted Castle (after the Frost King) ----
+  { id: 'pumpkingiant', world: 10, ai: 'sam', look: 'pumpkingiant', special: 'pull', fx: 0xff7a1a, name: 'Pumpkin Giant', em: '🎃', hp: 1, dmg: 1, rec: 1, wins: 2400000000000, color: 0xff7a1a, arena: 0xff7a1a, note: 'A giant jack-o-lantern with a glowing grin. It pulls you toward its vines!' },
+  { id: 'livingarmor', world: 10, ai: 'turtle', look: 'livingarmor', special: 'webs', fx: 0x8a5aff, name: 'Living Armor', em: '🛡', hp: 1, dmg: 1, rec: 1, wins: 4000000000000, color: 0x8a92a6, arena: 0x8a5aff, note: 'An empty suit of armor that walks by itself! Break its armor with heavy hits.' },
+  { id: 'ghostbride', world: 10, ai: 'sky', look: 'ghostbride', special: 'shots', fx: 0xc0a8ff, name: 'Ghost Bride', em: '👻', hp: 1, dmg: 1, rec: 1, wins: 7000000000000, color: 0xe8e8ff, arena: 0xc0a8ff, note: 'A floating ghost in a long veil. Only AIR hits work!' },
+  { id: 'werewolf', world: 10, ai: 'bull', look: 'werewolf', special: 'trail', fx: 0xd8d8ff, name: 'Werewolf', em: '🐺', hp: 1, dmg: 1, rec: 1, wins: 12000000000000, color: 0x4a3a3a, arena: 0xd8d8ff, note: 'It howls and charges at full speed. Dodge, then hit it while it is dizzy.' },
+  { id: 'skeledragon', world: 10, ai: 'titan', look: 'skeledragon', special: 'shots', fx: 0x5aff8a, name: 'Skeleton Dragon', em: '🦴', hp: 1, dmg: 1, rec: 1, wins: 20000000000000, color: 0xe8e0d0, arena: 0x5aff8a, note: 'A giant dragon made of bones with green ghost fire. Jump over its shockwaves!' },
+  { id: 'vampirelord', world: 10, ai: 'shadow', look: 'vampirelord', special: 'pull', fx: 0xff1a3a, name: 'Vampire Lord', em: '🧛', hp: 3.75e35, dmg: 4.2e32, rec: 2.5e34, wins: 35000000000000, color: 0x1a0a14, arena: 0xff1a3a, note: 'The master of the castle. He turns into bats, flips, and drains your health!' },
+  // ---- WORLD 11: Pixel World (after the Vampire Lord) ----
+  { id: 'blockgolem', world: 11, ai: 'sam', look: 'blockgolem', special: 'pull', fx: 0x5aff5a, name: 'Block Golem', em: '🧱', hp: 1, dmg: 1, rec: 1, wins: 60000000000000, color: 0x8a6a4a, arena: 0x5aff5a, note: 'A giant made of blocks. It pulls you in, block by block!' },
+  { id: 'shieldbot', world: 11, ai: 'turtle', look: 'shieldbot', special: 'webs', fx: 0x5a8aff, name: 'Shield Bot', em: '🛡', hp: 1, dmg: 1, rec: 1, wins: 100000000000000, color: 0x5a8aff, arena: 0x5a8aff, note: 'A blocky robot hiding behind square shields. Break them with heavy hits!' },
+  { id: 'glitchbull', world: 11, ai: 'bull', look: 'glitchbull', special: 'trail', fx: 0xff3aff, name: 'Glitch Bull', em: '🐂', hp: 1, dmg: 1, rec: 1, wins: 170000000000000, color: 0xff3aff, arena: 0xff3aff, note: 'A pixel bull that glitches as it charges. Dodge, then hit it while it is dizzy.' },
+  { id: 'arcademachine', world: 11, ai: 'titan', look: 'arcademachine', special: 'shots', fx: 0xffd84a, name: 'Mega Arcade', em: '🕹', hp: 1, dmg: 1, rec: 1, wins: 300000000000000, color: 0x3a1a8a, arena: 0xffd84a, note: 'A giant arcade machine that came to life! Jump over its shockwaves.' },
+  { id: 'pixeldragon', world: 11, ai: 'sky', look: 'pixeldragon', special: 'shots', fx: 0x3aff6a, name: 'Pixel Dragon', em: '🐉', hp: 1, dmg: 1, rec: 1, wins: 500000000000000, color: 0x3aff6a, arena: 0x3aff6a, note: 'A blocky flying dragon. Only AIR hits work!' },
+  { id: 'finalglitch', world: 11, ai: 'shadow', look: 'finalglitch', special: 'pull', fx: 0xff3aff, name: 'The Final Glitch', em: '👾', hp: 3.75e38, dmg: 4.2e35, rec: 2.5e37, wins: 850000000000000, color: 0x1a1a1a, arena: 0xff3aff, note: 'The final boss of the whole game: a fighter made of broken pixels. It teleports, flips and splits apart!' },
 ];
 
 BOSSES.forEach(b => { b.hp *= TUNE.bossPower; b.dmg *= TUNE.bossPower; b.rec *= TUNE.bossPower; });
 // each world's first boss is a little easier (80%) than the previous world's final boss; the bosses in between go up smoothly to that world's final boss
-[1, 2, 3, 4, 5, 6, 7, 8].forEach(w => { const L = BOSSES.filter(b => (b.world || 1) === w), W = L.map(b => b.wins).sort((a, b) => a - b); L.forEach((b, i) => b.wins = W[i]); });
-[2, 3, 4, 5, 6, 7, 8].forEach(w => {
+[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach(w => { const L = BOSSES.filter(b => (b.world || 1) === w), W = L.map(b => b.wins).sort((a, b) => a - b); L.forEach((b, i) => b.wins = W[i]); });
+[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach(w => {
   const list = BOSSES.filter(b => b.world === w), prev = BOSSES.filter(b => b.world === w - 1).pop(), first = list[0], last = list[list.length - 1];
   ['hp', 'dmg', 'rec'].forEach(k => { const a = prev[k] * 0.8, z = last[k]; list.forEach((b, i) => { if (i < list.length - 1) b[k] = Math.round(a * Math.pow(z / a, i / (list.length - 1))); }); });
 });
@@ -465,6 +487,16 @@ const EGGS = [
   { id: 'circuitegg', world: 8, name: 'Circuit Egg', em: '🔌', power: 20000000000,  cost: 120000000000,  needBoss: -1, color: 0x2a3a4a, spots: 0x3affff, pool: { boltbug: 45, gearling: 35, hoverdrone: 15, mechagriffin: 5 } },
   { id: 'chromeegg',  world: 8, name: 'Chrome Egg',  em: '🪩', power: 80000000000,  cost: 500000000000,  needBoss: 44, color: 0xc8ccd8, spots: 0xff3a4a, pool: { treadbot: 40, laserlynx: 35, pixelpal: 20, omegacore: 5 } },
   { id: 'quantumegg', world: 8, name: 'Quantum Egg', em: '⚛', power: 320000000000, cost: 2000000000000, needBoss: 46, color: 0x1a1f2c, spots: 0xff3aff, pool: { cyberkraken: 45, mecharex: 35, quantumcat: 20 } },
+  // v61: worlds 9–11
+  { id: 'snowegg', world: 9, name: 'Snowflake Egg', em: '❄', power: 5e11, cost: 3e12, needBoss: -1, color: 0xe8f4ff, spots: 0x8ad8ff, pool: { snowowl: 45, penguinknight: 35, icefox: 15, frostwisp: 5 } },
+  { id: 'glacieregg', world: 9, name: 'Glacier Egg', em: '🧊', power: 2e12, cost: 1.2e13, needBoss: 50, color: 0x8ad8ff, spots: 0xffffff, pool: { yeticub: 40, walrus: 35, snowbuddy: 20, crystalwolf: 5 } },
+  { id: 'auroraegg', world: 9, name: 'Aurora Egg', em: '🌌', power: 8e12, cost: 4.8e13, needBoss: 52, color: 0x3a8aaa, spots: 0x7dff8a, pool: { auroraray: 45, icedrake: 35, frostspirit: 20 } },
+  { id: 'ghostegg', world: 10, name: 'Ghost Egg', em: '👻', power: 1.3e13, cost: 8e13, needBoss: -1, color: 0xe8e8ff, spots: 0x8a5aff, pool: { booghost: 45, candleimp: 35, littlemummy: 15, spiderfam: 5 } },
+  { id: 'cryptegg', world: 10, name: 'Crypt Egg', em: '⚰', power: 5.3e13, cost: 3.2e14, needBoss: 56, color: 0x3a2a3a, spots: 0xff7a1a, pool: { pumpkinpup: 40, skelecat: 35, gargoyle: 20, witchcat: 5 } },
+  { id: 'bloodegg', world: 10, name: 'Moon Egg', em: '🌕', power: 2.1e14, cost: 1.3e15, needBoss: 58, color: 0x5a0a1a, spots: 0xffd84a, pool: { wraith: 45, batdragon: 35, nightmare: 20 } },
+  { id: 'coinegg', world: 11, name: 'Coin Egg', em: '🪙', power: 3.3e14, cost: 2e15, needBoss: -1, color: 0xffd84a, spots: 0xff8a1a, pool: { pixelcat: 45, coinbug: 35, mushbuddy: 15, bitslime: 5 } },
+  { id: 'cartegg', world: 11, name: 'Cartridge Egg', em: '💾', power: 1.3e15, cost: 8e15, needBoss: 62, color: 0x3a5aff, spots: 0xff3aff, pool: { glitchfox: 40, blipbot: 35, starsprite: 20, joypup: 5 } },
+  { id: 'glitchegg', world: 11, name: 'Glitch Egg', em: '👾', power: 5.3e15, cost: 3.2e16, needBoss: 64, color: 0x1a1a1a, spots: 0x3aff6a, pool: { pixeldragonpet: 45, ufo: 35, kingcoin: 20 } },
 ];
 /* World 3 mutations: rarity decides the multiplier on the pet's bonus */
 const MUTATIONS = [
@@ -551,7 +583,8 @@ function world5Open(f) { return !!f.beaten.voidlord; }
 function world6Open(f) { return !!f.beaten.trex; }
 function world7Open(f) { return !!f.beaten.voidemperor; }
 function world8Open(f) { return !!f.beaten.sludgeking; }
-function worldOpen(f, w) { return (w === 8 && world8Open(f)) || (w === 7 && world7Open(f)) || (w === 6 && world6Open(f)) || w === 1 || (w === 2 && world2Open(f)) || (w === 3 && world3Open(f)) || (w === 4 && world4Open(f)) || (w === 5 && world5Open(f)); }
+const WORLD_KEY = { 9: 'omegaprime', 10: 'frostking', 11: 'vampirelord' };   // the boss that opens each new world
+function worldOpen(f, w) { return (WORLD_KEY[w] && !!f.beaten[WORLD_KEY[w]]) || (w === 8 && world8Open(f)) || (w === 7 && world7Open(f)) || (w === 6 && world6Open(f)) || w === 1 || (w === 2 && world2Open(f)) || (w === 3 && world3Open(f)) || (w === 4 && world4Open(f)) || (w === 5 && world5Open(f)); }
 function worldBosses(w) { return BOSSES.map((b, i) => i).filter(i => (BOSSES[i].world || 1) === w); }
 function bossUnlocked(f, i) {
   const w = BOSSES[i].world || 1, list = worldBosses(w), k = list.indexOf(i);
@@ -1204,16 +1237,24 @@ const SOLIDS = [];     // circles you can't walk through in the gym: {x,z,r}
   const wallTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#3a4566'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffb341'; x.fillRect(0, h * 0.62, w, 18); x.fillStyle = '#2c86e8'; x.fillRect(0, h * 0.62 + 24, w, 8); x.fillStyle = '#ffffff10'; for (let i = 0; i < w; i += 32) x.fillRect(i, 0, 2, h * 0.6); }, 1);
   wallTex.repeat.set(6, 1);
   const wm = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9 }); GYMLOOK.wall = wm; GYMLOOK.wall1 = wallTex;
-  [[0, -24, 48, 0], [0, 24, 48, 0], [-24, 0, 48, 1], [24, 0, 48, 1]].forEach(([x, z, l, r]) => { const w = mesh(GEO.box, wm, l, 8, 0.6, x, 4, z); if (r) w.rotation.y = Math.PI / 2; w.castShadow = false; gym.add(w); });
+  [[0, -24, 48, 0], [0, 24, 48, 0], [-24, 0, 48, 1], [24, 0, 48, 1]].forEach(([x, z, l, r]) => { const w = mesh(GEO.box, wm, l, GYM_H, 0.6, x, GYM_H / 2, z); if (r) w.rotation.y = Math.PI / 2; w.castShadow = false; gym.add(w); });
   // big neon sign
-  const sign = textSprite('FLIP FIGHTERS GYM', 2.2, '#fff36b'); sign.position.set(0, 6.5, -23.4); gym.add(sign); GYMLOOK.sign1 = sign;
+  const sign = textSprite('FLIP FIGHTERS GYM', 2.2, '#fff36b'); sign.position.set(0, 9.5, -23.4); gym.add(sign); GYMLOOK.sign1 = sign;
   // windows of light
-  for (let i = -2; i <= 2; i++) { const w = mesh(GEO.box, mat(0xbfe2ff, { emissive: 0x9fd0ff, emissiveIntensity: 0.8 }), 5, 2.2, 0.1, i * 9, 5.2, 23.6, false); gym.add(w); }
+  for (let i = -2; i <= 2; i++) { const w = mesh(GEO.box, mat(0xbfe2ff, { emissive: 0x9fd0ff, emissiveIntensity: 0.8 }), 5, 3.2, 0.1, i * 9, 9.5, 23.6, false); gym.add(w); }
   // posters + plants + water cooler for decoration
   [[-23.6, -8, '#ff5ad1'], [-23.6, 8, '#5fc4ff'], [23.6, -8, '#7dff8a'], [23.6, 8, '#ffb341']].forEach(([x, z, c]) => { const p = mesh(GEO.box, mat(hex(c), { emissive: hex(c), emissiveIntensity: 0.25 }), 0.1, 2.4, 1.7, x, 3.2, z, false); gym.add(p); });
   [[-21, -21], [21, -21], [-21, 21], [21, 21]].forEach(([x, z]) => { gym.add(mesh(GEO.cyl, mat(0x8a5a3a), 0.5, 0.8, 0.5, x, 0.4, z)); gym.add(mesh(GEO.lowSphere, mat(0x3faa4a, { flatShading: true }), 0.9, 1.2, 0.9, x, 1.6, z)); SOLIDS.push({ x, z, r: 0.9 }); });
 })();
 
+// v61: a high ceiling with beams and hanging lights (one-sided, so the camera can always see in from above)
+const GYMCEIL = new THREE.MeshStandardMaterial({ color: 0x2a3148, roughness: 0.9, side: THREE.FrontSide });
+(function () {
+  const c = new THREE.Mesh(new THREE.PlaneGeometry(48, 48), GYMCEIL); c.rotation.x = Math.PI / 2; c.position.y = GYM_H; gym.add(c);
+  const beam = mat(0x50586a, { metalness: 0.6, roughness: 0.4 });
+  for (let i = -2; i <= 2; i++) { gym.add(mesh(GEO.box, beam, 48, 0.6, 0.6, 0, GYM_H - 0.3, i * 9.5, false)); }
+  [-12, 0, 12].forEach(x => [-12, 0, 12].forEach(z => { gym.add(mesh(GEO.cyl, beam, 0.04, 2.2, 0.04, x, GYM_H - 1.1, z, false)); gym.add(mesh(GEO.cone, mat(0x2a2f3a), 0.8, 0.5, 0.8, x, GYM_H - 2.2, z, false)); gym.add(mesh(GEO.sphere, mat(0xfff4c8, { emissive: 0xfff0b0, emissiveIntensity: 1.4 }), 0.3, 0.3, 0.3, x, GYM_H - 2.45, z, false)); }));
+})();
 function stationLabel(text, x, y, z, color) { const s = textSprite(text, 0.75, color || '#fff', '#0d1220cc'); s.position.set(x, y, z); gym.add(s); return s; }
 
 /* punching bag */
@@ -1363,7 +1404,7 @@ const w2deco = new THREE.Group(); gym.add(w2deco); w2deco.visible = false;
 GYMLOOK.tex2 = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#2a2226'; x.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { x.fillStyle = ['#332a2e', '#2b2326', '#3a2f30'][(i * 3 + j) % 3]; x.fillRect(i * w / 8 + 2, j * h / 8 + 2, w / 8 - 4, h / 8 - 4); }
   x.strokeStyle = '#ff6a1a'; x.lineWidth = 3; x.shadowColor = '#ff8a1a'; x.shadowBlur = 8; for (let k = 0; k < 7; k++) { x.beginPath(); let px = (k * 83) % w, py = (k * 151) % h; x.moveTo(px, py); for (let s = 0; s < 5; s++) { px += (s % 2 ? 22 : -14) + k; py += 26; x.lineTo(px, py); } x.stroke(); } }, 6);
 GYMLOOK.wall2 = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#3a1e1a'; x.fillRect(0, 0, w, h); x.fillStyle = '#ff5a1a'; x.fillRect(0, h * 0.62, w, 18); x.fillStyle = '#ffd21a'; x.fillRect(0, h * 0.62 + 24, w, 8); x.fillStyle = '#00000022'; for (let i = 0; i < w; i += 32) x.fillRect(i, 0, 3, h * 0.6); }, 1); GYMLOOK.wall2.repeat.set(6, 1);
-GYMLOOK.sign2 = textSprite('VOLCANO GYM', 2.4, '#ff8a3a'); GYMLOOK.sign2.position.set(0, 6.5, -23.4); w2deco.add(GYMLOOK.sign2);
+GYMLOOK.sign2 = textSprite('VOLCANO GYM', 2.4, '#ff8a3a'); GYMLOOK.sign2.position.set(0, 9.5, -23.4); w2deco.add(GYMLOOK.sign2);
 const lavaMat = new THREE.MeshBasicMaterial({ color: 0xff5a1a });
 [[-2, 21, 1.8], [17, 21, 1.6], [-18, -16, 1.4], [19, -18, 1.6], [-4, -19, 1.5]].forEach(([x, z, r]) => { const p = new THREE.Mesh(DISC, lavaMat); p.rotation.x = -Math.PI / 2; p.scale.setScalar(r); p.position.set(x, 0.03, z); w2deco.add(p); const rim = mesh(GEO.torus, mat(0x1a1214), r, r, r * 3, x, 0.05, z); rim.rotation.x = Math.PI / 2; w2deco.add(rim); SOLIDS.push({ x, z, r, world: 2 }); });
 [[-22, 16], [22, 4], [21, 18], [-22, -14]].forEach(([x, z]) => { const r = mesh(GEO.lowSphere, mat(0x2a2024, { flatShading: true }), 1.4, 2.2, 1.3, x, 1.1, z); w2deco.add(r); const c = mesh(GEO.cone, mat(0xff6a1a, { emissive: 0xff4a1a, emissiveIntensity: 1.2 }), 0.5, 0.8, 0.5, x, 3.5, z); w2deco.add(c); });
@@ -1371,7 +1412,7 @@ const lavaMat = new THREE.MeshBasicMaterial({ color: 0xff5a1a });
 const w3deco = new THREE.Group(); gym.add(w3deco); w3deco.visible = false;
 GYMLOOK.tex4 = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#12142e'; x.fillRect(0, 0, w, h); x.strokeStyle = '#5affff55'; x.lineWidth = 2; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * w / 8, 0); x.lineTo(i * w / 8, h); x.stroke(); x.beginPath(); x.moveTo(0, i * h / 8); x.lineTo(w, i * h / 8); x.stroke(); } for (let i = 0; i < 90; i++) { x.fillStyle = ['#ffffff', '#b48aff', '#5affff'][i % 3]; x.fillRect((i * 97) % w, (i * 61) % h, 2, 2); } }, 6);
 GYMLOOK.wall4 = canvasTex(256, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a0a24'); g.addColorStop(1, '#2a1a5a'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = '#5affff'; x.fillRect(0, h * 0.62, w, 10); x.fillStyle = '#ff8aff'; x.fillRect(0, h * 0.62 + 16, w, 6); for (let i = 0; i < 40; i++) { x.fillStyle = '#ffffff'; x.fillRect((i * 53) % w, (i * 37) % (h * 0.55), 2, 2); } }, 1); GYMLOOK.wall4.repeat.set(6, 1);
-GYMLOOK.sign3 = textSprite('🚀 SPACE GYM', 2.4, '#5affff'); GYMLOOK.sign3.position.set(0, 6.5, -23.4); w3deco.add(GYMLOOK.sign3);
+GYMLOOK.sign3 = textSprite('🚀 SPACE GYM', 2.4, '#5affff'); GYMLOOK.sign3.position.set(0, 9.5, -23.4); w3deco.add(GYMLOOK.sign3);
 const crystalMats = [0x5affff, 0xff8aff, 0xb48aff].map(c => mat(c, { emissive: c, emissiveIntensity: 0.9, roughness: 0.2, flatShading: true }));
 [[-3, 21], [16, 21], [-18, -16], [19, -18], [-3, -20], [-22, 16], [22, 4], [21, 18], [-22, -14]].forEach(([x, z], i) => {
   const c = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), crystalMats[i % 3]); c.scale.set(0.8, 1.8, 0.8); c.position.set(x, 1.8, z); c.castShadow = true; w3deco.add(c); c.userData.spin = 0.4 + (i % 3) * 0.3;
@@ -1384,7 +1425,7 @@ GYMLOOK.tex3 = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#1e2a1a'; x.fil
   x.fillStyle = '#7dff3a'; x.globalAlpha = 0.55; for (let k = 0; k < 9; k++) { x.beginPath(); x.ellipse((k * 131) % w, (k * 89) % h, 14 + (k % 3) * 10, 8 + (k % 2) * 6, k, 0, 7); x.fill(); } x.globalAlpha = 1; }, 6);
 GYMLOOK.wall3 = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#1e2e1c'; x.fillRect(0, 0, w, h); for (let i = -2; i < 12; i++) { x.fillStyle = i % 2 ? '#ffd21a' : '#111'; x.beginPath(); x.moveTo(i * 24, h * 0.62); x.lineTo(i * 24 + 24, h * 0.62); x.lineTo(i * 24 + 6, h * 0.62 + 22); x.lineTo(i * 24 - 18, h * 0.62 + 22); x.fill(); }
   x.fillStyle = '#7dff3a'; for (let i = 0; i < 8; i++) x.fillRect(i * 32 + 10, 0, 6, 14 + (i * 23) % 40); }, 1); GYMLOOK.wall3.repeat.set(6, 1);
-GYMLOOK.signTox = textSprite('☢ TOXIC GYM', 2.4, '#7dff3a'); GYMLOOK.signTox.position.set(0, 6.5, -23.4); wTox.add(GYMLOOK.signTox);
+GYMLOOK.signTox = textSprite('☢ TOXIC GYM', 2.4, '#7dff3a'); GYMLOOK.signTox.position.set(0, 9.5, -23.4); wTox.add(GYMLOOK.signTox);
 const slimeMat = new THREE.MeshBasicMaterial({ color: 0x7dff3a }), barrelM = mat(0xffd21a, { metalness: 0.4, roughness: 0.5 }), barrelBand = mat(0x111111);
 [[-2, 21, 1.8], [17, 21, 1.6], [-18, -16, 1.4], [19, -18, 1.6], [-4, -19, 1.5]].forEach(([x, z, r]) => { const p = new THREE.Mesh(DISC, slimeMat); p.rotation.x = -Math.PI / 2; p.scale.setScalar(r); p.position.set(x, 0.03, z); wTox.add(p); p.userData.slime = 1; SOLIDS.push({ x, z, r, world: 4 }); });
 [[-22, 16], [22, 4], [21, 18], [-22, -14], [-21, 7]].forEach(([x, z], i) => { const b = new THREE.Group(); b.position.set(x, 0, z); b.add(mesh(GEO.cyl, barrelM, 0.6, 1.5, 0.6, 0, 0.75, 0)); [0.3, 1.2].forEach(y => b.add(mesh(GEO.cyl, barrelBand, 0.62, 0.1, 0.62, 0, y, 0)));
@@ -1394,7 +1435,7 @@ for (let i = 0; i < 3; i++) { const pipe = mesh(GEO.cyl, mat(0x4a5a48, { metalne
 const wBeach = new THREE.Group(); gym.add(wBeach); wBeach.visible = false;
 GYMLOOK.texB = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#ecd7a0'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2500; i++) { x.fillStyle = Math.random() < 0.5 ? '#d8c088' : '#f8e8b8'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } for (let i = 0; i < 10; i++) { x.fillStyle = ['#ffffff', '#ff8a8a', '#ffd8a0'][i % 3]; x.beginPath(); x.arc((i * 97) % w, (i * 151) % h, 5, 0, 7); x.fill(); } }, 6);
 GYMLOOK.wallB = canvasTex(256, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8ad8ff'); g.addColorStop(0.55, '#2a8ad8'); g.addColorStop(1, '#1a5aa8'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.strokeStyle = '#ffffffcc'; x.lineWidth = 5; for (let r = 0; r < 3; r++) { x.beginPath(); for (let i = 0; i <= w; i += 8) x.lineTo(i, h * (0.6 + r * 0.12) + Math.sin(i / 20 + r) * 6); x.stroke(); } }, 1); GYMLOOK.wallB.repeat.set(6, 1);
-GYMLOOK.signB = textSprite('🏖 BEACH GYM', 2.4, '#ffd21a'); GYMLOOK.signB.position.set(0, 6.5, -23.4); wBeach.add(GYMLOOK.signB);
+GYMLOOK.signB = textSprite('🏖 BEACH GYM', 2.4, '#ffd21a'); GYMLOOK.signB.position.set(0, 9.5, -23.4); wBeach.add(GYMLOOK.signB);
 const waterMat = new THREE.MeshStandardMaterial({ color: 0x3ab8ff, transparent: true, opacity: 0.8, roughness: 0.1, emissive: 0x1a6aaa, emissiveIntensity: 0.3 });
 [[-2, 21, 1.8], [17, 21, 1.6], [-18, -16, 1.4], [19, -18, 1.6], [-4, -19, 1.5]].forEach(([x, z, r]) => { const p = new THREE.Mesh(DISC, waterMat); p.rotation.x = -Math.PI / 2; p.scale.setScalar(r); p.position.set(x, 0.04, z); wBeach.add(p); SOLIDS.push({ x, z, r, world: 3 }); });
 [[-22, 16], [22, 4], [21, 18], [-22, -14], [-21, 7]].forEach(([x, z], i) => { const t = new THREE.Group(); t.position.set(x, 0, z); for (let k = 0; k < 6; k++) t.add(mesh(GEO.cyl, mat(0x8a6a3a), 0.25 - k * 0.02, 0.9, 0.25 - k * 0.02, Math.sin(k * 0.3) * 0.3, 0.45 + k * 0.85, 0));
@@ -1423,7 +1464,7 @@ GYMLOOK.wallS = canvasTex(256, 256, (x, w, h) => { const g = x.createLinearGradi
   SOLIDS.push({ x: -16, z: -16, r: 1.2, world: 6 });
 })();
   x.fillStyle = '#c84a2a'; x.font = 'bold 30px sans-serif'; ['🦕', '🦖'].forEach((e, i) => x.fillText(e, 40 + i * 120, 80)); }, 1); GYMLOOK.wallD.repeat.set(6, 1);
-GYMLOOK.signD = textSprite('🦖 DINO GYM', 2.4, '#ffb341'); GYMLOOK.signD.position.set(0, 6.5, -23.4); wDino.add(GYMLOOK.signD);
+GYMLOOK.signD = textSprite('🦖 DINO GYM', 2.4, '#ffb341'); GYMLOOK.signD.position.set(0, 9.5, -23.4); wDino.add(GYMLOOK.signD);
 const tarMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.15, metalness: 0.3 });
 [[-2, 21, 1.8], [17, 21, 1.6], [-18, -16, 1.4], [19, -18, 1.6], [-4, -19, 1.5]].forEach(([x, z, r]) => { const p = new THREE.Mesh(DISC, tarMat); p.rotation.x = -Math.PI / 2; p.scale.setScalar(r); p.position.set(x, 0.04, z); wDino.add(p); p.userData.tar = 1; SOLIDS.push({ x, z, r, world: 5 }); });
 [[-22, 16], [22, 4], [21, 18], [-22, -14], [-21, 7]].forEach(([x, z], i) => { const f = new THREE.Group(); f.position.set(x, 0, z); for (let k = 0; k < 7; k++) { const l = mesh(GEO.cone, mat(0x3a8a2a, { flatShading: true }), 0.35, 2.4, 0.08, Math.cos(k * 0.9) * 0.5, 1.1, Math.sin(k * 0.9) * 0.5); l.rotation.z = Math.cos(k * 0.9) * -0.6; l.rotation.x = Math.sin(k * 0.9) * 0.6; f.add(l); } wDino.add(f); SOLIDS.push({ x, z, r: 0.7, world: 5 }); });
@@ -1560,6 +1601,7 @@ let SENS = 1; try { SENS = parseFloat(localStorage.getItem('ff_sens')) || 1; } c
 function unlockMouse() { if (document.pointerLockElement) document.exitPointerLock(); dragLook = false; for (const k in KEYS) KEYS[k] = false; ME.charging = false; }
 
 /* ---- jumping + flipping ---- */
+const _iceV = new THREE.Vector3();
 function releaseJump() {
   ME.charging = false; if (ME.dead) return;   // you can always jump — even again in the air
   if (ME.stumble > 0) ME.stumble = 0;
@@ -1708,7 +1750,8 @@ function updateMe(dt) {
   const mv = new THREE.Vector3().addScaledVector(_f, iz).addScaledVector(_r, ix);
   const moving = mv.lengthSq() > 0.01; if (moving) mv.normalize();
   let speed = TUNE.moveSpeed * (M.onGround ? 1 : TUNE.airControl) * (M.charging ? 0.45 : 1) * (M.stumble > 0 ? 0.2 : 1) * (M.slowT > 0 ? 0.45 : 1) * (M.atk && M.onGround ? 0.5 : 1);
-  M.pos.addScaledVector(mv, speed * dt);
+  if (M === ME && MODE === 'gym' && S && S.world === 9) { M.slide = M.slide || new THREE.Vector3(); M.slide.lerp(_iceV.copy(mv).multiplyScalar(speed), 1 - Math.pow(0.03, dt)); M.pos.addScaledVector(M.slide, dt); }   // ice: you slide a little
+  else M.pos.addScaledVector(mv, speed * dt);
   M.pos.addScaledVector(M.knock, dt); M.knock.multiplyScalar(Math.pow(0.002, dt));
   // facing: in the arena you always face where you aim; in the gym you face where you walk
   if (MODE === 'arena' || M.atk) M.yaw += angDiff(M.yaw, camYaw) * Math.min(1, dt * 14);
@@ -1716,6 +1759,7 @@ function updateMe(dt) {
   // gravity
   if (!M.onGround) {
     M.vel.y -= TUNE.gravity * dt; M.pos.y += M.vel.y * dt;
+    if (MODE === 'gym' && M.pos.y > GYM_H - 2.4) { M.pos.y = GYM_H - 2.4; if (M.vel.y > 0) M.vel.y = 0; }   // bonk the ceiling
     if (M.pos.y <= 0) { M.pos.y = 0; M.vel.y = 0; M.onGround = true; M.airJumps = 0; body.rotation.set(0, 0, 0);
       if (M.slamming) { M.slamming = false; resolveAttack('slam'); M.atk = null; } M.flipWait = 0;
       landFlips(); if (!M.flips.length) burst(M.pos, 0xd8c8a8, 5, 2.5, 0.1, 6, 0.3);
@@ -1830,11 +1874,11 @@ function useStation() {
   if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline(); else if (s.id === 'world') openWorlds(); else if (s.id === 'rebirth') openRebirth(); else if (s.id === 'fuse') openFuse(); else if (s.id === 'lab') openLab(); else if (s.id === 'shop') openShop(); else if (s.id === 'chests') openChests(); else if (s.id === 'rainbowm') openRainbowMachine(); else if (s.id === 'trade') openTrading(); else if (s.id === 'tower') openTower();
 }
 /* ---- worlds ---- */
-const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { name: 'Volcano World', em: '🌋', need: 'Beat 🥷 Shadow Champ' }, { name: 'Beach World', em: '🏖', need: 'Beat 👑 the Flame Ninja King' }, { name: 'Mutant World', em: '☢', need: 'Beat 🏴‍☠️ Captain Cutlass' }, { name: 'Prehistoric Land', em: '🦖', need: 'Beat ☢ the Toxic Overlord' }, { name: 'Space World', em: '🚀', need: 'Beat 🦖 the T-Rex King' }, { name: 'Purple Sludge World', em: '🟣', need: 'Beat 🕳 the Void Emperor' }, { name: 'Cyborg World', em: '🤖', need: 'Beat 👑 the Mire Queen' }];
+const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { name: 'Volcano World', em: '🌋', need: 'Beat 🥷 Shadow Champ' }, { name: 'Beach World', em: '🏖', need: 'Beat 👑 the Flame Ninja King' }, { name: 'Mutant World', em: '☢', need: 'Beat 🏴‍☠️ Captain Cutlass' }, { name: 'Prehistoric Land', em: '🦖', need: 'Beat ☢ the Toxic Overlord' }, { name: 'Space World', em: '🚀', need: 'Beat 🦖 the T-Rex King' }, { name: 'Purple Sludge World', em: '🟣', need: 'Beat 🕳 the Void Emperor' }, { name: 'Cyborg World', em: '🤖', need: 'Beat 👑 the Mire Queen' }, { name: 'Frozen Peaks', em: '❄', need: 'Beat 🤖 Omega Prime' }, { name: 'Haunted Castle', em: '👻', need: 'Beat 👑 the Frost King' }, { name: 'Pixel World', em: '👾', need: 'Beat 🧛 the Vampire Lord' }];
 function openWorlds() {
   if (!world2Open(S)) { toast('🔒 The portal opens after you beat the final boss, 🥷 Shadow Champ.'); return; }
-  openModal(`<h2>🌀 World Portal</h2>${[1, 2, 3, 4, 5, 6, 7, 8].map(w => { const open = worldOpen(S, w), here = (S.world || 1) === w;
-    return `<div class="boss ${open ? '' : 'locked'}"><div class="em">${WORLDS[w].em}</div><div class="grow"><h3>World ${w}: ${WORLDS[w].name}</h3><div class="note">${open ? 'Training ×' + TUNE.worldTrain[w] + (w === 2 ? ' · ⚡ Fusion' : w === 4 ? ' · 🧬 Mutation Lab' : w === 6 ? ' · 🌈 Rainbow Machine' : w === 5 ? ' · the strongest bosses' : '') : '🔒 ' + WORLDS[w].need}</div></div>
+  openModal(`<h2>🌀 World Portal</h2>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(w => { const open = worldOpen(S, w), here = (S.world || 1) === w;
+    return `<div class="boss ${open ? '' : 'locked'}"><div class="em">${WORLDS[w].em}</div><div class="grow"><h3>World ${w}: ${WORLDS[w].name}</h3><div class="note">${open ? 'Training ×' + TUNE.worldTrain[w] + (w === 2 ? ' · ⚡ Fusion' : w === 4 ? ' · 🧬 Mutation Lab' : w === 6 ? ' · 🌈 Rainbow Machine' : w === 9 ? ' · ❄ slippery ice' : w === 11 ? ' · the strongest bosses' : '') : '🔒 ' + WORLDS[w].need}</div></div>
     <button class="btn" ${open && !here ? '' : 'disabled'} onclick="goWorld(${w})">${here ? 'You are here' : open ? 'Go' : '🔒'}</button></div>`; }).join('')}`);
 }
 function goWorld(w) {
@@ -2195,7 +2239,7 @@ function openHelp() {
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for ${TUNE.boostTime} seconds.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply how much you gain from training.</p>
-  <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}) → 6 🚀 Space World (×${TUNE.worldTrain[6]}, 🌈 Rainbow Machine: Gold, Rainbow or Void pet skins) → 7 🟣 Purple Sludge World (×${TUNE.worldTrain[7]}) → 8 🤖 Cyborg World (×${TUNE.worldTrain[8]}, the strongest bosses). Beat each world's final boss to open the next.</p>
+  <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}) → 6 🚀 Space World (×${TUNE.worldTrain[6]}, 🌈 Rainbow Machine: Gold, Rainbow or Void pet skins) → 7 🟣 Purple Sludge World (×${TUNE.worldTrain[7]}) → 8 🤖 Cyborg World (×${TUNE.worldTrain[8]}) → 9 ❄ Frozen Peaks (×${TUNE.worldTrain[9]}, slippery ice!) → 10 👻 Haunted Castle (×${TUNE.worldTrain[10]}) → 11 👾 Pixel World (×${TUNE.worldTrain[11]}, the strongest bosses). Beat each world's final boss to open the next.</p>
   <p><b>🗝 Chests & Arms:</b> every boss drops a key. Open chests at the 🗝 stand to spin for an arm; wear 2 arms (left and right) in 💪 My arms — each one multiplies your strength. Fuse 3 of the same arm for ×1.5.</p>
   <p><b>⭐ Rewards</b> (button at the top): 🎁 a daily reward (bigger every day in a row), 📋 3 new quests every day, 🏅 achievements, and the 🏆 leaderboard.</p>
   <p><b>🌐 Online</b>: host a room for up to 4 players — ⚔ Free-for-all, 👥 Teams, 🤝 Boss together or 💀 Super Boss.</p>
@@ -3192,7 +3236,7 @@ setInterval(() => {
    Every world's final boss (Shadow Champ, Flame Ninja King, Captain Cutlass, Toxic Overlord, T-Rex King, Void Emperor)
    jumps into the air and flips — more flips in later worlds (the Void Emperor corkscrews) — and lands with a shockwave
    that hits harder for every flip it landed. */
-const FLIP_BOSSES = { shadow: 1, shadowking: 2, pirate: 2, voidlord: 3, trex: 3, voidemperor: 4, sludgeking: 4, omegaprime: 4 };
+const FLIP_BOSSES = { shadow: 1, shadowking: 2, pirate: 2, voidlord: 3, trex: 3, voidemperor: 4, sludgeking: 4, omegaprime: 4, frostking: 4, vampirelord: 4, finalglitch: 5 };
 const _updateBossNoFlips = updateBoss;
 updateBoss = function (B, dt) {
   _updateBossNoFlips(B, dt);
@@ -3244,8 +3288,8 @@ function stGet(k) {
   if (k === 'rebirths') return S.rebirths || 0;
   if (k === 'combo') return S.bestFlips || 0;
   if (k === 'pvp') return S.pvpWins || 0;
-  if (k === 'worlds') { let n = 0; for (let w = 1; w <= 8; w++) if (worldOpen(S, w)) n++; return n; }
-  if (k === 'finals') return ['shadow', 'shadowking', 'pirate', 'voidlord', 'trex', 'voidemperor', 'sludgeking', 'omegaprime'].filter(id => S.beaten[id]).length;
+  if (k === 'worlds') { let n = 0; for (let w = 1; w <= 11; w++) if (worldOpen(S, w)) n++; return n; }
+  if (k === 'finals') return ['shadow', 'shadowking', 'pirate', 'voidlord', 'trex', 'voidemperor', 'sludgeking', 'omegaprime', 'frostking', 'vampirelord', 'finalglitch'].filter(id => S.beaten[id]).length;
   return S.st[k] || 0;
 }
 // hook the counters into the game
@@ -3265,7 +3309,7 @@ const _paintNoSt = paintPet;
 paintPet = function (i) { const had = !!S.rbm; _paintNoSt(i); if (!had && S.rbm) stAdd('paints'); };
 
 /* ---- reward helpers: rewards grow with the world you've reached ---- */
-function topWorld() { let w = 1; for (let k = 2; k <= 8; k++) if (worldOpen(S, k)) w = k; return w; }
+function topWorld() { let w = 1; for (let k = 2; k <= 11; k++) if (worldOpen(S, k)) w = k; return w; }
 function bestKeyTier() { let t = 0; BOSSES.forEach((b, i) => { if (S.beaten[b.id]) t = Math.max(t, bossKeyTier(i)); }); return t; }
 function trophyUnit() { const L = BOSSES.filter(b => (b.world || 1) === topWorld()); return Math.max(5, Math.round(L[Math.floor(L.length / 2)].wins)); }
 function giveReward(R) {   // R = { tro, keys, tok }
@@ -3335,8 +3379,8 @@ achLine('combo', '🌀', 'Combo King', 'combo', [3, 5, 8, 12, 20], n => `Land ${
 achLine('egg', '🥚', 'Egg Hatcher', 'eggs', [1, 25, 100, 500], n => `Hatch ${fmt(n)} egg${n > 1 ? 's' : ''}`);
 achLine('chest', '🧰', 'Treasure Hunter', 'chests', [1, 25, 100, 500], n => `Open ${fmt(n)} chest${n > 1 ? 's' : ''}`);
 achLine('reb', '♻', 'Reborn', 'rebirths', [1, 10, 50, 100], n => `Rebirth ${n} time${n > 1 ? 's' : ''}`);
-achLine('world', '🌀', 'World Traveler', 'worlds', [2, 3, 4, 5, 6, 7, 8], n => `Open World ${n}`);
-achLine('final', '👑', 'Final Boss Slayer', 'finals', [1, 3, 8], n => n === 8 ? 'Beat every world\'s final boss' : `Beat ${n} final boss${n > 1 ? 'es' : ''}`);
+achLine('world', '🌀', 'World Traveler', 'worlds', [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], n => `Open World ${n}`);
+achLine('final', '👑', 'Final Boss Slayer', 'finals', [1, 3, 8, 11], n => n === 11 ? 'Beat every world\'s final boss' : `Beat ${n} final boss${n > 1 ? 'es' : ''}`);
 achLine('reps', '💪', 'Gym Rat', 'reps', [100, 1000, 10000, 100000], n => `Do ${fmt(n)} training reps`);
 achLine('fuse', '⚡', 'Fusion Master', 'fuses', [1, 10, 50], n => `Fuse ${n} time${n > 1 ? 's' : ''}`);
 achLine('pvp', '🥊', 'Duelist', 'pvp', [1, 10, 50], n => `Win ${n} online battle${n > 1 ? 's' : ''}`);
@@ -3682,6 +3726,9 @@ const SONGS = {
   w6:   { bpm: 92,  root: 67, scale: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 4, 3], lead: 'sine',     bass: 'sine',     seed: 61, drums: 0, vol: 1.2, echo: 1 },
   w7:   { bpm: 96,  root: 58, scale: [0, 1, 3, 5, 6, 8, 10], prog: [0, 6, 5, 1], lead: 'sawtooth', bass: 'square',   seed: 89, drums: 2, vol: 0.85, echo: 1, bounce: 1 },
   w8:   { bpm: 128, root: 62, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 0, 5, 6], lead: 'square',   bass: 'sawtooth', seed: 101, drums: 4, vol: 0.8, eighths: 1, echo: 1 },
+  w9:   { bpm: 104, root: 64, scale: [0, 2, 4, 7, 9],        prog: [0, 3, 4, 2], lead: 'sine',     bass: 'triangle', seed: 113, drums: 1, vol: 1.1, echo: 1 },
+  w10:  { bpm: 88,  root: 57, scale: [0, 1, 3, 5, 6, 8, 10], prog: [0, 5, 1, 4], lead: 'square',   bass: 'sawtooth', seed: 127, drums: 3, vol: 0.85, echo: 1 },
+  w11:  { bpm: 140, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3], lead: 'square',   bass: 'square',   seed: 131, drums: 4, vol: 0.85, eighths: 1 },
   boss: { bpm: 148, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 0, 5, 4], lead: 'square',   bass: 'sawtooth', seed: 71, drums: 4, vol: 0.85, eighths: 1 },
   final:{ bpm: 158, root: 52, scale: [0, 1, 3, 5, 7, 8, 11], prog: [0, 1, 0, 4], lead: 'sawtooth', bass: 'sawtooth', seed: 83, drums: 4, vol: 0.8, eighths: 1 },
   menu: { bpm: 90,  root: 60, scale: [0, 2, 4, 7, 9],        prog: [0, 3, 1, 4], lead: 'triangle', bass: 'sine',     seed: 97, drums: 0, vol: 1 },
@@ -3775,7 +3822,7 @@ GYMLOOK.wallP = canvasTex(256, 256, (x, w, h) => {
 }, 1); GYMLOOK.wallP.repeat.set(6, 1);
 const w7deco = new THREE.Group(); gym.add(w7deco); w7deco.visible = false;
 (function () {
-  const sign = textSprite('🟣 SLUDGE GYM', 2.4, '#e08aff'); sign.position.set(0, 6.5, -23.4); w7deco.add(sign);
+  const sign = textSprite('🟣 SLUDGE GYM', 2.4, '#e08aff'); sign.position.set(0, 9.5, -23.4); w7deco.add(sign);
   const gooMat = new THREE.MeshStandardMaterial({ color: 0xa04aff, emissive: 0x7a1aff, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1 });
   const gooDark = new THREE.MeshStandardMaterial({ color: 0x5a1a8a, emissive: 0x3a0a6a, emissiveIntensity: 0.4, roughness: 0.2 });
   // bubbling sludge pools on the floor
@@ -4073,7 +4120,7 @@ function openIndex() {
   seenSync(); S.idx = S.idx || {};
   const all = Object.keys(PETS).filter(t => EGGS.some(e => e.world && e.pool[t])), found = all.filter(t => S.seen[t]).length;
   let html = `<h2>📖 Pet Index</h2><p>Found <b>${found} / ${all.length}</b> pets. Find every pet in an egg for a prize (🗝 2 keys + trophies). Finish a whole world for a ♻ rebirth token!</p>`;
-  for (let w = 1; w <= 8; w++) {
+  for (let w = 1; w <= 11; w++) {
     const eggs = EGGS.map((e, i) => [e, i]).filter(([e]) => e.world === w); if (!eggs.length) continue;
     const wDone = eggs.every(([e]) => eggFound(e) === Object.keys(e.pool).length);
     html += `<h3 style="margin:14px 0 6px">${WORLDS[w] ? WORLDS[w].em + ' World ' + w + ': ' + WORLDS[w].name : 'World ' + w} ${wDone ? (S.idx['w' + w] ? '✅' : `<button class="btn" style="padding:3px 10px" onclick="claimIndex('w${w}')">Claim ♻ 1</button>`) : ''}</h3>`;
@@ -4279,7 +4326,7 @@ GYMLOOK.wallC = canvasTex(256, 256, (x, w, h) => {
 const w8deco = new THREE.Group(); gym.add(w8deco); w8deco.visible = false;
 const W8_LIGHTS = [];
 (function () {
-  const sign = textSprite('🤖 CYBORG GYM', 2.4, '#3affff'); sign.position.set(0, 6.5, -23.4); w8deco.add(sign);
+  const sign = textSprite('🤖 CYBORG GYM', 2.4, '#3affff'); sign.position.set(0, 9.5, -23.4); w8deco.add(sign);
   const steel = mat(0x5a5f6c, { metalness: 0.45, roughness: 0.3 }), dark = mat(0x1a1f2c, { metalness: 0.4, roughness: 0.4 });
   const neon = c => mat(c, { emissive: c, emissiveIntensity: 1.3 });
   // server racks with blinking lights (solid)
@@ -4458,6 +4505,502 @@ ARM_STYLE.push(
   /* chrome */ { base: [0xd8dde6, { metalness: .45, roughness: .12 }], trim: [0x5a5f6c, { metalness: .45, roughness: .3 }], acc: [0xff3a4a, { emissive: 0xff1a2a, emissiveIntensity: 1.2 }], extra: 'rivets' },
   /* neon   */ { base: [0x1a1f2c, { metalness: .45, roughness: .25 }], trim: [0x3affff, { emissive: 0x3affff, emissiveIntensity: 1.4 }], acc: [0xff3aff, { emissive: 0xff3aff, emissiveIntensity: 1.4 }], extra: 'reactor' },
 );
+
+/* ================= WORLDS 9–11: shared helper + ❄ FROZEN PEAKS (World 9) ================= */
+// a helper so each new world can paint the gym its own way
+function addWorldLook(w, floorTex, wallTex, hemiC, sunC, deco) {
+  const prev = applyWorldLook;
+  applyWorldLook = function (x) {
+    if (x === w) {
+      prev(1);
+      GYMLOOK.floor.map = floorTex; GYMLOOK.floor.needsUpdate = true; GYMLOOK.wall.map = wallTex; GYMLOOK.wall.needsUpdate = true;
+      GYMLOOK.sign1.visible = false; hemi.color.setHex(hemiC); sun.color.setHex(sunC);
+      eggMeshes.forEach(e => e.visible = (e.userData.world || 1) === w); deco.visible = true;
+    } else { prev(x); deco.visible = false; }
+  };
+}
+const ice = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.85, emissive: c, emissiveIntensity: 0.25 }, o || {}));
+
+/* ---- the gym ---- */
+GYMLOOK.texF = canvasTex(512, 512, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#bde8ff'); g.addColorStop(1, '#8ac8f0'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 2;
+  for (let i = 0; i < 18; i++) { let px = Math.random() * w, py = Math.random() * h; x.beginPath(); x.moveTo(px, py); for (let s = 0; s < 4; s++) { px += (Math.random() - 0.5) * 90; py += (Math.random() - 0.5) * 90; x.lineTo(px, py); } x.stroke(); }
+  for (let i = 0; i < 80; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.8})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+}, 5);
+GYMLOOK.wallF = canvasTex(256, 256, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#5a8ac8'); g.addColorStop(1, '#e8f4ff'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(0, h * 0.75); for (let i = 0; i <= 8; i++) x.lineTo(i * w / 8, h * (0.35 + (i % 2) * 0.25)); x.lineTo(w, h); x.lineTo(0, h); x.fill();   // snowy mountains
+  x.fillStyle = '#d8ecff'; for (let i = 0; i < 16; i++) { const cx = i * w / 16 + 6; x.beginPath(); x.moveTo(cx - 6, 0); x.lineTo(cx + 6, 0); x.lineTo(cx, 18 + (i % 3) * 14); x.fill(); }   // icicles
+}, 1); GYMLOOK.wallF.repeat.set(6, 1);
+const w9deco = new THREE.Group(); gym.add(w9deco); w9deco.visible = false;
+const SNOW = [];
+(function () {
+  const sign = textSprite('❄ FROZEN GYM', 2.4, '#bde8ff'); sign.position.set(0, 9.5, -23.4); w9deco.add(sign);
+  const pine = mat(0x1a5a3a, { roughness: 0.8 }), snowM = mat(0xffffff, { roughness: 0.9 }), trunk = mat(0x5a3a2a);
+  [[-20, -18], [-18, -21], [20, -17], [21, -9], [-21, 14], [19, 10]].forEach(([x, z], i) => {   // snowy pine trees (solid)
+    const g = new THREE.Group(); g.position.set(x, 0, z); w9deco.add(g); g.add(mesh(GEO.cyl, trunk, 0.25, 1, 0.25, 0, 0.5, 0));
+    for (let k = 0; k < 3; k++) { g.add(mesh(GEO.cone, pine, 1.6 - k * 0.4, 1.6, 1.6 - k * 0.4, 0, 1.4 + k * 1.0, 0)); g.add(mesh(GEO.cone, snowM, 1.0 - k * 0.25, 0.5, 1.0 - k * 0.25, 0, 1.95 + k * 1.0, 0)); }
+    SOLIDS.push({ x, z, r: 1.3, world: 9 });
+  });
+  [[-7, -20], [8, -20], [-20, -4]].forEach(([x, z], i) => {   // glowing ice crystals (solid)
+    const g = new THREE.Group(); g.position.set(x, 0, z); w9deco.add(g);
+    for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), ice(0x8affff, { emissiveIntensity: 0.6 })); c.scale.set(0.4, 1.2 + (k % 3) * 0.5, 0.4); c.position.set(Math.cos(k * 1.3) * 0.6, 1 + (k % 3) * 0.3, Math.sin(k * 1.3) * 0.6); c.rotation.z = (k - 2) * 0.25; g.add(c); }
+    SOLIDS.push({ x, z, r: 1.2, world: 9 });
+  });
+  // a frozen waterfall on the back wall
+  const fall = mesh(GEO.box, ice(0xbde8ff, { opacity: 0.75, emissiveIntensity: 0.4 }), 4, 14, 0.6, 14, 7, -23.1); w9deco.add(fall);
+  for (let k = 0; k < 6; k++) w9deco.add(mesh(GEO.cone, ice(0xe8f8ff), 0.3, 1.2, 0.3, 12.4 + k * 0.65, 0.6, -22.6));
+  // snowmen
+  [[-12, -18], [4, 21]].forEach(([x, z]) => { const g = new THREE.Group(); g.position.set(x, 0, z); w9deco.add(g); g.add(mesh(GEO.sphere, snowM, 0.8, 0.8, 0.8, 0, 0.7, 0)); g.add(mesh(GEO.sphere, snowM, 0.6, 0.6, 0.6, 0, 1.8, 0)); g.add(mesh(GEO.sphere, snowM, 0.42, 0.42, 0.42, 0, 2.6, 0)); g.add(mesh(GEO.cone, mat(0xff8a1a), 0.08, 0.4, 0.08, 0, 2.6, 0.5).rotateX(Math.PI / 2)); [-1, 1].forEach(k => g.add(mesh(GEO.sphere, mat(0x111111), 0.06, 0.06, 0.06, 0.15 * k, 2.72, 0.36))); g.add(mesh(GEO.cyl, mat(0xd61f1f), 0.45, 0.15, 0.45, 0, 2.25, 0)); SOLIDS.push({ x, z, r: 0.8, world: 9 }); });
+  // falling snow
+  const flakeM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+  for (let i = 0; i < 70; i++) { const f = new THREE.Mesh(GEO.sphere, flakeM); f.scale.setScalar(0.05 + Math.random() * 0.05); f.position.set(rnd(-22, 22), rnd(0, 12), rnd(-22, 22)); w9deco.add(f); SNOW.push(f); }
+})();
+addWorldLook(9, GYMLOOK.texF, GYMLOOK.wallF, 0xe0f0ff, 0xf0f8ff, w9deco);
+setInterval(() => { if (!w9deco.visible) return; const t = performance.now() / 1000; SNOW.forEach((f, i) => { f.position.y -= 0.05; f.position.x += Math.sin(t + i) * 0.01; if (f.position.y < 0) f.position.y = 12; }); }, 40);
+
+/* ---- pets ---- */
+Object.assign(PETS, {
+  snowowl:       { name: 'Snow Owl',       em: '🦉', rar: 'Rare',      body: 0xffffff, beak: 1, wings: 1, fly: 1, eyesTop: 1 },
+  penguinknight: { name: 'Penguin Knight', em: '🐧', rar: 'Epic',      body: 0x1a1f2c, patch: 0xffffff, beak: 1, horn: 0xc8ccd8 },
+  icefox:        { name: 'Ice Fox',        em: '🦊', rar: 'Legendary', body: 0xd8f0ff, ears: 'point', tail: 1, glow: 0x8affff, spikes: 0x8affff },
+  frostwisp:     { name: 'Frost Wisp',     em: '✨', rar: 'Mythic',    body: 0x8affff, cyclops: 1, fly: 1, tentacles: 5, glow: 0xffffff },
+  yeticub:       { name: 'Yeti Cub',       em: '🐻‍❄️', rar: 'Rare',   body: 0xf0f8ff, ears: 'round', horn: 0x8ab8d8 },
+  walrus:        { name: 'Walrus',         em: '🦭', rar: 'Epic',      body: 0x8a6a5a, horn: 0xfff8e8, eyesTop: 1, big: 1 },
+  snowbuddy:     { name: 'Snow Buddy',     em: '⛄', rar: 'Legendary', body: 0xffffff, cap: 0x1a1a1a, spots: 0xd61f1f },
+  crystalwolf:   { name: 'Crystal Wolf',   em: '🐺', rar: 'Mythic',    body: 0x5ab8ff, ears: 'point', tail: 1, spikes: 0xe8ffff, glow: 0x8affff, big: 1 },
+  auroraray:     { name: 'Aurora Ray',     em: '🌈', rar: 'Legendary', body: 0x3aff9a, wings: 1, fly: 1, tail: 1, glow: 0xff5aff },
+  icedrake:      { name: 'Ice Drake',      em: '🐉', rar: 'Mythic',    body: 0xbde8ff, wings: 1, fly: 1, tail: 1, horn: 0xffffff, spikes: 0x8affff, glow: 0x8affff },
+  frostspirit:   { name: 'Frost Spirit',   em: '❄', rar: 'Mythic',    body: 0xe8ffff, antennae: 0x8affff, cyclops: 1, fly: 1, glow: 0xffffff, big: 1 },
+});
+
+/* ---- bosses ---- */
+const furW = () => mat(0xf0f4ff, { roughness: 1 });
+Object.assign(BOSS_LOOKS, {
+  yeti(inner, U) {   // a huge furry snow monster with blue face, horns and big fists
+    const fur = furW(), face = mat(0x5a8ab8, { roughness: 0.6 });
+    inner.add(mesh(GEO.sphere, fur, 1.8, 2.0, 1.5, 0, 2.4, 0)); for (let i = 0; i < 10; i++) { const a = i * 0.63; inner.add(mesh(GEO.sphere, fur, 0.5, 0.6, 0.5, Math.cos(a) * 1.6, 2.4 + Math.sin(i * 2) * 0.9, Math.sin(a) * 1.3)); }
+    const head = new THREE.Group(); head.position.set(0, 4.3, 0.3); inner.add(head); head.add(mesh(GEO.sphere, fur, 1.0, 0.95, 0.95)); head.add(mesh(GEO.sphere, face, 0.7, 0.6, 0.3, 0, -0.05, 0.75));
+    eyePair(head, 0.25, 0.1, 0.95, 0.12, 0x8affff); head.add(mesh(GEO.box, mat(0x1a2a4a), 0.5, 0.12, 0.05, 0, -0.3, 1.02, false));
+    [-1, 1].forEach(k => { const h = mesh(GEO.cone, mat(0xe8dcc8), 0.14, 0.7, 0.14, 0.7 * k, 0.75, 0); h.rotation.z = -0.6 * k; head.add(h); });
+    U.parts.armL = limb(inner, -1.9, 3.3, 0, 0.42, 1.6, fur); U.parts.armR = limb(inner, 1.9, 3.3, 0, 0.42, 1.6, fur);
+    [U.parts.armL, U.parts.armR].forEach(a => a.add(mesh(GEO.sphere, face, 0.6, 0.55, 0.6, 0, -2.0, 0)));
+    [-0.7, 0.7].forEach(x => inner.add(capsule(0.45, 0.8, fur, x, 0.6, 0)));
+    U.radius = 1.8; U.height = 5.2;
+    U.anim = (B, dt, s, k) => { const sw = s === 'chase' ? Math.sin(now * 4) * 0.6 : 0; U.parts.armL.rotation.x = s === 'smash' ? -2.6 * k : sw; U.parts.armR.rotation.x = s === 'smash' ? -2.6 * k : -sw; head.rotation.z = Math.sin(now * 2) * 0.05; };
+  },
+  icephoenix(inner, U) {   // a flying bird made of ice with crystal wings
+    const body = ice(0x8ad8ff, { opacity: 0.9, emissiveIntensity: 0.4 }), wing = ice(0xbde8ff, { side: THREE.DoubleSide, opacity: 0.8 });
+    inner.add(mesh(GEO.sphere, body, 0.9, 1.0, 1.4, 0, 3, 0)); const head = mesh(GEO.sphere, body, 0.55, 0.55, 0.6, 0, 3.8, 1.1); inner.add(head);
+    inner.add(mesh(GEO.cone, mat(0xffd84a), 0.15, 0.5, 0.15, 0, 3.75, 1.75).rotateX(Math.PI / 2)); eyePair(inner, 0.22, 3.95, 1.5, 0.08, 0x3affff);
+    for (let k = 0; k < 3; k++) inner.add(mesh(GEO.cone, ice(0xffffff), 0.1, 0.6, 0.1, (k - 1) * 0.2, 4.4, 0.9 - k * 0.1).rotateX(-0.5));
+    U.parts.wings = [-1, 1].map(k => { const w = new THREE.Group(); w.position.set(0.6 * k, 3.2, 0); inner.add(w); for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), wing); f.scale.set(0.9, 0.12, 0.35); f.position.set((0.9 + i * 0.6) * k, 0.1 - i * 0.12, -i * 0.15); w.add(f); } return w; });
+    for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), wing); f.scale.set(0.2, 0.1, 1.2); f.position.set((i - 1.5) * 0.25, 2.8 - i * 0.05, -1.8); f.rotation.x = 0.3; inner.add(f); }
+    U.parts.shield = mesh(GEO.sphere, new THREE.MeshStandardMaterial({ color: 0x8affff, transparent: true, opacity: 0.15, emissive: 0x8affff, emissiveIntensity: 0.6, depthWrite: false }), 3.4, 2.4, 3.4, 0, 3.0, 0, false); inner.add(U.parts.shield); U.parts.shield.userData.keep = 1;
+    U.radius = 1.4; U.height = 4.4;
+    U.anim = (B, dt, s) => { U.parts.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(now * (s === 'rise' ? 12 : 4)) * 0.5); if (Math.random() < 0.2) burst(new THREE.Vector3(B.model.position.x + rnd(-1.5, 1.5), B.model.position.y + 3, B.model.position.z + rnd(-1.5, 1.5)), 0xe8ffff, 1, 0.6, 0.08, -1, 0.6); };
+  },
+  frostturtle(inner, U) {   // a big turtle whose shell is covered in ice crystals (the crystals are its armor)
+    const skin = mat(0x4a8aaa, { roughness: 0.6 }), shell = mat(0x2a5a7a, { roughness: 0.4 });
+    inner.add(mesh(GEO.sphere, shell, 2.0, 1.2, 2.3, 0, 1.6, 0)); inner.add(mesh(GEO.cyl, mat(0xbde8ff), 2.1, 0.3, 2.4, 0, 1.0, 0));
+    const head = new THREE.Group(); head.position.set(0, 1.5, 2.4); inner.add(head); head.add(mesh(GEO.sphere, skin, 0.7, 0.6, 0.8)); eyePair(head, 0.3, 0.15, 0.6, 0.12, 0x8affff);
+    [-1, 1].forEach(k => [-1, 1].forEach(j => inner.add(capsule(0.35, 0.5, skin, 1.5 * k, 0.5, 1.2 * j))));
+    U.parts.armor = [];
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = i % 2 ? 1.0 : 1.5; const c = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), ice(0x8affff, { emissiveIntensity: 0.6 })); c.scale.set(0.3, 0.8 + (i % 3) * 0.3, 0.3); c.position.set(Math.cos(a) * r, 2.5 + (i % 3) * 0.2, Math.sin(a) * r * 1.1); c.rotation.set(Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4); inner.add(c); U.parts.armor.push(c); }
+    U.radius = 2.0; U.height = 3.4;
+    U.anim = (B, dt, s) => { head.rotation.y = Math.sin(now * 1.5) * 0.3; };
+  },
+  mammoth(inner, U) {   // a woolly mammoth with a long trunk and big tusks
+    const wool = mat(0x7a4a2a, { roughness: 1 }), tusk = mat(0xfff8e8, { roughness: 0.3 });
+    inner.add(mesh(GEO.sphere, wool, 1.8, 1.7, 2.3, 0, 2.6, 0)); for (let i = 0; i < 8; i++) inner.add(mesh(GEO.sphere, wool, 0.5, 0.9, 0.5, Math.cos(i) * 1.6, 1.8, Math.sin(i) * 2.0));
+    inner.add(mesh(GEO.box, ice(0xe8f8ff), 2.6, 0.3, 2.8, 0, 4.1, -0.2));
+    const head = new THREE.Group(); head.position.set(0, 3.0, 2.2); inner.add(head); head.add(mesh(GEO.sphere, wool, 1.1, 1.1, 1.0)); eyePair(head, 0.45, 0.3, 0.85, 0.1, 0x111111);
+    [-1, 1].forEach(k => head.add(mesh(GEO.sphere, wool, 0.7, 0.8, 0.2, 1.0 * k, 0, -0.1)));
+    U.parts.trunk = new THREE.Group(); U.parts.trunk.position.set(0, -0.4, 0.8); head.add(U.parts.trunk); for (let i = 0; i < 6; i++) U.parts.trunk.add(mesh(GEO.sphere, wool, 0.28 - i * 0.025, 0.3, 0.28 - i * 0.025, 0, -i * 0.38, i * 0.08));
+    [-1, 1].forEach(k => { const t = new THREE.Group(); t.position.set(0.5 * k, -0.4, 0.7); head.add(t); for (let i = 0; i < 5; i++) t.add(mesh(GEO.sphere, tusk, 0.14, 0.14, 0.3, 0.1 * k * i, -i * 0.25 + i * i * 0.05, 0.3 * i)); });
+    [-1, 1].forEach(k => [-1, 1].forEach(j => inner.add(mesh(GEO.cyl, wool, 0.45, 1.6, 0.45, 1.0 * k, 0.8, 1.2 * j))));
+    U.radius = 2.0; U.height = 4.4;
+    U.anim = (B, dt, s) => { U.parts.trunk.rotation.x = Math.sin(now * (s === 'charge' ? 8 : 2)) * 0.4; };
+  },
+  icegolem(inner, U) {   // a giant made of ice blocks with a glowing blue heart
+    const blk = ice(0xbde8ff, { opacity: 0.88 }), blk2 = ice(0x8ac8f0, { opacity: 0.88 });
+    inner.add(mesh(GEO.box, blk, 2.6, 2.4, 1.8, 0, 3.4, 0)); inner.add(mesh(GEO.box, blk2, 1.6, 1.4, 1.4, 0, 1.6, 0));
+    const heart = mesh(new THREE.OctahedronGeometry(1, 0), mat(0x3affff, { emissive: 0x3affff, emissiveIntensity: 1.5 }), 0.4, 0.55, 0.4, 0, 3.5, 0.6, false); inner.add(heart);
+    const head = new THREE.Group(); head.position.set(0, 5.2, 0); inner.add(head); head.add(mesh(GEO.box, blk2, 1.2, 1.0, 1.1)); head.add(mesh(GEO.box, mat(0x3affff, { emissive: 0x3affff, emissiveIntensity: 1.4 }), 0.8, 0.14, 0.05, 0, 0.05, 0.57, false));
+    for (let i = 0; i < 5; i++) head.add(mesh(new THREE.OctahedronGeometry(1, 0), blk, 0.15, 0.45, 0.15, -0.4 + i * 0.2, 0.7, 0));
+    U.parts.armL = limb(inner, -1.8, 4.2, 0, 0.45, 1.8, blk2); U.parts.armR = limb(inner, 1.8, 4.2, 0, 0.45, 1.8, blk2);
+    [U.parts.armL, U.parts.armR].forEach(a => a.add(mesh(GEO.box, blk, 0.9, 0.9, 0.9, 0, -2.2, 0)));
+    [-0.6, 0.6].forEach(x => inner.add(mesh(GEO.box, blk, 0.7, 1.2, 0.8, x, 0.6, 0)));
+    U.radius = 2.0; U.height = 6.0;
+    U.anim = (B, dt, s, k) => { heart.rotation.y += dt * 2; heart.material.emissiveIntensity = 1.2 + Math.sin(now * 4) * 0.5; U.parts.armL.rotation.x = s === 'stomp' ? -1.5 * k : Math.sin(now * 2) * 0.2; U.parts.armR.rotation.x = s === 'stomp' ? -1.5 * k : -Math.sin(now * 2) * 0.2; };
+  },
+  frostking(inner, U) {   // the king of winter: tall, with an ice crown, a long beard, a cape and an ice staff
+    const robe = mat(0x3a6ab8, { roughness: 0.5 }), wht = mat(0xf0f8ff, { roughness: 0.8 }), skin = mat(0xa8c8e8);
+    inner.add(mesh(GEO.cone, robe, 1.3, 3.2, 1.3, 0, 1.6, 0)); inner.add(mesh(GEO.cyl, wht, 1.32, 0.3, 1.32, 0, 0.15, 0));
+    inner.add(mesh(GEO.box, robe, 1.4, 1.3, 0.9, 0, 3.4, 0)); inner.add(mesh(GEO.sphere, wht, 0.8, 0.3, 0.6, 0, 4.05, 0));
+    const cape = mesh(GEO.box, mat(0x1a3a8a, { side: THREE.DoubleSide }), 1.8, 3.6, 0.08, 0, 2.3, -0.55); cape.rotation.x = 0.12; inner.add(cape); U.parts.cape = cape;
+    const head = new THREE.Group(); head.position.set(0, 4.6, 0); inner.add(head); head.add(mesh(GEO.sphere, skin, 0.5)); eyePair(head, 0.18, 0.1, 0.42, 0.08, 0x8affff);
+    head.add(mesh(GEO.cone, wht, 0.4, 1.1, 0.25, 0, -0.65, 0.3).rotateX(Math.PI));
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; head.add(mesh(new THREE.OctahedronGeometry(1, 0), ice(0x8affff, { emissiveIntensity: 0.7 }), 0.1, 0.35 + (i % 2) * 0.2, 0.1, Math.cos(a) * 0.4, 0.55, Math.sin(a) * 0.4)); }
+    U.parts.armL = limb(inner, -0.9, 3.8, 0, 0.18, 1.3, robe); U.parts.armR = limb(inner, 0.9, 3.8, 0, 0.18, 1.3, robe);
+    const staff = new THREE.Group(); staff.position.set(0, -1.6, 0.1); U.parts.armR.add(staff); staff.add(mesh(GEO.cyl, mat(0xd8e8ff), 0.06, 3.2, 0.06, 0, 0.6, 0)); const orb = mesh(new THREE.OctahedronGeometry(1, 0), mat(0x3affff, { emissive: 0x3affff, emissiveIntensity: 1.5 }), 0.3, 0.45, 0.3, 0, 2.3, 0, false); staff.add(orb);
+    U.radius = 1.3; U.height = 5.4;
+    U.anim = (B, dt, s, k) => { orb.rotation.y += dt * 3; cape.rotation.x = 0.12 + Math.abs(Math.sin(now * 3)) * 0.15; const hit = s === 'smash' || s === 'combo' || s === 'special'; U.parts.armR.rotation.x = hit ? -2.4 * k + 0.6 : -0.4 + Math.sin(now * 2) * 0.1; U.parts.armL.rotation.x = Math.sin(now * 2) * 0.2; if (Math.random() < 0.25) burst(new THREE.Vector3(B.model.position.x + rnd(-1, 1), 0.3, B.model.position.z + rnd(-1, 1)), 0xe8ffff, 1, 0.6, 0.08, 0.5, 0.8); };
+  },
+});
+Object.assign(SPECIALS, {
+  yeti:        ['❄ Blizzard',        (B, D, c) => { startPull(B, 1.8); for (const t of bossTargets()) hazard(B, t.pos.x, t.pos.z, 2.4, 4, D * 0.3, true, 0xe8ffff, 0.8); }],
+  icephoenix:  ['🐦 Icicle Rain',      (B, D, c) => { ringShots(B, 12, D * 0.45, 0x8affff, { size: 0.3, speed: 13 }); for (const t of bossTargets()) for (let i = 0; i < 4; i++) lightning(B, t.pos.x + rnd(-3.5, 3.5), t.pos.z + rnd(-3.5, 3.5), D * 0.6, { color: 0x8affff, r: 1.3, warn: 0.8 + i * 0.2 }); }],
+  frostturtle: ['🐢 Frozen Floor',     (B, D, c) => { for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; hazard(B, B.pos.x + Math.cos(a) * 5, B.pos.z + Math.sin(a) * 5, 2.2, 4, D * 0.25, true, 0x8affff, 0.7); } ringShots(B, 8, D * 0.5, 0x8affff, { size: 0.4, speed: 10, bounce: 1 }); }],
+  mammoth:     ['🦣 Avalanche Charge', (B, D, c) => { B.stampede = 3; begin(B, 'paw', 0.6); }],
+  icegolem:    ['🧊 Ice Quake',        (B, D, c) => { const a0 = rnd(0, 6.28); for (let k = 0; k < 6; k++) lineStrikes(B, a0 + k * Math.PI / 3, 5, 2.3, 1.1, D * 0.7, 0x8affff, 0.9); }],
+  frostking:   ['👑 Absolute Zero',    (B, D, c) => { startPull(B, 1.8); setTimeout(() => { if (BOSS === B && !B.dead) { shockwave(B, B.pos.x, B.pos.z, 14, 10, D, 0x8affff); ringShots(B, 16, D * 0.5, 0xe8ffff, { size: 0.3, speed: 13 }); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; hazard(B, B.pos.x + Math.cos(a) * 8, B.pos.z + Math.sin(a) * 8, 2, 4, D * 0.3, true, 0x8affff, 0.6); } } }, 1900); }],
+});
+CHESTS.push(
+  { id: 'snow', name: 'Snow', em: '❄', col: 0xe8f4ff, css: '#e8f4ff', arms: ['Frosty Arm', 'Snow Arm', 'Icicle Arm', 'Blizzard Fist', 'Yeti King Arm'] },
+  { id: 'glacier', name: 'Glacier', em: '🧊', col: 0x5ab8ff, css: '#5ab8ff', arms: ['Ice Cube Arm', 'Glacier Arm', 'Frostbite Arm', 'Avalanche Fist', 'Frost King Arm'] },
+);
+ARM_STYLE.push(
+  /* snow    */ { base: [0xf0f8ff, { metalness: .1, roughness: .6 }], trim: [0x8ad8ff, { emissive: 0x5ab8ff, emissiveIntensity: .6 }], acc: [0xbde8ff, { roughness: 0, emissive: 0x8affff, emissiveIntensity: .7, transparent: true, opacity: .9 }], extra: 'crystals' },
+  /* glacier */ { base: [0x3a8ad8, { metalness: .2, roughness: .1, emissive: 0x1a4a8a, emissiveIntensity: .4 }], trim: [0xe8ffff, { emissive: 0x8affff, emissiveIntensity: .9 }], acc: [0x8affff, { roughness: 0, emissive: 0x3affff, emissiveIntensity: 1.2, transparent: true, opacity: .9 }], extra: 'crystals' },
+);
+
+/* ================= 👻 HAUNTED CASTLE (World 10) ================= */
+GYMLOOK.texH = canvasTex(512, 512, (x, w, h) => {   // big stone floor tiles
+  x.fillStyle = '#3a3440'; x.fillRect(0, 0, w, h);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const v = 50 + Math.floor(Math.random() * 18); x.fillStyle = `rgb(${v},${v - 6},${v + 6})`; x.fillRect(c * 64 + 2, r * 64 + 2, 60, 60); }
+  x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 1; for (let i = 0; i < 14; i++) { let px = Math.random() * w, py = Math.random() * h; x.beginPath(); x.moveTo(px, py); x.lineTo(px + rnd(-30, 30), py + rnd(-30, 30)); x.stroke(); }
+  x.fillStyle = 'rgba(90,255,138,0.08)'; for (let i = 0; i < 6; i++) { x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 30, 0, 7); x.fill(); }
+}, 5);
+GYMLOOK.wallH = canvasTex(256, 256, (x, w, h) => {   // castle bricks with a tall arched window
+  x.fillStyle = '#2a2430'; x.fillRect(0, 0, w, h);
+  for (let r = 0; r < 16; r++) for (let c = 0; c < 5; c++) { const v = 44 + Math.floor(Math.random() * 14); x.fillStyle = `rgb(${v},${v - 4},${v + 8})`; x.fillRect(c * 52 + (r % 2) * 26 - 26, r * 16 + 1, 50, 14); }
+  x.fillStyle = '#100818'; x.beginPath(); x.moveTo(98, 200); x.lineTo(98, 90); x.arc(128, 90, 30, Math.PI, 0); x.lineTo(158, 200); x.fill();
+  x.fillStyle = '#5a3a8a'; x.beginPath(); x.moveTo(104, 196); x.lineTo(104, 92); x.arc(128, 92, 24, Math.PI, 0); x.lineTo(152, 196); x.fill();
+  x.fillStyle = '#f0e8a8'; x.beginPath(); x.arc(136, 110, 9, 0, 7); x.fill();   // the moon through the window
+  x.strokeStyle = '#100818'; x.lineWidth = 3; x.beginPath(); x.moveTo(128, 68); x.lineTo(128, 196); x.moveTo(104, 140); x.lineTo(152, 140); x.stroke();
+}, 1); GYMLOOK.wallH.repeat.set(6, 1);
+const w10deco = new THREE.Group(); gym.add(w10deco); w10deco.visible = false;
+const W10 = { flames: [], bats: [], ghosts: [] };
+(function () {
+  const sign = textSprite('👻 HAUNTED GYM', 2.4, '#c0a8ff'); sign.position.set(0, 9.5, -23.4); w10deco.add(sign);
+  const stone = mat(0x4a4450, { roughness: 0.9 }), iron = mat(0x2a2a30, { metalness: 0.6, roughness: 0.4 });
+  const flameM = new THREE.MeshBasicMaterial({ color: 0xffa21a }), green = new THREE.MeshBasicMaterial({ color: 0x5aff8a });
+  // wall torches (green ghost fire)
+  [[-23.4, -14, 1], [-23.4, 0, 1], [-23.4, 14, 1], [23.4, -14, -1], [23.4, 0, -1], [23.4, 14, -1]].forEach(([x, z, k]) => {
+    w10deco.add(mesh(GEO.box, iron, 0.5, 0.15, 0.15, x + 0.25 * k, 5, z, false)); w10deco.add(mesh(GEO.cyl, iron, 0.12, 0.6, 0.12, x + 0.5 * k, 5.3, z, false));
+    const f = mesh(GEO.cone, green, 0.18, 0.5, 0.18, x + 0.5 * k, 5.85, z, false); w10deco.add(f); W10.flames.push(f);
+  });
+  // stone pillars (solid)
+  [[-16, -16], [16, -16], [-16, 16], [16, 16]].forEach(([x, z]) => { w10deco.add(mesh(GEO.cyl, stone, 0.9, GYM_H, 0.9, x, GYM_H / 2, z)); w10deco.add(mesh(GEO.box, stone, 2.2, 0.6, 2.2, x, 0.3, z)); SOLIDS.push({ x, z, r: 1.1, world: 10 }); });
+  // suits of armor (solid)
+  [[-20, -8], [20, -8]].forEach(([x, z]) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2; w10deco.add(g); const ar = mat(0x9aa2b6, { metalness: 0.8, roughness: 0.3 });
+    g.add(mesh(GEO.box, stone, 1.2, 0.4, 1.2, 0, 0.2, 0)); [-0.2, 0.2].forEach(lx => g.add(mesh(GEO.cyl, ar, 0.14, 1.1, 0.14, lx, 0.95, 0))); g.add(mesh(GEO.box, ar, 0.8, 1.0, 0.45, 0, 2.0, 0)); g.add(mesh(GEO.sphere, ar, 0.3, 0.36, 0.3, 0, 2.8, 0)); g.add(mesh(GEO.box, mat(0x111111), 0.4, 0.05, 0.05, 0, 2.82, 0.28, false));
+    g.add(mesh(GEO.cyl, iron, 0.04, 3.4, 0.04, 0.55, 1.9, 0.1, false)); g.add(mesh(GEO.cone, ar, 0.15, 0.5, 0.05, 0.55, 3.7, 0.1, false)); SOLIDS.push({ x, z, r: 0.8, world: 10 }); });
+  // gravestones + pumpkins
+  [[-8, -20], [-4, -21], [5, -21], [9, -20]].forEach(([x, z], i) => { const g = mesh(GEO.box, mat(0x6a6670), 1.0, 1.4, 0.3, x, 0.7, z); g.rotation.z = (i - 1.5) * 0.08; w10deco.add(g); w10deco.add(mesh(GEO.sphere, mat(0x6a6670), 0.5, 0.3, 0.15, x, 1.4, z)); SOLIDS.push({ x, z, r: 0.6, world: 10 }); });
+  [[-12, 20], [-3, 21], [6, 20], [18, -20], [-18, -20]].forEach(([x, z]) => { const p = new THREE.Group(); p.position.set(x, 0, z); w10deco.add(p); p.add(mesh(GEO.sphere, mat(0xff7a1a, { roughness: 0.6 }), 0.6, 0.48, 0.6, 0, 0.45, 0)); p.add(mesh(GEO.cyl, mat(0x3a5a1a), 0.06, 0.25, 0.06, 0, 0.98, 0));
+    const face = new THREE.MeshBasicMaterial({ color: 0xffd84a }); [-1, 1].forEach(k => p.add(mesh(GEO.cone, face, 0.08, 0.12, 0.03, 0.2 * k, 0.55, 0.58, false))); p.add(mesh(GEO.box, face, 0.35, 0.06, 0.03, 0, 0.32, 0.59, false)); });
+  // candles on a long table
+  w10deco.add(mesh(GEO.box, mat(0x4a2a1a), 6, 0.2, 1.4, 0, 1.0, 20.8)); [-2.6, 2.6].forEach(x => w10deco.add(mesh(GEO.box, mat(0x3a2010), 0.2, 1.0, 1.2, x, 0.5, 20.8))); SOLIDS.push({ x: 0, z: 20.8, r: 0, box: [-3.1, 20.1, 3.1, 21.5], world: 10 });
+  for (let i = 0; i < 7; i++) { const x = -2.4 + i * 0.8; w10deco.add(mesh(GEO.cyl, mat(0xf0e8d0), 0.08, 0.4 + (i % 3) * 0.15, 0.08, x, 1.3 + (i % 3) * 0.07, 20.8)); const f = mesh(GEO.cone, flameM, 0.05, 0.14, 0.05, x, 1.58 + (i % 3) * 0.15, 20.8, false); w10deco.add(f); W10.flames.push(f); }
+  // a chandelier hanging from the high ceiling
+  const ch = new THREE.Group(); ch.position.set(0, GYM_H - 4, 1); w10deco.add(ch); ch.add(mesh(GEO.cyl, iron, 0.03, 4, 0.03, 0, 2, 0, false)); const rim = mesh(GEO.torus, iron, 1.1, 1.1, 1.1, 0, 0, 0, false); rim.rotation.x = Math.PI / 2; ch.add(rim);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; ch.add(mesh(GEO.cyl, mat(0xf0e8d0), 0.06, 0.3, 0.06, Math.cos(a) * 1.0, 0.2, Math.sin(a) * 1.0, false)); const f = mesh(GEO.cone, flameM, 0.05, 0.14, 0.05, Math.cos(a) * 1.0, 0.42, Math.sin(a) * 1.0, false); ch.add(f); W10.flames.push(f); }
+  W10.chand = ch;
+  // bats and little ghosts flying around near the ceiling
+  const batM = mat(0x1a1020);
+  for (let i = 0; i < 8; i++) { const b = new THREE.Group(); b.add(mesh(GEO.sphere, batM, 0.18, 0.15, 0.2, 0, 0, 0, false)); b.userData.w = [-1, 1].map(k => { const w = mesh(GEO.box, batM, 0.4, 0.02, 0.2, 0.25 * k, 0, 0, false); b.add(w); return w; }); b.userData.a = i * 0.8; b.userData.r = 8 + (i % 3) * 4; b.userData.y = 9 + (i % 4); w10deco.add(b); W10.bats.push(b); }
+  const ghostM = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, emissive: 0xc0d0ff, emissiveIntensity: 0.5, depthWrite: false });
+  for (let i = 0; i < 3; i++) { const g = new THREE.Group(); g.add(mesh(GEO.sphere, ghostM, 0.5, 0.6, 0.5, 0, 0, 0, false)); g.add(mesh(GEO.cone, ghostM, 0.5, 0.7, 0.5, 0, -0.55, 0, false).rotateX(Math.PI)); [-1, 1].forEach(k => g.add(mesh(GEO.sphere, mat(0x111111), 0.07, 0.1, 0.04, 0.16 * k, 0.1, 0.45, false))); g.userData.a = i * 2.1; w10deco.add(g); W10.ghosts.push(g); }
+})();
+addWorldLook(10, GYMLOOK.texH, GYMLOOK.wallH, 0xb8a8e0, 0xd8c8ff, w10deco);
+setInterval(() => { if (!w10deco.visible) return; const t = performance.now() / 1000;
+  W10.flames.forEach((f, i) => f.scale.y = 1 + Math.sin(t * 12 + i) * 0.25);
+  W10.bats.forEach(b => { const a = b.userData.a + t * 0.5; b.position.set(Math.cos(a) * b.userData.r, b.userData.y + Math.sin(t * 2 + a) * 0.6, Math.sin(a) * b.userData.r); b.rotation.y = -a; b.userData.w.forEach((w, k) => w.rotation.z = (k ? -1 : 1) * Math.sin(t * 18) * 0.7); });
+  W10.ghosts.forEach((g, i) => { const a = g.userData.a + t * 0.25; g.position.set(Math.cos(a) * 14, 4 + Math.sin(t + i) * 1.2, Math.sin(a) * 14); g.rotation.y = -a + Math.PI; });
+  W10.chand.rotation.y = Math.sin(t * 0.4) * 0.15; }, 40);
+
+/* ---- pets ---- */
+Object.assign(PETS, {
+  booghost:    { name: 'Boo Ghost',     em: '👻', rar: 'Rare',      body: 0xf0f0ff, fly: 1, glow: 0xc0d0ff },
+  candleimp:   { name: 'Candle Imp',    em: '🕯', rar: 'Epic',      body: 0xf0e8d0, horn: 0xffa21a, glow: 0xffa21a, ears: 'point' },
+  littlemummy: { name: 'Little Mummy',  em: '🧻', rar: 'Legendary', body: 0xe8dcc0, patch: 0x5aff8a, tail: 1 },
+  spiderfam:   { name: 'Spider Pal',    em: '🕷', rar: 'Mythic',    body: 0x1a1020, tentacles: 8, cyclops: 1, glow: 0xff1a3a },
+  pumpkinpup:  { name: 'Pumpkin Pup',   em: '🎃', rar: 'Rare',      body: 0xff7a1a, ears: 'flop', tail: 1, horn: 0x3a5a1a },
+  skelecat:    { name: 'Skele-Cat',     em: '💀', rar: 'Epic',      body: 0xe8e0d0, ears: 'point', tail: 1, patch: 0x111111 },
+  gargoyle:    { name: 'Gargoyle',      em: '🗿', rar: 'Legendary', body: 0x6a6670, wings: 1, horn: 0x8a8690, spikes: 0x4a4650 },
+  witchcat:    { name: 'Witch Cat',     em: '🐈‍⬛', rar: 'Mythic', body: 0x1a1a24, ears: 'point', tail: 1, cap: 0x5a2a8a, glow: 0x5aff8a },
+  wraith:      { name: 'Wraith',        em: '👤', rar: 'Legendary', body: 0x2a1a3a, fly: 1, cyclops: 1, glow: 0x8a5aff, tentacles: 4 },
+  batdragon:   { name: 'Bat Dragon',    em: '🦇', rar: 'Mythic',    body: 0x3a1a2a, wings: 1, fly: 1, ears: 'point', tail: 1, spikes: 0xff1a3a, glow: 0xff1a3a },
+  nightmare:   { name: 'Nightmare',     em: '🐴', rar: 'Mythic',    body: 0x14101a, ears: 'point', horn: 0x8a5aff, tail: 1, glow: 0x8a5aff, big: 1, spikes: 0x5a3a8a },
+});
+
+/* ---- bosses ---- */
+const ghostMat = (c, op) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: op || 0.7, emissive: c, emissiveIntensity: 0.45, depthWrite: false });
+Object.assign(BOSS_LOOKS, {
+  pumpkingiant(inner, U) {   // a giant jack-o-lantern on a vine body
+    const orange = mat(0xff7a1a, { roughness: 0.6 }), vine = mat(0x2a5a1a, { roughness: 0.8 }), glow = new THREE.MeshBasicMaterial({ color: 0xffd84a });
+    const head = new THREE.Group(); head.position.set(0, 3.6, 0); inner.add(head);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; head.add(mesh(GEO.sphere, orange, 0.8, 1.3, 0.8, Math.cos(a) * 0.75, 0, Math.sin(a) * 0.75)); }
+    head.add(mesh(GEO.cyl, vine, 0.15, 0.6, 0.15, 0, 1.4, 0));
+    [-1, 1].forEach(k => head.add(mesh(GEO.cone, glow, 0.28, 0.4, 0.05, 0.5 * k, 0.35, 1.45, false)));
+    head.add(mesh(GEO.cone, glow, 0.15, 0.25, 0.05, 0, 0.0, 1.5, false));
+    for (let i = 0; i < 5; i++) head.add(mesh(GEO.box, glow, 0.24, i % 2 ? 0.25 : 0.4, 0.05, -0.6 + i * 0.3, -0.5, 1.45, false));
+    inner.add(mesh(GEO.cyl, vine, 0.5, 2.4, 0.5, 0, 1.4, 0));
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; const v = mesh(GEO.cyl, vine, 0.15, 1.6, 0.15, Math.cos(a) * 0.9, 0.5, Math.sin(a) * 0.9); v.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); inner.add(v); }
+    U.parts.armL = limb(inner, -1.3, 2.8, 0, 0.2, 1.8, vine); U.parts.armR = limb(inner, 1.3, 2.8, 0, 0.2, 1.8, vine);
+    [U.parts.armL, U.parts.armR].forEach(a => { for (let i = 0; i < 3; i++) a.add(mesh(GEO.sphere, mat(0x3a7a2a), 0.25, 0.08, 0.4, 0, -2.0, 0.1).rotateY(i * 1.2)); });
+    U.radius = 1.6; U.height = 5.0;
+    U.anim = (B, dt, s, k) => { head.rotation.z = Math.sin(now * 2) * 0.08; const sw = Math.sin(now * 3) * 0.5; U.parts.armL.rotation.x = s === 'smash' ? -2.4 * k : sw; U.parts.armR.rotation.x = s === 'smash' ? -2.4 * k : -sw; glow.color.setHSL(0.13, 1, 0.55 + Math.sin(now * 6) * 0.1); };
+  },
+  livingarmor(inner, U) {   // an empty suit of armor: nothing but purple ghost glow inside
+    const steel = mat(0x8a92a6, { metalness: 0.85, roughness: 0.3 }), dark = mat(0x3a3a44, { metalness: 0.7 }), soul = new THREE.MeshBasicMaterial({ color: 0x8a5aff });
+    inner.add(mesh(GEO.box, steel, 1.8, 1.6, 1.1, 0, 2.9, 0)); inner.add(mesh(GEO.box, dark, 1.6, 0.4, 1.0, 0, 1.95, 0));
+    for (let i = 0; i < 4; i++) inner.add(mesh(GEO.box, steel, 0.4, 0.7, 0.1, -0.6 + i * 0.4, 1.5, 0.48));
+    const helm = new THREE.Group(); helm.position.set(0, 4.15, 0); inner.add(helm); helm.add(mesh(GEO.cyl, steel, 0.55, 0.9, 0.55)); helm.add(mesh(GEO.sphere, steel, 0.55, 0.35, 0.55, 0, 0.45, 0)); helm.add(mesh(GEO.box, soul, 0.6, 0.08, 0.05, 0, 0.05, 0.55, false)); helm.add(mesh(GEO.cone, mat(0xa81a2a), 0.1, 0.8, 0.4, 0, 0.9, -0.1));
+    [-1, 1].forEach(k => { inner.add(mesh(GEO.sphere, steel, 0.55, 0.4, 0.55, 1.1 * k, 3.6, 0)); inner.add(mesh(GEO.cyl, steel, 0.26, 1.4, 0.26, 0.45 * k, 0.7, 0)); inner.add(mesh(GEO.box, dark, 0.4, 0.2, 0.6, 0.45 * k, 0.1, 0.1)); });
+    U.parts.armL = limb(inner, -1.2, 3.4, 0, 0.24, 1.4, steel); U.parts.armR = limb(inner, 1.2, 3.4, 0, 0.24, 1.4, steel);
+    const sword = new THREE.Group(); sword.position.set(0, -1.9, 0.2); U.parts.armR.add(sword); sword.add(mesh(GEO.box, mat(0xd8dde6, { metalness: 0.9, roughness: 0.15 }), 0.2, 2.6, 0.06, 0, 1.4, 0)); sword.add(mesh(GEO.box, dark, 0.7, 0.12, 0.12, 0, 0.1, 0));
+    U.parts.armor = [];   // the turtle AI breaks these plates off
+    [[0, 3.0, 0.58], [-0.55, 2.6, 0.58], [0.55, 2.6, 0.58], [0, 3.0, -0.58]].forEach(([x, y, z]) => { const p = mesh(GEO.box, mat(0xb8c0d4, { metalness: 0.9, roughness: 0.2 }), 0.7, 0.8, 0.12, x, y, z); inner.add(p); U.parts.armor.push(p); });
+    const shield = mesh(GEO.box, mat(0x4a2a8a, { metalness: 0.5 }), 1.2, 1.6, 0.12, 0, -1.6, 0.3); U.parts.armL.add(shield); shield.add(mesh(GEO.sphere, soul, 0.2, 0.2, 0.05, 0, 0, 0.08, false));
+    U.radius = 1.4; U.height = 4.8;
+    U.anim = (B, dt, s, k) => { U.parts.armR.rotation.x = s === 'smash' ? -2.6 * k + 0.5 : -0.3; inner.position.y = Math.abs(Math.sin(now * 3)) * 0.06; soul.color.setHSL(0.72, 1, 0.55 + Math.sin(now * 5) * 0.15); };
+  },
+  ghostbride(inner, U) {   // a floating ghost in a long veil with a candle
+    const dress = ghostMat(0xe8e8ff, 0.65), veil = ghostMat(0xd0d0ff, 0.4), skin = ghostMat(0xc0d0ff, 0.8);
+    inner.add(mesh(GEO.cone, dress, 1.4, 3.4, 1.4, 0, 1.9, 0).rotateX(Math.PI)); inner.add(mesh(GEO.sphere, dress, 0.6, 0.8, 0.5, 0, 3.6, 0));
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; inner.add(mesh(GEO.cone, dress, 0.35, 0.9, 0.35, Math.cos(a) * 0.9, 0.1, Math.sin(a) * 0.9).rotateX(Math.PI)); }
+    const head = new THREE.Group(); head.position.set(0, 4.6, 0); inner.add(head); head.add(mesh(GEO.sphere, skin, 0.45, 0.55, 0.45));
+    [-1, 1].forEach(k => head.add(mesh(GEO.sphere, mat(0x1a1a3a), 0.1, 0.16, 0.05, 0.16 * k, 0.05, 0.4, false))); head.add(mesh(GEO.sphere, mat(0x1a1a3a), 0.1, 0.06, 0.04, 0, -0.22, 0.42, false));
+    const v = mesh(GEO.cone, veil, 1.0, 3.0, 0.9, 0, -0.9, -0.25); head.add(v); U.parts.veil = v;
+    for (let i = 0; i < 5; i++) head.add(mesh(GEO.sphere, mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.5 }), 0.1, 0.1, 0.1, -0.3 + i * 0.15, 0.5, 0.05, false));
+    U.parts.wings = [-1, 1].map(k => { const w = new THREE.Group(); w.position.set(0.55 * k, 3.7, 0); inner.add(w); w.add(capsule(0.12, 1.0, skin, 0.5 * k, -0.3, 0.3).rotateZ(0.8 * k)); return w; });
+    const candle = new THREE.Group(); candle.position.set(0.9, 3.3, 0.9); inner.add(candle); candle.add(mesh(GEO.cyl, mat(0xf0e8d0), 0.08, 0.4, 0.08, 0, 0, 0)); const fl = mesh(GEO.cone, new THREE.MeshBasicMaterial({ color: 0x8affff }), 0.07, 0.2, 0.07, 0, 0.3, 0, false); candle.add(fl);
+    U.parts.shield = mesh(GEO.sphere, new THREE.MeshStandardMaterial({ color: 0xc0a8ff, transparent: true, opacity: 0.15, emissive: 0xc0a8ff, emissiveIntensity: 0.6, depthWrite: false }), 3.0, 3.0, 3.0, 0, 2.6, 0, false); inner.add(U.parts.shield);
+    U.radius = 1.3; U.height = 5.2;
+    U.anim = (B, dt, s) => { v.rotation.x = Math.sin(now * 2) * 0.1; fl.scale.y = 1 + Math.sin(now * 14) * 0.3; inner.rotation.z = Math.sin(now * 1.3) * 0.05; if (Math.random() < 0.2) burst(new THREE.Vector3(B.model.position.x + rnd(-1, 1), B.model.position.y + 0.5, B.model.position.z + rnd(-1, 1)), 0xd0d0ff, 1, 0.4, 0.1, -0.6, 0.8); };
+  },
+  werewolf(inner, U) {   // a big hairy werewolf on all fours
+    const fur = mat(0x4a3a3a, { roughness: 1 }), belly = mat(0x7a6a5a, { roughness: 1 }), eyeM = new THREE.MeshBasicMaterial({ color: 0xffd84a });
+    inner.add(mesh(GEO.sphere, fur, 1.4, 1.3, 2.2, 0, 2.4, 0)); inner.add(mesh(GEO.sphere, belly, 1.0, 0.9, 1.6, 0, 2.0, 0.2));
+    for (let i = 0; i < 7; i++) inner.add(mesh(GEO.cone, fur, 0.25, 0.7, 0.25, 0, 3.6, -1.2 + i * 0.4).rotateX(-0.4));
+    const head = new THREE.Group(); head.position.set(0, 3.1, 2.1); inner.add(head); head.add(mesh(GEO.sphere, fur, 0.8, 0.75, 0.8)); head.add(mesh(GEO.box, fur, 0.6, 0.5, 0.9, 0, -0.2, 0.75)); head.add(mesh(GEO.sphere, mat(0x111111), 0.15, 0.12, 0.12, 0, -0.05, 1.2));
+    [-1, 1].forEach(k => { head.add(mesh(GEO.cone, fur, 0.22, 0.6, 0.15, 0.45 * k, 0.75, -0.1)); head.add(mesh(GEO.sphere, eyeM, 0.1, 0.08, 0.05, 0.3 * k, 0.2, 0.72, false)); for (let i = 0; i < 2; i++) head.add(mesh(GEO.cone, mat(0xffffff), 0.05, 0.18, 0.05, (0.15 + i * 0.12) * k, -0.5, 1.0).rotateX(Math.PI)); });
+    [-1, 1].forEach(k => [-1, 1].forEach(j => { const l = capsule(0.3, 1.2, fur, 0.9 * k, 0.9, 1.2 * j); inner.add(l); inner.add(mesh(GEO.box, mat(0x2a2a2a), 0.45, 0.15, 0.5, 0.9 * k, 0.1, 1.2 * j + 0.15)); }));
+    const tail = mesh(GEO.sphere, fur, 0.3, 0.3, 1.2, 0, 3.0, -2.4); tail.rotation.x = -0.6; inner.add(tail); U.parts.tail = tail;
+    U.radius = 1.8; U.height = 4.2;
+    U.anim = (B, dt, s) => { tail.rotation.y = Math.sin(now * (s === 'charge' ? 14 : 4)) * 0.5; head.rotation.x = s === 'paw' ? -0.6 : Math.sin(now * 2) * 0.08; };
+  },
+  skeledragon(inner, U) {   // a giant dragon made of bones with green ghost fire
+    const bone = mat(0xe8e0d0, { roughness: 0.6 }), fire = new THREE.MeshBasicMaterial({ color: 0x5aff8a });
+    for (let i = 0; i < 6; i++) inner.add(mesh(GEO.sphere, bone, 0.4, 0.4, 0.4, 0, 3.0 - i * 0.1, 1.2 - i * 0.55));   // spine
+    for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1.1 - i * 0.08, 0.1, 6, 16, Math.PI), bone); r.position.set(0, 2.4, 0.9 - i * 0.5); r.rotation.y = Math.PI / 2; r.rotation.z = Math.PI; inner.add(r); }   // ribs
+    const heart = mesh(GEO.sphere, fire, 0.4, 0.5, 0.4, 0, 2.2, 0.2, false); inner.add(heart);
+    const neck = new THREE.Group(); neck.position.set(0, 3.2, 1.4); inner.add(neck); for (let i = 0; i < 4; i++) neck.add(mesh(GEO.sphere, bone, 0.3, 0.3, 0.3, 0, i * 0.45, i * 0.3));
+    const head = new THREE.Group(); head.position.set(0, 2.0, 1.4); neck.add(head); head.add(mesh(GEO.box, bone, 0.9, 0.6, 1.4)); head.add(mesh(GEO.box, bone, 0.7, 0.2, 1.0, 0, -0.45, 0.3)); [-1, 1].forEach(k => { head.add(mesh(GEO.sphere, fire, 0.14, 0.14, 0.1, 0.3 * k, 0.15, 0.5, false)); head.add(mesh(GEO.cone, bone, 0.12, 0.9, 0.12, 0.35 * k, 0.6, -0.6).rotateX(-1.1)); });
+    U.parts.wings = [-1, 1].map(k => { const w = new THREE.Group(); w.position.set(0.6 * k, 3.4, 0); inner.add(w); for (let i = 0; i < 4; i++) { const b = mesh(GEO.cyl, bone, 0.07, 2.4 - i * 0.3, 0.07, (1.0 + i * 0.4) * k, 0.4 - i * 0.3, -i * 0.3); b.rotation.z = (0.9 + i * 0.2) * k; w.add(b); } w.add(mesh(GEO.box, ghostMat(0x5aff8a, 0.25), 2.6, 0.02, 1.4, 1.5 * k, 0, -0.5, false)); return w; });
+    [-1, 1].forEach(k => [-1, 1].forEach(j => inner.add(mesh(GEO.cyl, bone, 0.15, 1.8, 0.15, 0.9 * k, 0.9, 0.8 * j))));
+    for (let i = 0; i < 6; i++) inner.add(mesh(GEO.sphere, bone, 0.25 - i * 0.03, 0.25 - i * 0.03, 0.3, 0, 2.0 - i * 0.2, -2.0 - i * 0.45));
+    U.radius = 2.0; U.height = 6.0;
+    U.anim = (B, dt, s, k) => { U.parts.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(now * 2) * 0.3); neck.rotation.x = s === 'stomp' ? 0.6 * k : Math.sin(now * 1.5) * 0.1; heart.scale.setScalar(1 + Math.sin(now * 6) * 0.2); if (Math.random() < 0.3) burst(new THREE.Vector3(B.model.position.x + rnd(-1, 1), B.model.position.y + 2.2, B.model.position.z + rnd(-1, 1)), 0x5aff8a, 1, 0.5, 0.1, -0.8, 0.6); };
+  },
+  vampirelord(inner, U) {   // the master of the castle: tall collar, red cape, fangs, bats
+    const suit = mat(0x1a0a14, { roughness: 0.5 }), red = mat(0xa81a2a, { roughness: 0.4, side: THREE.DoubleSide }), skin = mat(0xd8d0e0), gold = mat(0xffd84a, { metalness: 0.8, roughness: 0.3 });
+    inner.add(mesh(GEO.box, suit, 1.3, 1.6, 0.8, 0, 3.3, 0)); inner.add(mesh(GEO.box, mat(0xf0f0f0), 0.4, 1.0, 0.05, 0, 3.4, 0.41)); inner.add(mesh(GEO.sphere, mat(0xa81a2a, { emissive: 0xa81a2a, emissiveIntensity: 0.6 }), 0.14, 0.14, 0.1, 0, 3.9, 0.45, false));
+    [-0.35, 0.35].forEach(x => inner.add(mesh(GEO.cyl, suit, 0.22, 2.5, 0.22, x, 1.25, 0)));
+    const cape = new THREE.Group(); cape.position.set(0, 4.1, -0.4); inner.add(cape); const cm = mesh(GEO.box, red, 2.6, 4.0, 0.06, 0, -2, 0); cape.add(cm); U.parts.cape = cape;
+    [-1, 1].forEach(k => { const c = mesh(GEO.box, red, 0.8, 1.2, 0.06, 0.6 * k, 4.6, -0.3); c.rotation.y = 0.5 * k; inner.add(c); });   // tall collar
+    const head = new THREE.Group(); head.position.set(0, 4.6, 0); inner.add(head); head.add(mesh(GEO.sphere, skin, 0.42, 0.5, 0.42)); head.add(mesh(GEO.sphere, mat(0x111111), 0.44, 0.3, 0.44, 0, 0.25, -0.05)); head.add(mesh(GEO.cone, mat(0x111111), 0.12, 0.3, 0.05, 0, 0.35, 0.38).rotateX(Math.PI));
+    eyePair(head, 0.15, 0.05, 0.38, 0.07, 0xff1a3a); [-1, 1].forEach(k => head.add(mesh(GEO.cone, mat(0xffffff), 0.03, 0.12, 0.03, 0.07 * k, -0.28, 0.36, false).rotateX(Math.PI)));
+    U.parts.armL = limb(inner, -0.85, 3.9, 0, 0.18, 1.3, suit); U.parts.armR = limb(inner, 0.85, 3.9, 0, 0.18, 1.3, suit);
+    [U.parts.armL, U.parts.armR].forEach(a => { a.add(mesh(GEO.sphere, skin, 0.18, 0.2, 0.18, 0, -1.65, 0)); a.add(mesh(GEO.cyl, gold, 0.2, 0.08, 0.2, 0, -1.4, 0)); });
+    const bats = [];
+    for (let i = 0; i < 6; i++) { const b = new THREE.Group(); b.add(mesh(GEO.sphere, suit, 0.18, 0.15, 0.2, 0, 0, 0, false)); [-1, 1].forEach(k => b.add(mesh(GEO.box, suit, 0.4, 0.02, 0.2, 0.25 * k, 0, 0, false))); inner.add(b); bats.push(b); }
+    U.radius = 1.3; U.height = 5.2;
+    U.anim = (B, dt, s, k) => { cape.rotation.x = 0.1 + Math.abs(Math.sin(now * 3)) * 0.2; const hit = s === 'smash' || s === 'combo' || s === 'special'; U.parts.armR.rotation.x = hit ? -2.4 * k : Math.sin(now * 2) * 0.15; U.parts.armL.rotation.x = hit ? -1.6 * k : -Math.sin(now * 2) * 0.15;
+      bats.forEach((b, i) => { const a = now * 2 + i * 1.05; b.position.set(Math.cos(a) * 2.2, 3.5 + Math.sin(a * 2) * 0.8, Math.sin(a) * 2.2); b.rotation.y = -a; }); };
+  },
+});
+Object.assign(SPECIALS, {
+  pumpkingiant: ['🎃 Pumpkin Bombs',  (B, D, c) => { startPull(B, 1.6); for (const t of bossTargets()) for (let i = 0; i < 4; i++) lightning(B, t.pos.x + rnd(-3.5, 3.5), t.pos.z + rnd(-3.5, 3.5), D * 0.7, { color: 0xff7a1a, r: 1.5, warn: 0.9 + i * 0.25, rock: true }); }],
+  livingarmor:  ['⚔ Sword Spin',      (B, D, c) => { shockwave(B, B.pos.x, B.pos.z, 9, 12, D * 0.8, 0xb8c0d4); ringShots(B, 10, D * 0.45, 0x8a5aff, { size: 0.35, speed: 11 }); }],
+  ghostbride:   ['👻 Ghost Swarm',      (B, D, c) => { ringShots(B, 14, D * 0.45, 0xd0d0ff, { size: 0.3, speed: 12 }); for (const t of bossTargets()) for (let i = 0; i < 3; i++) hazard(B, t.pos.x + rnd(-3, 3), t.pos.z + rnd(-3, 3), 1.8, 4, D * 0.3, true, 0xc0a8ff, 0.8); }],
+  werewolf:     ['🐺 Moon Howl',        (B, D, c) => { B.stampede = 3; begin(B, 'paw', 0.5); }],
+  skeledragon:  ['🔥 Ghost Fire',       (B, D, c) => { const a0 = B.yaw; for (let k = 0; k < 5; k++) lineStrikes(B, a0 + (k - 2) * 0.35, 7, 2.2, 1.1, D * 0.75, 0x5aff8a, 0.8); }],
+  vampirelord:  ['🧛 Bat Storm',        (B, D, c) => { startPull(B, 1.7); setTimeout(() => { if (BOSS === B && !B.dead) { ringShots(B, 18, D * 0.5, 0xa81a2a, { size: 0.3, speed: 13 }); shockwave(B, B.pos.x, B.pos.z, 14, 10, D, 0xff1a3a); for (const t of bossTargets()) for (let i = 0; i < 3; i++) lightning(B, t.pos.x + rnd(-3, 3), t.pos.z + rnd(-3, 3), D * 0.6, { color: 0xff1a3a, r: 1.4, warn: 0.8 + i * 0.25 }); } }, 1800); }],
+});
+CHESTS.push(
+  { id: 'ghost', name: 'Ghost', em: '👻', col: 0xd0d0ff, css: '#d0d0ff', arms: ['Spooky Arm', 'Boo Arm', 'Phantom Arm', 'Poltergeist Fist', 'Ghost Bride Arm'] },
+  { id: 'cursed', name: 'Cursed', em: '🧛', col: 0xa81a2a, css: '#ff3a5a', arms: ['Bat Arm', 'Fang Arm', 'Blood Moon Arm', 'Cursed Fist', 'Vampire Lord Arm'] },
+);
+ARM_STYLE.push(
+  /* ghost  */ { base: [0xe8e8ff, { metalness: .1, roughness: .3, emissive: 0xc0c0ff, emissiveIntensity: .4, transparent: true, opacity: .8 }], trim: [0x8a5aff, { emissive: 0x8a5aff, emissiveIntensity: .8 }], acc: [0x5aff8a, { emissive: 0x5aff8a, emissiveIntensity: 1.1 }], extra: 'orb' },
+  /* cursed */ { base: [0x1a0a14, { metalness: .5, roughness: .3 }], trim: [0xa81a2a, { emissive: 0xa81a2a, emissiveIntensity: .6 }], acc: [0xff1a3a, { emissive: 0xff1a3a, emissiveIntensity: 1.3 }], extra: 'spikes' },
+);
+
+/* ================= 👾 PIXEL WORLD (World 11) ================= */
+const PX = (c, o) => mat(c, Object.assign({ roughness: 0.7, flatShading: true }, o || {}));
+GYMLOOK.texX = canvasTex(256, 256, (x, w, h) => {   // a chunky grass/dirt block floor
+  x.imageSmoothingEnabled = false;
+  for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) { const g = ['#4ac43a', '#3ab02a', '#5ad84a', '#44bc34'][Math.floor(Math.random() * 4)]; x.fillStyle = g; x.fillRect(c * 16, r * 16, 16, 16); }
+  x.strokeStyle = 'rgba(0,0,0,0.25)'; x.lineWidth = 2; for (let i = 0; i <= 256; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
+}, 6); GYMLOOK.texX.magFilter = THREE.NearestFilter;
+GYMLOOK.wallX = canvasTex(128, 128, (x, w, h) => {   // a blocky sky with pixel hills and clouds
+  for (let r = 0; r < 32; r++) { x.fillStyle = r < 20 ? `rgb(${90 + r * 3},${160 + r * 3},255)` : '#3ab02a'; x.fillRect(0, r * 4, w, 4); }
+  x.fillStyle = '#2a8a1a'; for (let c = 0; c < 32; c++) { const hh = 4 * (2 + Math.round(Math.abs(Math.sin(c * 0.5)) * 4)); x.fillRect(c * 4, 80 - hh, 4, hh); }
+  x.fillStyle = '#ffffff'; [[10, 18], [70, 10], [100, 26]].forEach(([cx, cy]) => { x.fillRect(cx, cy, 20, 4); x.fillRect(cx + 4, cy - 4, 12, 4); });
+  x.fillStyle = '#8a5a2a'; x.fillRect(0, 92, w, 36); x.fillStyle = '#6a4a2a'; for (let i = 0; i < 20; i++) x.fillRect(Math.floor(Math.random() * 32) * 4, 92 + Math.floor(Math.random() * 9) * 4, 4, 4);
+}, 1); GYMLOOK.wallX.repeat.set(8, 1); GYMLOOK.wallX.magFilter = THREE.NearestFilter;
+const w11deco = new THREE.Group(); gym.add(w11deco); w11deco.visible = false;
+const W11 = { coins: [], clouds: [], blocks: [] };
+(function () {
+  const sign = textSprite('👾 PIXEL GYM', 2.4, '#ffd84a'); sign.position.set(0, 9.5, -23.4); w11deco.add(sign);
+  const cube = new THREE.BoxGeometry(1, 1, 1);
+  const B = (m, x, y, z, s) => { const b = new THREE.Mesh(cube, m); b.position.set(x, y, z); b.scale.setScalar(s || 1); b.castShadow = true; w11deco.add(b); return b; };
+  // blocky trees (solid)
+  const trunk = PX(0x8a5a2a), leaf = PX(0x2a9a2a), leaf2 = PX(0x3ab83a);
+  [[-20, -18], [20, -18], [-20, 16], [20, 14], [-14, -21]].forEach(([x, z]) => { for (let y = 0; y < 3; y++) B(trunk, x, 0.5 + y, z); for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let y = 0; y < 2; y++) if (!(Math.abs(dx) + Math.abs(dz) === 2 && y)) B((dx + dz + y) % 2 ? leaf : leaf2, x + dx, 3.5 + y, z + dz); B(leaf, x, 5.5, z); SOLIDS.push({ x, z, r: 0.8, world: 11 }); });
+  // floating "?" question blocks and brick rows up high
+  const qM = PX(0xffb81a, { emissive: 0xff9a1a, emissiveIntensity: 0.3 }), brick = PX(0xb85a2a);
+  [[-8, 7, -18], [0, 8, -18], [8, 7, -18], [-18, 8, 0], [18, 8, 0]].forEach(([x, y, z], i) => { const q = B(qM, x, y, z, 1.4); const s = textSprite('?', 0.9, '#ffffff'); s.position.set(0, 0, 0.75); q.add(s); W11.blocks.push(q); for (let k = 1; k <= 2; k++) { B(brick, x - k * 1.4, y, z, 1.4); B(brick, x + k * 1.4, y, z, 1.4); } });
+  // green pipes (solid)
+  const pipe = PX(0x2ac43a, { roughness: 0.4 }), pipeDk = PX(0x1a8a2a);
+  [[-21, -5, 2.4], [21, 5, 3.2]].forEach(([x, z, h]) => { w11deco.add(mesh(GEO.cyl, pipe, 1.0, h, 1.0, x, h / 2, z)); w11deco.add(mesh(GEO.cyl, pipeDk, 1.25, 0.6, 1.25, x, h + 0.3, z)); SOLIDS.push({ x, z, r: 1.3, world: 11 }); });
+  // spinning coins
+  const coinM = mat(0xffd84a, { metalness: 0.7, roughness: 0.25, emissive: 0xffa21a, emissiveIntensity: 0.4 });
+  for (let i = 0; i < 14; i++) { const c = mesh(GEO.cyl, coinM, 0.45, 0.1, 0.45, rnd(-19, 19), rnd(4, 11), rnd(-19, 19), false); c.rotation.x = Math.PI / 2; w11deco.add(c); W11.coins.push(c); }
+  // pixel clouds near the ceiling
+  const cl = PX(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.2 });
+  for (let i = 0; i < 5; i++) { const g = new THREE.Group(); g.position.set(-18 + i * 9, 12 + (i % 2), -10 + (i % 3) * 9); w11deco.add(g); [[0, 0, 0], [1, 0, 0], [2, 0, 0], [-1, 0, 0], [0, 1, 0], [1, 1, 0]].forEach(([x, y, z]) => { const b = new THREE.Mesh(cube, cl); b.position.set(x * 1.2, y * 1.2, z); b.scale.setScalar(1.2); g.add(b); }); W11.clouds.push(g); }
+  // a giant blocky heart on the back wall (just for fun)
+  const heart = PX(0xff3a5a, { emissive: 0xff3a5a, emissiveIntensity: 0.4 });
+  ['01100110', '11111111', '11111111', '01111110', '00111100', '00011000'].forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '1') B(heart, -14 + c * 0.6, 11 - r * 0.6, -23.3, 0.6); }));
+})();
+addWorldLook(11, GYMLOOK.texX, GYMLOOK.wallX, 0xe8f0ff, 0xffffff, w11deco);
+setInterval(() => { if (!w11deco.visible) return; const t = performance.now() / 1000;
+  W11.coins.forEach((c, i) => { c.rotation.z = t * 3 + i; c.position.y += Math.sin(t * 2 + i) * 0.004; });
+  W11.blocks.forEach((b, i) => b.position.y += Math.sin(t * 3 + i) * 0.006);
+  W11.clouds.forEach((g, i) => { g.position.x += 0.02; if (g.position.x > 22) g.position.x = -22; }); }, 40);
+
+/* ---- pets: blocky (cube) pets ---- */
+Object.assign(PETS, {
+  pixelcat:       { name: 'Pixel Cat',     em: '🐱', rar: 'Rare',      body: 0xff9a3a, shape: 'cube', ears: 'point', tail: 1 },
+  coinbug:        { name: 'Coin Bug',      em: '🪙', rar: 'Epic',      body: 0xffd84a, shape: 'cube', antennae: 0xffa21a, glow: 0xffd84a },
+  mushbuddy:      { name: 'Mush Buddy',    em: '🍄', rar: 'Legendary', body: 0xf0e8d0, cap: 0xd61f1f, spots: 0xffffff },
+  bitslime:       { name: 'Bit Slime',     em: '🟩', rar: 'Mythic',    body: 0x3aff6a, shape: 'cube', glitch: 1, glow: 0x3aff6a },
+  glitchfox:      { name: 'Glitch Fox',    em: '🦊', rar: 'Rare',      body: 0xff3aff, shape: 'cube', ears: 'point', tail: 1, glitch: 1 },
+  blipbot:        { name: 'Blip Bot',      em: '🤖', rar: 'Epic',      body: 0x5a8aff, shape: 'cube', metal: 1, visor: 0x3affff, antennae: 0xff3a5a },
+  starsprite:     { name: 'Star Sprite',   em: '⭐', rar: 'Legendary', body: 0xffe84a, shape: 'cube', fly: 1, spikes: 0xffffff, glow: 0xffe84a },
+  joypup:         { name: 'Joy Pup',       em: '🎮', rar: 'Mythic',    body: 0x5a5a6a, shape: 'cube', ears: 'flop', tail: 1, spots: 0xff3a5a, glow: 0x3affff },
+  pixeldragonpet: { name: 'Pixel Dragon',  em: '🐲', rar: 'Legendary', body: 0x3aff6a, shape: 'cube', wings: 1, fly: 1, tail: 1, spikes: 0xffd84a },
+  ufo:            { name: 'Pixel UFO',     em: '🛸', rar: 'Mythic',    body: 0xb8c0d4, shape: 'cube', propeller: 1, fly: 1, visor: 0x3aff6a, glow: 0x3aff6a },
+  kingcoin:       { name: 'King Coin',     em: '👑', rar: 'Mythic',    body: 0xffd84a, shape: 'cube', metal: 1, horn: 0xff3a5a, glow: 0xffd84a, big: 1, cyclops: 1 },
+});
+
+/* ---- bosses: everything built from cubes ---- */
+function voxels(parent, m, list, s) { const g = new THREE.BoxGeometry(s, s, s); list.forEach(([x, y, z]) => { const b = new THREE.Mesh(g, m); b.position.set(x * s, y * s, z * s); b.castShadow = true; parent.add(b); }); }
+const cubeBox = (w, h, d) => { const o = []; for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) if (x === 0 || y === 0 || z === 0 || x === w - 1 || y === h - 1 || z === d - 1) o.push([x - (w - 1) / 2, y, z - (d - 1) / 2]); return o; };
+Object.assign(BOSS_LOOKS, {
+  blockgolem(inner, U) {   // a giant made of dirt, stone and grass blocks
+    const dirt = PX(0x8a5a2a), stone = PX(0x7a7a80), grass = PX(0x3ab02a), gem = new THREE.MeshBasicMaterial({ color: 0x3affff });
+    const body = new THREE.Group(); body.position.y = 1.6; inner.add(body); voxels(body, stone, cubeBox(4, 4, 3), 0.6);
+    voxels(body, grass, [[-1.5, 4, -1], [-0.5, 4, -1], [0.5, 4, -1], [1.5, 4, -1], [-1.5, 4, 0], [1.5, 4, 0], [-1.5, 4, 1], [1.5, 4, 1]], 0.6);
+    const head = new THREE.Group(); head.position.set(0, 4.4, 0.2); inner.add(head); voxels(head, dirt, cubeBox(3, 3, 3), 0.5); voxels(head, grass, [[-1, 3, -1], [0, 3, -1], [1, 3, -1], [-1, 3, 0], [0, 3, 0], [1, 3, 0], [-1, 3, 1], [0, 3, 1], [1, 3, 1]], 0.5);
+    [-1, 1].forEach(k => head.add(mesh(GEO.box, gem, 0.3, 0.3, 0.05, 0.45 * k, 0.75, 0.78, false)));
+    U.parts.armL = new THREE.Group(); U.parts.armR = new THREE.Group(); U.parts.armL.position.set(-1.7, 3.6, 0); U.parts.armR.position.set(1.7, 3.6, 0); inner.add(U.parts.armL, U.parts.armR);
+    [U.parts.armL, U.parts.armR].forEach(a => voxels(a, stone, [[0, -1, 0], [0, -2, 0], [0, -3, 0], [0, -4, 0], [0, -5, 0]], 0.55));
+    [-0.6, 0.6].forEach(x => { const l = new THREE.Group(); l.position.set(x, 0, 0); inner.add(l); voxels(l, dirt, [[0, 0.5, 0], [0, 1.5, 0]], 0.6); });
+    U.radius = 1.6; U.height = 6.0;
+    U.anim = (B, dt, s, k) => { const sw = s === 'chase' ? Math.round(Math.sin(now * 4) * 3) * 0.2 : 0; U.parts.armL.rotation.x = s === 'smash' ? -2.6 * k : sw; U.parts.armR.rotation.x = s === 'smash' ? -2.6 * k : -sw; };
+  },
+  shieldbot(inner, U) {   // a blocky robot with four square shield plates
+    const blue = PX(0x5a8aff, { metalness: 0.4 }), dark = PX(0x2a3a6a), face = new THREE.MeshBasicMaterial({ color: 0x3affff });
+    const body = new THREE.Group(); body.position.y = 1.0; inner.add(body); voxels(body, blue, cubeBox(4, 4, 4), 0.55);
+    const head = new THREE.Group(); head.position.set(0, 3.4, 0); inner.add(head); voxels(head, dark, cubeBox(3, 2, 3), 0.5); head.add(mesh(GEO.box, face, 1.2, 0.25, 0.05, 0, 0.5, 0.78, false)); head.add(mesh(GEO.cyl, dark, 0.06, 0.8, 0.06, 0, 1.4, 0)); head.add(mesh(GEO.box, new THREE.MeshBasicMaterial({ color: 0xff3a5a }), 0.25, 0.25, 0.25, 0, 1.85, 0, false));
+    [-1, 1].forEach(k => [-1, 1].forEach(j => inner.add(mesh(GEO.box, dark, 0.5, 1.0, 0.5, 0.6 * k, 0.5, 0.6 * j))));
+    U.parts.armor = [];
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2, p = new THREE.Group(); p.position.set(Math.sin(a) * 1.7, 2.0, Math.cos(a) * 1.7); p.rotation.y = a; inner.add(p); voxels(p, PX(0xb8c8ff, { metalness: 0.6 }), [[-1, 0, 0], [0, 0, 0], [1, 0, 0], [-1, 1, 0], [0, 1, 0], [1, 1, 0], [-1, 2, 0], [0, 2, 0], [1, 2, 0]], 0.45); U.parts.armor.push(p); }
+    U.radius = 1.8; U.height = 4.6;
+    U.anim = (B, dt, s) => { U.parts.armor.forEach((p, i) => { const a = i / 4 * Math.PI * 2 + now * 0.8; p.position.set(Math.sin(a) * 1.7, 1.6, Math.cos(a) * 1.7); p.rotation.y = a; }); };
+  },
+  glitchbull(inner, U) {   // a pixel bull that flickers and glitches
+    const pink = PX(0xff3aff, { emissive: 0xff3aff, emissiveIntensity: 0.3 }), cyan = PX(0x3affff, { emissive: 0x3affff, emissiveIntensity: 0.4 }), horn = PX(0xffffff);
+    const body = new THREE.Group(); body.position.y = 1.4; inner.add(body); voxels(body, pink, cubeBox(4, 3, 6), 0.55);
+    const head = new THREE.Group(); head.position.set(0, 2.6, 2.1); inner.add(head); voxels(head, pink, cubeBox(3, 3, 2), 0.5); voxels(head, cyan, [[-1, 1, 1], [1, 1, 1]], 0.5); voxels(head, horn, [[-2, 2.5, 0], [-3, 3.5, 0], [2, 2.5, 0], [3, 3.5, 0]], 0.4);
+    [-1, 1].forEach(k => [-1, 1].forEach(j => { const l = new THREE.Group(); l.position.set(0.7 * k, 0, 1.0 * j); inner.add(l); voxels(l, pink, [[0, 0.5, 0], [0, 1.5, 0]], 0.5); }));
+    const ghosts = [];
+    for (let i = 0; i < 6; i++) { const g = mesh(GEO.box, new THREE.MeshBasicMaterial({ color: i % 2 ? 0x3affff : 0xff3aff, transparent: true, opacity: 0.5 }), rnd(0.6, 1.4), 0.15, 0.15, 0, 2, 0, false); inner.add(g); ghosts.push(g); }
+    U.radius = 1.8; U.height = 4.0;
+    U.anim = (B, dt, s) => { inner.position.x = Math.random() < 0.06 ? rnd(-0.25, 0.25) : 0; ghosts.forEach(g => { if (Math.random() < 0.15) { g.position.set(rnd(-1.5, 1.5), rnd(0.5, 3.5), rnd(-2, 2)); g.visible = Math.random() < 0.6; } }); };
+  },
+  arcademachine(inner, U) {   // a giant arcade cabinet that walks on blocky legs
+    const cab = PX(0x3a1a8a), trim = PX(0xffd84a, { emissive: 0xffa21a, emissiveIntensity: 0.4 }), scr = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
+    inner.add(mesh(GEO.box, cab, 2.6, 4.2, 1.8, 0, 3.2, 0)); inner.add(mesh(GEO.box, trim, 2.7, 0.2, 1.9, 0, 5.4, 0)); inner.add(mesh(GEO.box, trim, 2.7, 0.7, 0.2, 0, 4.9, 0.95));
+    const marq = textSprite('GAME OVER', 0.5, '#ff3aff'); marq.position.set(0, 4.9, 1.1); inner.add(marq);
+    inner.add(mesh(GEO.box, scr, 2.0, 1.5, 0.05, 0, 3.6, 0.92, false));
+    const pix = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) { const p = mesh(GEO.box, new THREE.MeshBasicMaterial({ color: 0x3aff6a }), 0.2, 0.2, 0.02, -0.75 + c * 0.25, 3.1 + r * 0.25, 0.95, false); inner.add(p); pix.push(p); }
+    inner.add(mesh(GEO.box, cab, 2.6, 0.3, 0.8, 0, 2.6, 1.3)); inner.add(mesh(GEO.cyl, mat(0x111111), 0.05, 0.4, 0.05, -0.5, 2.9, 1.3)); inner.add(mesh(GEO.sphere, mat(0xff3a5a), 0.14, 0.14, 0.14, -0.5, 3.12, 1.3));
+    [0.2, 0.55, 0.9].forEach((x, i) => inner.add(mesh(GEO.cyl, mat([0xffd84a, 0x3affff, 0x3aff6a][i]), 0.1, 0.08, 0.1, x, 2.78, 1.3)));
+    U.parts.armL = limb(inner, -1.5, 4.0, 0, 0.3, 1.8, cab); U.parts.armR = limb(inner, 1.5, 4.0, 0, 0.3, 1.8, cab);
+    [U.parts.armL, U.parts.armR].forEach(a => a.add(mesh(GEO.box, trim, 0.7, 0.7, 0.7, 0, -2.3, 0)));
+    [-0.7, 0.7].forEach(x => inner.add(mesh(GEO.box, cab, 0.6, 1.2, 0.8, x, 0.6, 0)));
+    U.radius = 1.8; U.height = 5.6;
+    U.anim = (B, dt, s, k) => { if (Math.random() < 0.3) { const p = pix[Math.floor(Math.random() * pix.length)]; p.material.color.setHex([0x3aff6a, 0xff3aff, 0xffd84a, 0x111111][Math.floor(Math.random() * 4)]); } U.parts.armL.rotation.x = s === 'stomp' ? -1.6 * k : Math.sin(now * 2) * 0.25; U.parts.armR.rotation.x = s === 'stomp' ? -1.6 * k : -Math.sin(now * 2) * 0.25; };
+  },
+  pixeldragon(inner, U) {   // a blocky flying dragon
+    const g = PX(0x3aff6a), dk = PX(0x1a9a3a), belly = PX(0xffe84a), eye = new THREE.MeshBasicMaterial({ color: 0xff3a5a });
+    const body = new THREE.Group(); body.position.y = 2.4; inner.add(body); voxels(body, g, cubeBox(3, 3, 5), 0.5); voxels(body, belly, [[-0.5, -0.1, 1], [0.5, -0.1, 1], [-0.5, -0.1, 0], [0.5, -0.1, 0]], 0.5);
+    const head = new THREE.Group(); head.position.set(0, 3.9, 1.7); inner.add(head); voxels(head, g, cubeBox(3, 2, 3), 0.45); voxels(head, dk, [[-1, 2, -1], [1, 2, -1], [-1, 3, -1.5], [1, 3, -1.5]], 0.35); [-1, 1].forEach(k => head.add(mesh(GEO.box, eye, 0.18, 0.18, 0.05, 0.4 * k, 0.6, 0.7, false)));
+    U.parts.wings = [-1, 1].map(k => { const w = new THREE.Group(); w.position.set(0.8 * k, 3.4, 0); inner.add(w); const pts = []; for (let i = 0; i < 5; i++) for (let j = 0; j <= 4 - i; j++) pts.push([(i + 1) * k, 0, -j + 1]); voxels(w, dk, pts, 0.5); return w; });
+    const tail = new THREE.Group(); tail.position.set(0, 2.6, -1.3); inner.add(tail); voxels(tail, g, [[0, 0, -1], [0, 0, -2], [0, -0.5, -3], [0, -1, -4]], 0.4);
+    U.parts.shield = mesh(GEO.sphere, new THREE.MeshStandardMaterial({ color: 0x3aff6a, transparent: true, opacity: 0.14, emissive: 0x3aff6a, emissiveIntensity: 0.6, depthWrite: false }), 3.2, 2.6, 3.2, 0, 2.8, 0, false); inner.add(U.parts.shield);
+    U.radius = 1.6; U.height = 4.6;
+    U.anim = (B, dt, s) => { U.parts.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.round(Math.sin(now * (s === 'rise' ? 12 : 5)) * 3) * 0.15); tail.rotation.y = Math.sin(now * 3) * 0.3; };
+  },
+  finalglitch(inner, U) {   // the last boss: a fighter made of broken pixels that flicker and drift apart
+    const blk = PX(0x1a1a1a, { emissive: 0x2a0a2a, emissiveIntensity: 0.5 }), pink = new THREE.MeshBasicMaterial({ color: 0xff3aff }), cy = new THREE.MeshBasicMaterial({ color: 0x3affff });
+    const parts = [];
+    const add = (m, x, y, z, s) => { const b = mesh(GEO.box, m, s, s, s, x, y, z); b.userData.home = new THREE.Vector3(x, y, z); inner.add(b); parts.push(b); return b; };
+    for (let y = 0; y < 5; y++) for (let x = -1; x <= 1; x++) for (let z = -1; z <= 0; z++) add(blk, x * 0.45, 2.4 + y * 0.45, z * 0.45, 0.43);   // body
+    for (let y = 0; y < 3; y++) for (let x = -1; x <= 1; x++) for (let z = -1; z <= 0; z++) add(blk, x * 0.4, 4.9 + y * 0.4, z * 0.4, 0.38);   // head
+    [-1, 1].forEach(k => { add(k < 0 ? pink : cy, 0.2 * k, 5.5, 0.22, 0.18); for (let y = 0; y < 5; y++) add(blk, 0.45 * k, 1.9 - y * 0.42 + 0.4, 0, 0.4); });   // eyes + legs
+    U.parts.armL = new THREE.Group(); U.parts.armR = new THREE.Group(); U.parts.armL.position.set(-1.0, 4.3, 0); U.parts.armR.position.set(1.0, 4.3, 0); inner.add(U.parts.armL, U.parts.armR);
+    [U.parts.armL, U.parts.armR].forEach((a, i) => { for (let y = 0; y < 5; y++) a.add(mesh(GEO.box, blk, 0.38, 0.38, 0.38, 0, -y * 0.42 - 0.2, 0)); a.add(mesh(GEO.box, i ? cy : pink, 0.55, 0.55, 0.55, 0, -2.4, 0)); });
+    const shards = []; for (let i = 0; i < 18; i++) { const s = mesh(GEO.box, i % 2 ? pink : cy, 0.2, 0.2, 0.2, 0, 3, 0, false); inner.add(s); shards.push(s); }
+    U.radius = 1.3; U.height = 6.2;
+    U.anim = (B, dt, s, k) => { const hit = s === 'smash' || s === 'combo' || s === 'special'; U.parts.armR.rotation.x = hit ? -2.4 * k : Math.sin(now * 2) * 0.2; U.parts.armL.rotation.x = hit ? -1.8 * k : -Math.sin(now * 2) * 0.2;
+      parts.forEach(p => { if (Math.random() < 0.02) p.position.copy(p.userData.home).add(new THREE.Vector3(rnd(-0.4, 0.4), rnd(-0.2, 0.2), rnd(-0.4, 0.4))); else p.position.lerp(p.userData.home, 0.15); });
+      shards.forEach((sh, i) => { const a = now * 1.5 + i * 0.35; sh.position.set(Math.cos(a) * (1.6 + (i % 3) * 0.4), 1 + ((now * 0.8 + i * 0.3) % 5), Math.sin(a) * (1.6 + (i % 3) * 0.4)); sh.rotation.set(a, a * 2, 0); }); };
+  },
+});
+Object.assign(SPECIALS, {
+  blockgolem:    ['🧱 Block Drop',    (B, D, c) => { startPull(B, 1.6); for (const t of bossTargets()) for (let i = 0; i < 4; i++) lightning(B, t.pos.x + rnd(-3.5, 3.5), t.pos.z + rnd(-3.5, 3.5), D * 0.7, { color: 0x8a5a2a, r: 1.5, warn: 0.9 + i * 0.25, rock: true }); }],
+  shieldbot:     ['🛡 Shield Bounce', (B, D, c) => { ringShots(B, 8, D * 0.5, 0x5a8aff, { size: 0.45, speed: 10, bounce: 1 }); shockwave(B, B.pos.x, B.pos.z, 9, 10, D * 0.7, 0x5a8aff); }],
+  glitchbull:    ['📺 Glitch Charge',  (B, D, c) => { B.stampede = 3; begin(B, 'paw', 0.45); }],
+  arcademachine: ['🕹 Pixel Rain',     (B, D, c) => { for (const t of bossTargets()) for (let i = 0; i < 6; i++) lightning(B, t.pos.x + rnd(-5, 5), t.pos.z + rnd(-5, 5), D * 0.7, { color: [0x3aff6a, 0xff3aff, 0xffd84a][i % 3], r: 1.5, warn: 0.7 + i * 0.15 }); }],
+  pixeldragon:   ['🐲 Pixel Breath',   (B, D, c) => { ringShots(B, 12, D * 0.45, 0x3aff6a, { size: 0.35, speed: 12 }); const a0 = B.yaw; for (let k = 0; k < 3; k++) lineStrikes(B, a0 + (k - 1) * 0.4, 6, 2.2, 1.0, D * 0.7, 0x3aff6a, 0.8); }],
+  finalglitch:   ['👾 SYSTEM CRASH',   (B, D, c) => { startPull(B, 1.6); setTimeout(() => { if (BOSS === B && !B.dead) { ringShots(B, 20, D * 0.55, 0xff3aff, { size: 0.3, speed: 14 }); ringShots(B, 20, D * 0.45, 0x3affff, { size: 0.3, speed: 10 }, 0.15); shockwave(B, B.pos.x, B.pos.z, 15, 11, D, 0xff3aff); const a0 = rnd(0, 6.28); for (let k = 0; k < 4; k++) lineStrikes(B, a0 + k * Math.PI / 2, 6, 2.3, 1.0, D * 0.7, 0x3affff, 1.0); } }, 1800); }],
+});
+CHESTS.push(
+  { id: 'pixel', name: 'Pixel', em: '🟩', col: 0x3aff6a, css: '#3aff6a', arms: ['Block Arm', '8-Bit Arm', 'Coin Arm', 'Power-Up Fist', 'Pixel Dragon Arm'] },
+  { id: 'glitch', name: 'Glitch', em: '👾', col: 0xff3aff, css: '#ff3aff', arms: ['Static Arm', 'Bug Arm', 'Lag Arm', 'Crash Fist', 'Final Glitch Arm'] },
+);
+ARM_STYLE.push(
+  /* pixel  */ { base: [0x3ab02a, { flatShading: true, roughness: .7 }], trim: [0xffd84a, { emissive: 0xffa21a, emissiveIntensity: .5, flatShading: true }], acc: [0x8a5a2a, { flatShading: true }], extra: 'gems' },
+  /* glitch */ { base: [0x1a1a1a, { flatShading: true, emissive: 0x2a0a2a, emissiveIntensity: .5 }], trim: [0xff3aff, { emissive: 0xff3aff, emissiveIntensity: 1 }], acc: [0x3affff, { emissive: 0x3affff, emissiveIntensity: 1.2 }], extra: 'reactor' },
+);
+
+/* ---- each world's ceiling gets its own color ---- */
+(function () {
+  const C = { 1: 0x2a3148, 2: 0x3a1a10, 3: 0x1a2a3a, 4: 0x2a3a1a, 5: 0x1a3a4a, 6: 0x0a0a1a, 7: 0x2a1a3a, 8: 0x1a2030, 9: 0x8ab8d8, 10: 0x1a1020, 11: 0x6aa8ff };
+  const prev = applyWorldLook;
+  applyWorldLook = function (w) { prev(w); GYMCEIL.color.setHex(C[w] || 0x2a3148); };
+})();
+// Omega Prime is no longer the last boss
+(function () { const b = BOSSES.find(x => x.id === 'omegaprime'); if (b) b.note = 'The boss of Cyborg World: the ultimate cyborg with an energy sword and jet wings. It flips!'; const m = BOSSES.find(x => x.id === 'mirequeen' || x.id === 'sludgeking'); })();
 /* =====================================================================
    GAME FLOW: save slots → gym → arena
    ===================================================================== */
@@ -4488,7 +5031,7 @@ $('c-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-go').
 $('b-switch').onclick = () => { location.href = '/'; };
 function playSlot(i, fresh) {
   SLOT = i; S = SAVE.slots[i]; S.keys = Object.assign({}, DEFAULT_KEYS, S.keys || {}); if (S.keys.dash === 'c') S.keys.dash = 'q'; if (S.keys.slam === 'c') S.keys.slam = 'f';
-  if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave']; S.equipAtk = S.equipAtk || DEFAULT_EQUIP.slice(); if (!worldOpen(S, S.world || 1)) { let w = 1; for (let k = 2; k <= 8; k++) if (worldOpen(S, k)) w = k; S.world = w; } { const used = {}; ATK_ORDER.forEach(a => { if (used[S.keys[a]]) S.keys[a] = DEFAULT_KEYS[a]; used[S.keys[a]] = 1; }); }
+  if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave']; S.equipAtk = S.equipAtk || DEFAULT_EQUIP.slice(); if (!worldOpen(S, S.world || 1)) { let w = 1; for (let k = 2; k <= 11; k++) if (worldOpen(S, k)) w = k; S.world = w; } { const used = {}; ATK_ORDER.forEach(a => { if (used[S.keys[a]]) S.keys[a] = DEFAULT_KEYS[a]; used[S.keys[a]] = 1; }); }
   armFix(S);
   show(null); $('scr-slots').classList.add('hide'); $('scr-create').classList.add('hide');
   enterGym(); if (fresh) setTimeout(openHelp, 400);
@@ -4529,10 +5072,10 @@ function victory(B) {
   const newAtk = null;
   banner('VICTORY!', '+' + fmt(got) + ' 🏆 wins' + (newAtk ? ' · New attack: ' + ATTACKS[newAtk].name + '!' : ''), 1500);
   const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('🔓 New boss: ' + nx.name), 1700);
-  const nextWorld = { shadow: 2, shadowking: 3, pirate: 4, voidlord: 5, trex: 6, voidemperor: 7, sludgeking: 8 }[B.def.id];
+  const nextWorld = { shadow: 2, shadowking: 3, pirate: 4, voidlord: 5, trex: 6, voidemperor: 7, sludgeking: 8, omegaprime: 9, frostking: 10, vampirelord: 11 }[B.def.id];
   if (first && nextWorld) setTimeout(() => { banner(WORLDS[nextWorld].em + ' WORLD ' + nextWorld + ' UNLOCKED!', 'Go through the World Portal to ' + WORLDS[nextWorld].name, 3500); updateWorldPortal(); }, 1700);
-  if (first && B.def.id === 'omegaprime') setTimeout(() => toast('🤖 You beat Omega Prime! You are the champion of ALL 8 worlds!', 6000), 2600);
-  const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0) || (B.def.id === 'shadowking' && e.world === 3 && e.needBoss < 0) || (B.def.id === 'pirate' && e.world === 4 && e.needBoss < 0) || (B.def.id === 'voidlord' && e.world === 5 && e.needBoss < 0) || (B.def.id === 'trex' && e.world === 6 && e.needBoss < 0) || (B.def.id === 'voidemperor' && e.world === 7 && e.needBoss < 0) || (B.def.id === 'sludgeking' && e.world === 8 && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
+  if (first && B.def.id === 'finalglitch') setTimeout(() => toast('👾 You beat The Final Glitch! You are the champion of ALL 11 worlds!', 6000), 2600);
+  const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0) || (B.def.id === 'shadowking' && e.world === 3 && e.needBoss < 0) || (B.def.id === 'pirate' && e.world === 4 && e.needBoss < 0) || (B.def.id === 'voidlord' && e.world === 5 && e.needBoss < 0) || (B.def.id === 'trex' && e.world === 6 && e.needBoss < 0) || (B.def.id === 'voidemperor' && e.world === 7 && e.needBoss < 0) || (B.def.id === 'sludgeking' && e.world === 8 && e.needBoss < 0) || (WORLD_KEY[e.world] === B.def.id && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
   saveGame(); setTimeout(() => leaveArena(), 1600);
 }
 function onMeKO() {
