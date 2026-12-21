@@ -1947,12 +1947,11 @@ function drawRebirth(tab, msg) {
   const pw2 = power(S);
   openModal(`<h2>♻ Rebirth</h2>${tabs}${msg ? `<div class="panel" style="border-color:#ffd84a;margin-bottom:10px;font-weight:800">${msg}</div>` : ''}
     <p>Rebirths: <b>${r}</b> · training boost now <b>×${fmt(rebirthMult(S))}</b> · boss trophies <b>+${Math.round((bossEarnMult(S) - 1) * 100)}%</b> · tokens <b>${tk} ♻</b> · your trophies <b>🏆 ${fmt(S.wins)}</b></p>
-    <p class="note">Rebirthing starts you over with 0 Punch, Arms and Back. Rebirths cost 🏆 trophies. You keep the rest of your trophies, and your pets, eggs, arms, keys, beaten bosses, worlds, upgrades and items. Bigger rebirths count as 5 or 10 at once and cost the same as 5 or 10 rebirths in a row.</p>
-    ${[1, 5, 10].map(n => { const need = rebirthCost(S, n), ok = S.wins >= need;
-      return `<div class="boss"><div class="em">${n === 1 ? '♻' : n === 5 ? '🌟' : '💫'}</div><div class="grow"><h3>${n === 1 ? 'Rebirth' : 'Rebirth ×' + n}</h3>
-        <div class="note">+${n} rebirth${n > 1 ? 's' : ''} → training <b>×${fmt(rebirthMult(S) + TUNE.rebirthBonus * n)}</b> · boss trophies <b>+${Math.round((bossEarnMult(S) - 1 + 0.1 * n) * 100)}%</b> · +${n} ♻ token${n > 1 ? 's' : ''}</div>
-        <div class="note">Costs 🏆 <b style="color:${ok ? '#7dff8a' : '#ff8a6b'}">${fmt(need)}</b></div></div>
-        <button class="btn" ${ok ? '' : 'disabled'} onclick="doRebirth(${n})">${ok ? 'Rebirth' + (n > 1 ? ' ×' + n : '') : '🔒'}</button></div>`; }).join('')}`);
+    <p class="note">Rebirthing starts you over with 0 Punch, Arms and Back. It costs 🏆 trophies; you keep the rest of your trophies, and your pets, eggs, arms, keys, beaten bosses, worlds, upgrades and items.</p>
+    ${(() => { const need = rebirthCost(S), have = S.wins || 0, k = Math.min(1, have / need), ok = have >= need;
+      return `<div class="rebbar ${ok ? 'full' : ''}"><div class="rebfill" style="width:${(k * 100).toFixed(1)}%"></div><div class="rebtxt">🏆 ${fmt(have)} / ${fmt(need)}${ok ? ' — READY!' : ''}</div></div>
+      <p class="note" style="text-align:center">${ok ? 'Your bar is full!' : 'You need 🏆 <b>' + fmt(need - have) + '</b> more trophies.'} Next rebirth: training <b>×${fmt(rebirthMult(S) + TUNE.rebirthBonus)}</b> · boss trophies <b>+${Math.round((bossEarnMult(S) - 1 + 0.1) * 100)}%</b> · +1 ♻ token</p>
+      <div style="text-align:center"><button class="btn rebgo" ${ok ? '' : 'disabled'} onclick="doRebirth(1)">${ok ? '♻ REBIRTH!' : '🔒 Fill the bar first'}</button></div>`; })()}`);
 }
 // keep the rebirth menu up to date while it's open (strength changes from training)
 setInterval(() => {
@@ -6074,21 +6073,29 @@ setTimeout(buildPlats, 1500);
 
 /* ================= v68: TROPHY BAR + REBIRTH LOOKS ================= */
 
-/* ---- 🏆 a bar that fills with trophies; when it's full you can rebirth ---- */
-const TBAR = document.createElement('div');
-TBAR.style.cssText = 'position:fixed;z-index:4;width:230px;transform:translateX(-50%);cursor:pointer;display:none;font:800 11px system-ui;color:#fff;text-align:center;user-select:none';
-TBAR.innerHTML = '<div id="tb-out" style="height:16px;border-radius:9px;background:#0d1220dd;border:2px solid #ffd84a66;overflow:hidden;position:relative"><div id="tb-in" style="height:100%;width:0;background:linear-gradient(90deg,#ffb81a,#ffd84a);transition:width .3s"></div><div id="tb-txt" style="position:absolute;inset:0;line-height:12px;text-shadow:0 1px 2px #000"></div></div>';
-TBAR.title = 'Fill the bar with trophies to rebirth'; TBAR.onclick = () => { if (S && typeof openRebirth === 'function') openRebirth(); };
-document.body.appendChild(TBAR);
-const tbStyle = document.createElement('style'); tbStyle.textContent = '@keyframes tbpulse{0%,100%{box-shadow:0 0 6px #ffd84a,0 0 0 #ffd84a}50%{box-shadow:0 0 18px #ffd84a,0 0 30px #ff9a1a}} .tb-ready #tb-out{animation:tbpulse 1s infinite;border-color:#fff} .tb-ready #tb-in{background:linear-gradient(90deg,#ff5ad1,#ffd84a,#5ee07a,#4aa8ff,#c06aff)!important}'; document.head.appendChild(tbStyle);
+/* ---- ♻ a shiny Rebirth button; it opens the rebirth bar (trophies you have / trophies you need) ---- */
+const RBTN = document.createElement('button');
+RBTN.id = 'b-reb'; RBTN.className = 'rebshiny'; RBTN.innerHTML = '♻ Rebirth'; RBTN.title = 'See how many trophies you need to rebirth';
+RBTN.onclick = e => { e.stopPropagation(); if (S) openRebirth(); };
+document.body.appendChild(RBTN);
+const tbStyle = document.createElement('style'); tbStyle.textContent = `
+.rebshiny{position:fixed;z-index:4;transform:translateX(-50%);padding:5px 16px;border-radius:999px;border:2px solid #fff8;font:900 13px system-ui;color:#3a2000;cursor:pointer;display:none;overflow:hidden;
+  background:linear-gradient(135deg,#ffe27a,#ffb81a 45%,#ffd84a 55%,#ff9a1a);box-shadow:0 2px 0 #a86a00,0 0 12px #ffd84a88}
+.rebshiny::after{content:'';position:absolute;top:-50%;left:-60%;width:40%;height:200%;background:linear-gradient(90deg,transparent,#fffc,transparent);transform:rotate(20deg);animation:rebshine 2.2s infinite}
+@keyframes rebshine{0%{left:-60%}60%,100%{left:130%}}
+.rebshiny.ready{background:linear-gradient(90deg,#ff5ad1,#ffd84a,#5ee07a,#4aa8ff,#c06aff,#ff5ad1);background-size:300% 100%;animation:rebrain 2s linear infinite,rebpulse 1s infinite;color:#fff;text-shadow:0 1px 2px #000}
+@keyframes rebrain{to{background-position:300% 0}} @keyframes rebpulse{0%,100%{box-shadow:0 0 6px #ffd84a}50%{box-shadow:0 0 22px #ffd84a,0 0 34px #ff5ad1}}
+.rebbar{position:relative;height:34px;border-radius:17px;background:#0d1220;border:3px solid #ffd84a88;overflow:hidden;margin:14px 0 6px}
+.rebfill{height:100%;background:linear-gradient(90deg,#ff9a1a,#ffd84a);transition:width .4s;box-shadow:0 0 14px #ffd84a}
+.rebbar.full{border-color:#fff;animation:rebpulse 1s infinite} .rebbar.full .rebfill{background:linear-gradient(90deg,#ff5ad1,#ffd84a,#5ee07a,#4aa8ff,#c06aff)}
+.rebtxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 16px system-ui;color:#fff;text-shadow:0 2px 3px #000}
+.btn.rebgo{font-size:20px;padding:12px 34px}`;
+document.head.appendChild(tbStyle);
 function drawTrophyBar() {
-  const w = $('wins'); if (!S || !w || MODE === 'menu' || MODE === 'slots' || w.offsetParent === null) { TBAR.style.display = 'none'; return; }
-  const r = w.getBoundingClientRect(); TBAR.style.display = 'block'; TBAR.style.left = (r.left + r.width / 2) + 'px'; TBAR.style.top = (r.bottom + 4) + 'px';
-  const cost = rebirthCost(S), have = S.wins || 0, k = Math.min(1, have / cost), ready = have >= cost;
-  $('tb-in').style.width = (k * 100).toFixed(1) + '%';
-  $('tb-txt').textContent = ready ? '♻ REBIRTH READY! — click' : `♻ Rebirth ${fmt(have)} / ${fmt(cost)} 🏆`;
-  TBAR.classList.toggle('tb-ready', ready);
-  if (ready && !drawTrophyBar.told) { drawTrophyBar.told = true; toast('♻ Your trophy bar is full — you can rebirth! Click the bar.', 4500); sfx('coin'); }
+  const w = $('wins'); if (!S || !w || MODE === 'menu' || MODE === 'slots' || MODE === 'arena' || w.offsetParent === null) { RBTN.style.display = 'none'; return; }
+  const r = w.getBoundingClientRect(); RBTN.style.display = 'block'; RBTN.style.left = (r.left + r.width / 2) + 'px'; RBTN.style.top = (r.bottom + 5) + 'px';
+  const ready = (S.wins || 0) >= rebirthCost(S); RBTN.classList.toggle('ready', ready); RBTN.innerHTML = ready ? '♻ Rebirth ready!' : '♻ Rebirth';
+  if (ready && !drawTrophyBar.told) { drawTrophyBar.told = true; toast('♻ You have enough trophies to rebirth! Press the shiny ♻ button.', 4500); sfx('coin'); }
   if (!ready) drawTrophyBar.told = false;
 }
 setInterval(drawTrophyBar, 400);
