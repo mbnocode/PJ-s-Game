@@ -141,6 +141,16 @@ body.touchui #attacks, body.touchui #lockmsg { display: none !important; }
 .reelcard.multi { width: auto; margin: 0; height: 132px; animation: popin .35s ease-out both; }
 @keyframes popin { from { transform: scale(0.2) rotateY(180deg); opacity: 0; } to { transform: scale(1) rotateY(0); opacity: 1; } }
 @media (max-width: 700px) { .multigrid { grid-template-columns: repeat(3, 1fr); } }
+.card.sel { border-color: #ff5a5a !important; box-shadow: 0 0 12px #ff5a5a66; }
+.idxrow { display: flex; gap: 10px; align-items: stretch; margin-bottom: 8px; }
+.idxegg { width: 90px; flex: none; border: 2px solid #2a3450; border-radius: 12px; background: #0d1220; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 28px; text-align: center; gap: 2px; padding: 4px; }
+.idxegg small { font-size: 11px; line-height: 1.2; }
+.idxpets { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.idxp { width: 92px; border: 2px solid #2a3450; border-radius: 10px; background: #0d1220; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4px; font-size: 12px; }
+.idxp .em { font-size: 26px; } .idxp.unk { opacity: .55; filter: grayscale(1); }
+#foelist { position: absolute; right: 14px; bottom: 14px; width: min(240px, 24vw); display: flex; flex-direction: column; gap: 6px; text-align: right; }
+#hud:not(.arena) #foelist { display: none; }
+.foebar .lbl { font-weight: 800; text-shadow: 0 2px 0 #000; font-size: 14px; }
 .okmsg { color: #5ee07a; font-weight: 700; }
 </style></head><body>
 <canvas id="cv"></canvas>
@@ -237,7 +247,7 @@ const TUNE = {
   levelBonus: 0.25,                               // each weight level adds +25% per rep on top of the weight (level 10 = ×3.5)
   unlockAt: 50,                                   // next weight unlocks when that stat ≥ 50 × the new weight
   repTime: 1,                                     // training is automatic: one rep every 1 s
-  worldTrain: [1, 1, 2, 4, 8, 16, 32, 64],                // training boost in each world: 1, 2, 4, 8, 16
+  worldTrain: [1, 1, 2, 4, 8, 16, 32, 64, 128],                // training boost in each world: 1, 2, 4, 8, 16
   rebirthNeed: 200000, rebirthTrophies: 50 / 1.2, rebirthTrophyGrow: 1.5, rebirthGrow: 2,            // first rebirth at 200K strength, each next one needs 2× more (×5 and ×10 rebirths need what the 5th / 10th would)
   rebirthBonus: 1,                                // each rebirth = +100% training forever
   fuseBoost: 2.5, fuseMax: 5,                     // World 2 Pet Fusion: 2 same pets → 1 pet with 2.5× bonus (up to level 5)
@@ -312,12 +322,19 @@ const BOSSES = [
   { id: 'oozebat',    world: 7, ai: 'sky',    look: 'toxbat',   tint: 0xd05aff, special: 'shots', fx: 0xe08aff, name: 'Ooze Bat',         em: '🦇', hp: 1, dmg: 1, rec: 1, wins: 1000000000,  color: 0x8a2ad8, arena: 0xd05aff, note: 'A huge flying bat dripping with goo. Only AIR hits work!' },
   { id: 'goohydra',   world: 7, ai: 'titan',  look: 'kraken',   tint: 0x9a3aff, special: 'shots', fx: 0xc06aff, name: 'Goo Hydra',        em: '🐙', hp: 1, dmg: 1, rec: 1, wins: 1600000000,  color: 0x6a1aaa, arena: 0xa04aff, note: 'Lots of slimy heads and tentacles. Jump over its goo waves.' },
   { id: 'sludgeking', world: 7, ai: 'shadow', look: 'hazmat',   tint: 0xb02aff, special: 'pull',  fx: 0xd04aff, name: 'Purple Sludge King', em: '👑', hp: 3.75e26, dmg: 4.2e23, rec: 2.5e25, wins: 2500000000, color: 0x3a0a5a, arena: 0xc02aff, note: 'The final boss of the whole game: the king of all the purple sludge. It flips, pulls and floods the floor!' },
+  // ---- WORLD 8: Cyborg World (unlocks after the Mire Queen) ----
+  { id: 'scrapgolem',  world: 8, ai: 'sam',    look: 'scrapgolem',  special: 'pull',  fx: 0xffa21a, name: 'Scrap Golem',   em: '🔩', hp: 1, dmg: 1, rec: 1, wins: 4000000000,  color: 0x5a5f6c, arena: 0xffa21a, note: 'A giant robot made of junk with crane arms. It pulls you toward its magnet!' },
+  { id: 'dronequeen',  world: 8, ai: 'sky',    look: 'dronequeen',  special: 'shots', fx: 0x3affff, name: 'Drone Queen',   em: '🛸', hp: 1, dmg: 1, rec: 1, wins: 7000000000,  color: 0x2a3a5a, arena: 0x3affff, note: 'A huge flying drone mothership. Only AIR hits work!' },
+  { id: 'lasersentry', world: 8, ai: 'turtle', look: 'lasersentry', special: 'shots', fx: 0xff3a4a, name: 'Laser Sentry',  em: '🔴', hp: 1, dmg: 1, rec: 1, wins: 12000000000, color: 0x3a3f4c, arena: 0xff3a4a, note: 'A tank with a laser cannon and steel armor plates. Break them with heavy hits and flip boosts!' },
+  { id: 'roborhino',   world: 8, ai: 'bull',   look: 'roborhino',   special: 'trail', fx: 0x3ab8ff, name: 'Rocket Rhino',  em: '🦏', hp: 1, dmg: 1, rec: 1, wins: 20000000000, color: 0x4a5a7a, arena: 0x3ab8ff, note: 'A metal rhino with rocket boosters. Dodge the charge, then hit it while it is dizzy.' },
+  { id: 'mechtitan',   world: 8, ai: 'titan',  look: 'mechtitan',   special: 'shots', fx: 0xff5a1a, name: 'Mech Titan',    em: '🦾', hp: 1, dmg: 1, rec: 1, wins: 35000000000, color: 0x5a5f6c, arena: 0xff5a1a, note: 'A giant walking battle mech with missile pods. Jump over its shockwaves!' },
+  { id: 'omegaprime',  world: 8, ai: 'shadow', look: 'omegaprime',  special: 'pull',  fx: 0x3affff, name: 'Omega Prime',   em: '🤖', hp: 3.75e29, dmg: 4.2e26, rec: 2.5e28, wins: 60000000000, color: 0x1a1f2c, arena: 0x3affff, note: 'The final boss of the whole game: the ultimate cyborg with an energy sword and jet wings. It flips!' },
 ];
 
 BOSSES.forEach(b => { b.hp *= TUNE.bossPower; b.dmg *= TUNE.bossPower; b.rec *= TUNE.bossPower; });
 // each world's first boss is a little easier (80%) than the previous world's final boss; the bosses in between go up smoothly to that world's final boss
-[1, 2, 3, 4, 5, 6, 7].forEach(w => { const L = BOSSES.filter(b => (b.world || 1) === w), W = L.map(b => b.wins).sort((a, b) => a - b); L.forEach((b, i) => b.wins = W[i]); });
-[2, 3, 4, 5, 6, 7].forEach(w => {
+[1, 2, 3, 4, 5, 6, 7, 8].forEach(w => { const L = BOSSES.filter(b => (b.world || 1) === w), W = L.map(b => b.wins).sort((a, b) => a - b); L.forEach((b, i) => b.wins = W[i]); });
+[2, 3, 4, 5, 6, 7, 8].forEach(w => {
   const list = BOSSES.filter(b => b.world === w), prev = BOSSES.filter(b => b.world === w - 1).pop(), first = list[0], last = list[list.length - 1];
   ['hp', 'dmg', 'rec'].forEach(k => { const a = prev[k] * 0.8, z = last[k]; list.forEach((b, i) => { if (i < list.length - 1) b[k] = Math.round(a * Math.pow(z / a, i / (list.length - 1))); }); });
 });
@@ -444,6 +461,10 @@ const EGGS = [
   { id: 'gooegg',    world: 7, name: 'Bubble Egg', em: '🫧', power: 300000000,  cost: 2000000000,  needBoss: -1, color: 0xa04aff, spots: 0xe0aaff, pool: { goopup: 45, oozecat: 35, grapeslime: 15, gloopdragon: 5 } },
   { id: 'oozeegg',   world: 7, name: 'Spore Egg',  em: '🍄', power: 1200000000, cost: 8000000000,  needBoss: 38, color: 0x6a1aaa, spots: 0xff5aff, pool: { blobbunny: 40, sludgesnail: 35, plasmabat: 20, oozeking: 5 } },
   { id: 'plasmaegg', world: 7, name: 'Crystal Egg', em: '💎', power: 5000000000, cost: 32000000000, needBoss: 40, color: 0x3a0a6a, spots: 0xff3aff, pool: { jellysquid: 45, purplehydra: 35, sludgetitan: 20 } },
+  // v59: World 8 eggs
+  { id: 'circuitegg', world: 8, name: 'Circuit Egg', em: '🔌', power: 20000000000,  cost: 120000000000,  needBoss: -1, color: 0x2a3a4a, spots: 0x3affff, pool: { boltbug: 45, gearling: 35, hoverdrone: 15, mechagriffin: 5 } },
+  { id: 'chromeegg',  world: 8, name: 'Chrome Egg',  em: '🪩', power: 80000000000,  cost: 500000000000,  needBoss: 44, color: 0xc8ccd8, spots: 0xff3a4a, pool: { treadbot: 40, laserlynx: 35, pixelpal: 20, omegacore: 5 } },
+  { id: 'quantumegg', world: 8, name: 'Quantum Egg', em: '⚛', power: 320000000000, cost: 2000000000000, needBoss: 46, color: 0x1a1f2c, spots: 0xff3aff, pool: { cyberkraken: 45, mecharex: 35, quantumcat: 20 } },
 ];
 /* World 3 mutations: rarity decides the multiplier on the pet's bonus */
 const MUTATIONS = [
@@ -527,7 +548,8 @@ function world4Open(f) { return !!f.beaten.pirate; }
 function world5Open(f) { return !!f.beaten.voidlord; }
 function world6Open(f) { return !!f.beaten.trex; }
 function world7Open(f) { return !!f.beaten.voidemperor; }
-function worldOpen(f, w) { return (w === 7 && world7Open(f)) || (w === 6 && world6Open(f)) || w === 1 || (w === 2 && world2Open(f)) || (w === 3 && world3Open(f)) || (w === 4 && world4Open(f)) || (w === 5 && world5Open(f)); }
+function world8Open(f) { return !!f.beaten.sludgeking; }
+function worldOpen(f, w) { return (w === 8 && world8Open(f)) || (w === 7 && world7Open(f)) || (w === 6 && world6Open(f)) || w === 1 || (w === 2 && world2Open(f)) || (w === 3 && world3Open(f)) || (w === 4 && world4Open(f)) || (w === 5 && world5Open(f)); }
 function worldBosses(w) { return BOSSES.map((b, i) => i).filter(i => (BOSSES[i].world || 1) === w); }
 function bossUnlocked(f, i) {
   const w = BOSSES[i].world || 1, list = worldBosses(w), k = list.indexOf(i);
@@ -1236,15 +1258,41 @@ function eggMat(e) {
   return new THREE.MeshStandardMaterial({ roughness: 0.45, map: canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#' + e.color.toString(16).padStart(6, '0'); x.fillRect(0, 0, w, h); x.fillStyle = '#' + e.spots.toString(16).padStart(6, '0'); for (let i = 0; i < 14; i++) { x.beginPath(); x.arc((i * 47) % w, (i * 31 + 13) % h, 6 + (i % 3) * 4, 0, 7); x.fill(); } }) , emissive: e.id === 'cosmic' || e.id === 'lava' ? e.spots : 0x000000, emissiveIntensity: 0.15 });
 }
 (function () {
-  const counter = mesh(GEO.box, mat(0xff8ad1, { roughness: 0.5 }), 9, 1.0, 1.6, -15, 0.5, 9); gym.add(counter);
-  gym.add(mesh(GEO.box, mat(0xffffff), 9.2, 0.12, 1.8, -15, 1.06, 9));
-  for (let i = 0; i < 4; i++) gym.add(mesh(GEO.cyl, mat(0xffffff, { roughness: 0.3 }), 0.45, 0.25, 0.45, -18.3 + i * 2.2, 1.25, 9));
+  // v59: a stepped egg stand — each better egg sits higher on its own glowing pedestal, under a lit-up arch
+  const pink = mat(0xff8ad1, { roughness: 0.5 }), white = mat(0xffffff, { roughness: 0.3 }), dark = mat(0x2a2f44, { roughness: 0.6 });
+  for (let k = 0; k < 4; k++) {   // the steps (the same in every world)
+    gym.add(mesh(GEO.box, pink, 2.1, 0.5 + k * 0.6, 2.2, -18.3 + k * 2.2, (0.5 + k * 0.6) / 2, 9.2));
+    gym.add(mesh(GEO.box, white, 2.16, 0.1, 2.26, -18.3 + k * 2.2, 0.5 + k * 0.6 + 0.03, 9.2));
+    gym.add(mesh(GEO.box, mat(0xffd84a, { emissive: 0xffb01a, emissiveIntensity: 0.6 }), 2.16, 0.06, 0.04, -18.3 + k * 2.2, 0.32 + k * 0.6, 10.31, false));
+  }
+  // the arch with light bulbs
+  const arch = new THREE.Group(); arch.position.set(-15, 0, 10.3); gym.add(arch);
+  [-1, 1].forEach(sd => arch.add(mesh(GEO.box, pink, 0.4, 5.6, 0.4, sd * 4.6, 2.8, 0)));
+  const top = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.22, 10, 40, Math.PI), pink); top.position.y = 5.6; arch.add(top);
+  const BULBS = [];
+  for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI, bl = mesh(GEO.sphere, mat(0xffffff, { emissive: 0xfff3b0, emissiveIntensity: 1 }), 0.12, 0.12, 0.12, Math.cos(a) * 4.6, 5.6 + Math.sin(a) * 4.6, 0.25, false); bl.material = bl.material.clone(); arch.add(bl); BULBS.push(bl); }
+  for (let i = 0; i < 6; i++) [-1, 1].forEach(sd => { const bl = mesh(GEO.sphere, mat(0xffffff, { emissive: 0xfff3b0, emissiveIntensity: 1 }), 0.1, 0.1, 0.1, sd * 4.6, 0.6 + i * 0.9, 0.25, false); bl.material = bl.material.clone(); arch.add(bl); BULBS.push(bl); });
+  // one pedestal + egg per egg (each world shows its own)
+  const SPIN = [];
   EGGS.forEach((e, i) => {
-    const k = EGGS.filter((x, j) => j < i && x.world === e.world).length, x = -18.3 + k * 2.2;
-    const egg = new THREE.Mesh(EGG_GEO, eggMat(e)); egg.scale.setScalar(0.42); egg.position.set(x, 1.95, 9); egg.castShadow = true; egg.userData.world = e.world; gym.add(egg); eggMeshes.push(egg);
-    const lbl = textSprite(fmt(e.cost) + ' 🏆', 0.32, '#fff', '#0d1220cc'); lbl.position.set(x, 2.75, 9); lbl.userData.world = e.world; gym.add(lbl); eggMeshes.push(lbl);
+    const k = EGGS.filter((x, j) => j < i && x.world === e.world).length, x = -18.3 + k * 2.2, step = 0.5 + k * 0.6 + 0.08;
+    const col = e.spots || 0xffffff, g = new THREE.Group(); g.position.set(x, step, 9.2); g.userData.world = e.world; gym.add(g); eggMeshes.push(g);
+    const ph = 0.5 + k * 0.25;   // better eggs stand on taller pedestals too
+    g.add(mesh(GEO.cyl, dark, 0.62, 0.18, 0.62, 0, 0.09, 0)); g.add(mesh(GEO.cyl, white, 0.42, ph, 0.42, 0, 0.18 + ph / 2, 0));
+    g.add(mesh(GEO.cyl, mat(col, { emissive: col, emissiveIntensity: 0.8 }), 0.45, 0.06, 0.45, 0, 0.3, 0, false)); g.add(mesh(GEO.cyl, mat(col, { emissive: col, emissiveIntensity: 0.8 }), 0.47, 0.08, 0.47, 0, 0.18 + ph, 0, false));
+    const ring = mesh(GEO.torus, mat(col, { emissive: col, emissiveIntensity: 1.2 }), 0.58, 0.58, 1.4, 0, 0.3 + ph + 0.15, 0, false); ring.rotation.x = Math.PI / 2; g.add(ring);
+    const egg = new THREE.Mesh(EGG_GEO, eggMat(e)); egg.scale.setScalar(0.42 + k * 0.03); egg.position.set(0, 0.3 + ph + 0.62, 0); egg.castShadow = true; g.add(egg);
+    for (let s = 0; s < k + 1; s++) { const sp = mesh(GEO.sphere, mat(0xfff36b, { emissive: 0xffd21a, emissiveIntensity: 1.4 }), 0.05, 0.05, 0.05, 0, 0, 0, false); sp.userData.orb = { r: 0.75, a: s * 6.28 / (k + 1), y: 0.3 + ph + 0.6 }; g.add(sp); SPIN.push(sp); }
+    SPIN.push(egg); egg.userData.bob = { y: egg.position.y, ph: i }; ring.userData.ringSpin = 1; SPIN.push(ring);
+    const lbl = textSprite(e.em + ' ' + fmt(e.cost) + ' 🏆', 0.34, '#fff', '#0d1220cc'); lbl.position.set(x, step + 0.3 + ph + 1.55, 9.2); lbl.userData.world = e.world; gym.add(lbl); eggMeshes.push(lbl);
   });
-  stationLabel('🥚 EGG SHOP', -15, 4.0, 9, '#ff8ad1');
+  stationLabel('🥚 EGG SHOP', -15, 6.6, 10.3, '#ff8ad1');
+  setInterval(() => {
+    if (!gym.visible) return; const t = performance.now() / 1000;
+    SPIN.forEach(o => { const d = o.userData; if (d.bob) { o.position.y = d.bob.y + Math.sin(t * 2 + d.bob.ph) * 0.06; o.rotation.y = t * 0.6 + d.bob.ph; } if (d.ringSpin) o.rotation.z = t; if (d.orb) { const a = d.orb.a + t * 1.6; o.position.set(Math.cos(a) * d.orb.r, d.orb.y + Math.sin(t * 3 + d.orb.a) * 0.15, Math.sin(a) * d.orb.r); } });
+    BULBS.forEach((bl, i) => bl.material.emissiveIntensity = ((i + Math.floor(t * 4)) % 3 === 0) ? 1.6 : 0.4);
+  }, 50);
+  SOLIDS.push({ x: -15, z: 9.2, r: 0, box: [-19.4, 8.1, -10.6, 10.5] });
 })();
 STATIONS.push({ id: 'eggs', name: '🥚 Egg Shop', x: -15, z: 7.2, r: 3.2 });
 SOLIDS.push({ x: -15, z: 9, r: 0, box: [-19.6, 8.1, -10.4, 9.9] });
@@ -1777,13 +1825,13 @@ let TRAIN = null;
 function nearStation() { if (MODE !== 'gym') return null; let best = null, bd = 1e9; for (const s of STATIONS) { if (s.world && s.world !== (S.world || 1)) continue; const d = Math.hypot(ME.pos.x - s.x, ME.pos.z - s.z); if (d < s.r && d < bd) { bd = d; best = s; } } return best; }
 function useStation() {
   const s = nearStation(); if (!s) return;
-  if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline(); else if (s.id === 'world') openWorlds(); else if (s.id === 'rebirth') openRebirth(); else if (s.id === 'fuse') openFuse(); else if (s.id === 'lab') openLab(); else if (s.id === 'shop') openShop(); else if (s.id === 'chests') openChests(); else if (s.id === 'rainbowm') openRainbowMachine(); else if (s.id === 'trade') openTrading();
+  if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline(); else if (s.id === 'world') openWorlds(); else if (s.id === 'rebirth') openRebirth(); else if (s.id === 'fuse') openFuse(); else if (s.id === 'lab') openLab(); else if (s.id === 'shop') openShop(); else if (s.id === 'chests') openChests(); else if (s.id === 'rainbowm') openRainbowMachine(); else if (s.id === 'trade') openTrading(); else if (s.id === 'tower') openTower();
 }
 /* ---- worlds ---- */
-const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { name: 'Volcano World', em: '🌋', need: 'Beat 🥷 Shadow Champ' }, { name: 'Beach World', em: '🏖', need: 'Beat 👑 the Flame Ninja King' }, { name: 'Mutant World', em: '☢', need: 'Beat 🏴‍☠️ Captain Cutlass' }, { name: 'Prehistoric Land', em: '🦖', need: 'Beat ☢ the Toxic Overlord' }, { name: 'Space World', em: '🚀', need: 'Beat 🦖 the T-Rex King' }, { name: 'Purple Sludge World', em: '🟣', need: 'Beat 🕳 the Void Emperor' }];
+const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { name: 'Volcano World', em: '🌋', need: 'Beat 🥷 Shadow Champ' }, { name: 'Beach World', em: '🏖', need: 'Beat 👑 the Flame Ninja King' }, { name: 'Mutant World', em: '☢', need: 'Beat 🏴‍☠️ Captain Cutlass' }, { name: 'Prehistoric Land', em: '🦖', need: 'Beat ☢ the Toxic Overlord' }, { name: 'Space World', em: '🚀', need: 'Beat 🦖 the T-Rex King' }, { name: 'Purple Sludge World', em: '🟣', need: 'Beat 🕳 the Void Emperor' }, { name: 'Cyborg World', em: '🤖', need: 'Beat 👑 the Mire Queen' }];
 function openWorlds() {
   if (!world2Open(S)) { toast('🔒 The portal opens after you beat the final boss, 🥷 Shadow Champ.'); return; }
-  openModal(`<h2>🌀 World Portal</h2>${[1, 2, 3, 4, 5, 6, 7].map(w => { const open = worldOpen(S, w), here = (S.world || 1) === w;
+  openModal(`<h2>🌀 World Portal</h2>${[1, 2, 3, 4, 5, 6, 7, 8].map(w => { const open = worldOpen(S, w), here = (S.world || 1) === w;
     return `<div class="boss ${open ? '' : 'locked'}"><div class="em">${WORLDS[w].em}</div><div class="grow"><h3>World ${w}: ${WORLDS[w].name}</h3><div class="note">${open ? 'Training ×' + TUNE.worldTrain[w] + (w === 2 ? ' · ⚡ Fusion' : w === 4 ? ' · 🧬 Mutation Lab' : w === 6 ? ' · 🌈 Rainbow Machine' : w === 5 ? ' · the strongest bosses' : '') : '🔒 ' + WORLDS[w].need}</div></div>
     <button class="btn" ${open && !here ? '' : 'disabled'} onclick="goWorld(${w})">${here ? 'You are here' : open ? 'Go' : '🔒'}</button></div>`; }).join('')}`);
 }
@@ -2145,9 +2193,11 @@ function openHelp() {
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for ${TUNE.boostTime} seconds.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply how much you gain from training.</p>
-  <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}) → 6 🚀 Space World (×${TUNE.worldTrain[6]}, 🌈 Rainbow Machine: Gold, Rainbow or Void pet skins) → 7 🟣 Purple Sludge World (×${TUNE.worldTrain[7]}, the strongest bosses). Beat each world's final boss to open the next.</p>
+  <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}) → 6 🚀 Space World (×${TUNE.worldTrain[6]}, 🌈 Rainbow Machine: Gold, Rainbow or Void pet skins) → 7 🟣 Purple Sludge World (×${TUNE.worldTrain[7]}) → 8 🤖 Cyborg World (×${TUNE.worldTrain[8]}, the strongest bosses). Beat each world's final boss to open the next.</p>
   <p><b>🗝 Chests & Arms:</b> every boss drops a key. Open chests at the 🗝 stand to spin for an arm; wear 2 arms (left and right) in 💪 My arms — each one multiplies your strength. Fuse 3 of the same arm for ×1.5.</p>
   <p><b>⭐ Rewards</b> (button at the top): 🎁 a daily reward (bigger every day in a row), 📋 3 new quests every day, 🏅 achievements, and the 🏆 leaderboard.</p>
+  <p><b>🌐 Online</b>: host a room for up to 4 players — ⚔ Free-for-all, 👥 Teams, 🤝 Boss together or 💀 Super Boss.</p>
+  <p><b>🗼 Endless Tower</b> (next to the egg shop): climb floors of bosses made for your strength. <b>🐾 Pets fight with you</b> in battles (Legendary pets shield you, Mythic pets heal you). <b>💰 Sell</b> pets and arms you don't need, and fill the <b>📖 Pet Index</b> for prizes. <b>👕 Outfits</b> are in the Trophy Shop.</p>
   <p><b>🤝 Trading Area</b> (blue booth in every gym): see who else is there, send a trade request, pick pets and arms to swap, and both press ✅ Ready.</p>
   <p><b>📱 Touch screens:</b> a joystick (push it in the air to flip), a big Jump button (hold to charge) and your attack buttons. Drag the screen to look around. Turn it on or off in ⚙ Settings. 🎵 Music can be turned off there too.</p>
   <p><b>♻ Rebirth</b> (golden orb in every gym): spend 🏆 trophies to start your strength over and make training stronger forever. You keep everything else, including the rest of your trophies.</p>
@@ -2215,14 +2265,14 @@ function strikePlayers(B, cx, cz, r, cone, facing, dmg, opts) {
     if (cone < 3 && d > 0.5 && Math.abs(angDiff(facing, Math.atan2(dx, dz))) > cone / 2) continue;
     if (opts && opts.ground && T.pos.y > 0.7) continue;
     if (opts && opts.high !== undefined && T.pos.y > opts.high) continue;
-    if (T.me) hurtMe(dmg, { x: cx, z: cz }, opts); else NET.send('hurt', { d: dmg, x: cx, z: cz, k: (opts && opts.knock) || 8, u: (opts && opts.up) || 0 });
+    if (T.me) hurtMe(dmg, { x: cx, z: cz }, opts); else NET.send('hurt', { to: T.id, d: dmg, x: cx, z: cz, k: (opts && opts.knock) || 8, u: (opts && opts.up) || 0 });
   }
 }
 function shockwave(B, x, z, maxR, speed, dmg, color) {
   const hitDone = new Set();
   const R = ring(x, z, color || 0xffd84a, 0.5, maxR, maxR / speed, { op: 0.9, tick: r => {
-    for (const T of bossTargets()) { const key = T.me ? 'me' : 'foe'; if (hitDone.has(key)) continue; const d = Math.hypot(T.pos.x - x, T.pos.z - z);
-      if (Math.abs(d - r) < 0.55 && T.pos.y < 0.5) { hitDone.add(key); if (T.me) hurtMe(dmg, { x, z }, { knock: 10, up: 6 }); else NET.send('hurt', { d: dmg, x, z, k: 10, u: 6 }); } } } });
+    for (const T of bossTargets()) { const key = T.me ? 'me' : (T.id || 'foe'); if (hitDone.has(key)) continue; const d = Math.hypot(T.pos.x - x, T.pos.z - z);
+      if (Math.abs(d - r) < 0.55 && T.pos.y < 0.5) { hitDone.add(key); if (T.me) hurtMe(dmg, { x, z }, { knock: 10, up: 6 }); else NET.send('hurt', { to: T.id, d: dmg, x, z, k: 10, u: 6 }); } } } });
   if (B && B.local) NET.send('fx', { k: 'wave', x, z, r: maxR, s: speed, c: color || 0xffd84a });
 }
 function lightning(B, x, z, dmg, o) {
@@ -2285,7 +2335,7 @@ function updateBoss(B, dt) {
     if (s === 'pulling') { begin(B, 'smash', 0.35); }
     if (s === 'vanish') { const a = rnd(0, 6.28); const behind = Math.atan2(-Math.sin(T.pos.y * 0 + ME.yaw), -Math.cos(ME.yaw));
       burst(B.pos.clone().setY(1.2), 0x6a3a8a, 14, 5, 0.18, 0, 0.6);
-      const ty = T.me ? ME.yaw : FOE.yaw; B.pos.set(T.pos.x - Math.sin(ty) * 2, 0, T.pos.z - Math.cos(ty) * 2); collide(B.pos, B.radius);
+      const ty = T.me ? ME.yaw : (T.yaw || 0); B.pos.set(T.pos.x - Math.sin(ty) * 2, 0, T.pos.z - Math.cos(ty) * 2); collide(B.pos, B.radius);
       burst(B.pos.clone().setY(1.2), 0x6a3a8a, 14, 5, 0.18, 0, 0.6); B.tele = rnd(4, 6.5); B.yaw = Math.atan2(T.pos.x - B.pos.x, T.pos.z - B.pos.z); begin(B, 'combo', 0.45); NET.send('fx', { k: 'poof' }); }
     if (s === 'combo') { strikePlayers(B, fx, fz, 2.3, 2.0, B.yaw, D * 0.6, { knock: 5, high: 1.8 }); sfx('hit'); burst(new THREE.Vector3(fx, 1.2, fz), 0xff5ad1, 6, 5, 0.1, 8, 0.3);
       B.combo = (B.combo || 0) + 1; if (B.combo < 3) { B.yaw = face; begin(B, 'combo', 0.28); } else B.combo = 0; }
@@ -2380,8 +2430,8 @@ function updateProjectiles(dt) {
     if (Math.random() < 0.5) burst(P.m.position, P.m.material.color.getHex(), 1, 1, 0.12, 0, 0.3);
     const pd = Math.hypot(P.m.position.x, P.m.position.z);
     if (pd > ARENA_R - 0.3) { if (P.bounce > 0) { P.bounce--; const nx = P.m.position.x / pd, nz = P.m.position.z / pd, dot = P.v.x * nx + P.v.z * nz; P.v.x -= 2 * dot * nx; P.v.z -= 2 * dot * nz; P.m.position.x = nx * (ARENA_R - 0.4); P.m.position.z = nz * (ARENA_R - 0.4); sfx('hit'); } else P.life = 0; }
-    if (P.local) for (const T of bossTargets()) { const key = T.me ? 'me' : 'foe'; if (P.hit.has(key)) continue; const d = Math.hypot(T.pos.x - P.m.position.x, T.pos.z - P.m.position.z);
-      if (d < P.r && T.pos.y < 1.8) { P.hit.add(key); P.life = 0; if (P.puddle) hazard(BOSS, P.m.position.x, P.m.position.z, 1.6, 3, P.dmg * 0.3, P.puddle === 2, P.m.material.color.getHex(), 0); if (T.me) hurtMe(P.dmg, P.m.position, { knock: 6 }); else NET.send('hurt', { d: P.dmg, x: P.m.position.x, z: P.m.position.z, k: 6, u: 0 }); } }
+    if (P.local) for (const T of bossTargets()) { const key = T.me ? 'me' : (T.id || 'foe'); if (P.hit.has(key)) continue; const d = Math.hypot(T.pos.x - P.m.position.x, T.pos.z - P.m.position.z);
+      if (d < P.r && T.pos.y < 1.8) { P.hit.add(key); P.life = 0; if (P.puddle) hazard(BOSS, P.m.position.x, P.m.position.z, 1.6, 3, P.dmg * 0.3, P.puddle === 2, P.m.material.color.getHex(), 0); if (T.me) hurtMe(P.dmg, P.m.position, { knock: 6 }); else NET.send('hurt', { to: T.id, d: P.dmg, x: P.m.position.x, z: P.m.position.z, k: 6, u: 0 }); } }
     if (P.life <= 0) P.m.visible = false; }
 }
 // ground hazards: lava puddles, sticky webs, fire/ice trails
@@ -2396,7 +2446,7 @@ function updateHazards(dt) {
     H.tick -= dt; if (H.tick > 0) continue; H.tick = 0.45;
     for (const T of bossTargets()) { if (Math.hypot(T.pos.x - H.x, T.pos.z - H.z) > H.r || T.pos.y > 0.4) continue;
       if (T.me) { if (H.slow) ME.slowT = 1.2; if (H.local) hurtMe(H.dmg, null, { inv: 0.05 }); }
-      else if (H.local) NET.send('hurt', { d: H.dmg, x: H.x, z: H.z, k: 0, u: 0, s: H.slow ? 1 : 0 }); } }
+      else if (H.local) NET.send('hurt', { to: T.id, d: H.dmg, x: H.x, z: H.z, k: 0, u: 0, s: H.slow ? 1 : 0 }); } }
 }
 function pullTarget(t, B, dt) {
   const dx = B.pos.x - t.pos.x, dz = B.pos.z - t.pos.z, d = Math.hypot(dx, dz);
@@ -3140,7 +3190,7 @@ setInterval(() => {
    Every world's final boss (Shadow Champ, Flame Ninja King, Captain Cutlass, Toxic Overlord, T-Rex King, Void Emperor)
    jumps into the air and flips — more flips in later worlds (the Void Emperor corkscrews) — and lands with a shockwave
    that hits harder for every flip it landed. */
-const FLIP_BOSSES = { shadow: 1, shadowking: 2, pirate: 2, voidlord: 3, trex: 3, voidemperor: 4, sludgeking: 4 };
+const FLIP_BOSSES = { shadow: 1, shadowking: 2, pirate: 2, voidlord: 3, trex: 3, voidemperor: 4, sludgeking: 4, omegaprime: 4 };
 const _updateBossNoFlips = updateBoss;
 updateBoss = function (B, dt) {
   _updateBossNoFlips(B, dt);
@@ -3192,8 +3242,8 @@ function stGet(k) {
   if (k === 'rebirths') return S.rebirths || 0;
   if (k === 'combo') return S.bestFlips || 0;
   if (k === 'pvp') return S.pvpWins || 0;
-  if (k === 'worlds') { let n = 0; for (let w = 1; w <= 7; w++) if (worldOpen(S, w)) n++; return n; }
-  if (k === 'finals') return ['shadow', 'shadowking', 'pirate', 'voidlord', 'trex', 'voidemperor', 'sludgeking'].filter(id => S.beaten[id]).length;
+  if (k === 'worlds') { let n = 0; for (let w = 1; w <= 8; w++) if (worldOpen(S, w)) n++; return n; }
+  if (k === 'finals') return ['shadow', 'shadowking', 'pirate', 'voidlord', 'trex', 'voidemperor', 'sludgeking', 'omegaprime'].filter(id => S.beaten[id]).length;
   return S.st[k] || 0;
 }
 // hook the counters into the game
@@ -3213,7 +3263,7 @@ const _paintNoSt = paintPet;
 paintPet = function (i) { const had = !!S.rbm; _paintNoSt(i); if (!had && S.rbm) stAdd('paints'); };
 
 /* ---- reward helpers: rewards grow with the world you've reached ---- */
-function topWorld() { let w = 1; for (let k = 2; k <= 7; k++) if (worldOpen(S, k)) w = k; return w; }
+function topWorld() { let w = 1; for (let k = 2; k <= 8; k++) if (worldOpen(S, k)) w = k; return w; }
 function bestKeyTier() { let t = 0; BOSSES.forEach((b, i) => { if (S.beaten[b.id]) t = Math.max(t, bossKeyTier(i)); }); return t; }
 function trophyUnit() { const L = BOSSES.filter(b => (b.world || 1) === topWorld()); return Math.max(5, Math.round(L[Math.floor(L.length / 2)].wins)); }
 function giveReward(R) {   // R = { tro, keys, tok }
@@ -3283,8 +3333,8 @@ achLine('combo', '🌀', 'Combo King', 'combo', [3, 5, 8, 12, 20], n => `Land ${
 achLine('egg', '🥚', 'Egg Hatcher', 'eggs', [1, 25, 100, 500], n => `Hatch ${fmt(n)} egg${n > 1 ? 's' : ''}`);
 achLine('chest', '🧰', 'Treasure Hunter', 'chests', [1, 25, 100, 500], n => `Open ${fmt(n)} chest${n > 1 ? 's' : ''}`);
 achLine('reb', '♻', 'Reborn', 'rebirths', [1, 10, 50, 100], n => `Rebirth ${n} time${n > 1 ? 's' : ''}`);
-achLine('world', '🌀', 'World Traveler', 'worlds', [2, 3, 4, 5, 6, 7], n => `Open World ${n}`);
-achLine('final', '👑', 'Final Boss Slayer', 'finals', [1, 3, 7], n => n === 7 ? 'Beat every world\'s final boss' : `Beat ${n} final boss${n > 1 ? 'es' : ''}`);
+achLine('world', '🌀', 'World Traveler', 'worlds', [2, 3, 4, 5, 6, 7, 8], n => `Open World ${n}`);
+achLine('final', '👑', 'Final Boss Slayer', 'finals', [1, 3, 8], n => n === 8 ? 'Beat every world\'s final boss' : `Beat ${n} final boss${n > 1 ? 'es' : ''}`);
 achLine('reps', '💪', 'Gym Rat', 'reps', [100, 1000, 10000, 100000], n => `Do ${fmt(n)} training reps`);
 achLine('fuse', '⚡', 'Fusion Master', 'fuses', [1, 10, 50], n => `Fuse ${n} time${n > 1 ? 's' : ''}`);
 achLine('pvp', '🥊', 'Duelist', 'pvp', [1, 10, 50], n => `Win ${n} online battle${n > 1 ? 's' : ''}`);
@@ -3310,7 +3360,7 @@ setInterval(() => {
 let BOARD = { status: 'idle', rows: [], sort: 'power', at: 0 };
 async function boardPost() {
   if (!S || !ARC || !ARC.token) return;
-  try { await rpc('ff_board_post', { p_token: ARC.token, p_name: String(S.name || '').slice(0, 16), p_power: Math.min(power(S), 1e300), p_rebirths: S.rebirths || 0, p_combo: S.bestFlips || 0, p_bosses: stGet('bossWins'), p_world: topWorld() }); BOARD.posted = true; } catch (e) {}
+  try { await rpc('ff_board_post', { p_token: ARC.token, p_name: String(S.name || '').slice(0, 16), p_power: Math.min(power(S), 1e300), p_rebirths: S.rebirths || 0, p_combo: S.bestFlips || 0, p_bosses: stGet('bossWins'), p_world: topWorld(), p_tower: (S.tower && S.tower.best) || 0 }); BOARD.posted = true; } catch (e) {}
 }
 setInterval(boardPost, 60000);
 async function boardLoad(sort) {
@@ -3361,7 +3411,7 @@ function openRewards(tab) {
     else if (BOARD.status === 'off') body = sorts + '<p class="note">The leaderboard isn\'t switched on yet. (A grown-up needs to run the leaderboard setup in Supabase.)</p>';
     else if (BOARD.status !== 'ok') body = sorts + '<p>Loading…</p>';
     else {
-      const val = r => BOARD.sort === 'power' ? '💪 ' + fmt(r.power) : BOARD.sort === 'rebirths' ? '♻ ' + fmt(r.rebirths) : BOARD.sort === 'combo' ? '🌀 ' + r.best_combo + ' flips' : '⚔ ' + fmt(r.bosses);
+      const val = r => BOARD.sort === 'tower' ? '🗼 floor ' + (r.tower || 0) : BOARD.sort === 'power' ? '💪 ' + fmt(r.power) : BOARD.sort === 'rebirths' ? '♻ ' + fmt(r.rebirths) : BOARD.sort === 'combo' ? '🌀 ' + r.best_combo + ' flips' : '⚔ ' + fmt(r.bosses);
       body = sorts + (BOARD.rows.length ? `<table class="lb"><tr><th>#</th><th>Fighter</th><th>Player</th><th>World</th><th></th></tr>${BOARD.rows.map((r, i) => `<tr class="${ARC && r.username === ARC.user ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${escH(r.fighter || '')}</td><td>${escH(r.username)}</td><td>${r.world}</td><td><b>${val(r)}</b></td></tr>`).join('')}</table>` : '<p>No one yet — you could be first!</p>');
     }
     if (BOARD.status === 'idle' || Date.now() - BOARD.at > 30000) { if (BOARD.status !== 'loading') setTimeout(() => boardLoad(), 0); }
@@ -3629,6 +3679,7 @@ const SONGS = {
   w5:   { bpm: 100, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 6, 5, 4], lead: 'triangle', bass: 'sawtooth', seed: 53, drums: 3, vol: 0.9 },
   w6:   { bpm: 92,  root: 67, scale: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 4, 3], lead: 'sine',     bass: 'sine',     seed: 61, drums: 0, vol: 1.2, echo: 1 },
   w7:   { bpm: 96,  root: 58, scale: [0, 1, 3, 5, 6, 8, 10], prog: [0, 6, 5, 1], lead: 'sawtooth', bass: 'square',   seed: 89, drums: 2, vol: 0.85, echo: 1, bounce: 1 },
+  w8:   { bpm: 128, root: 62, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 0, 5, 6], lead: 'square',   bass: 'sawtooth', seed: 101, drums: 4, vol: 0.8, eighths: 1, echo: 1 },
   boss: { bpm: 148, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 0, 5, 4], lead: 'square',   bass: 'sawtooth', seed: 71, drums: 4, vol: 0.85, eighths: 1 },
   final:{ bpm: 158, root: 52, scale: [0, 1, 3, 5, 7, 8, 11], prog: [0, 1, 0, 4], lead: 'sawtooth', bass: 'sawtooth', seed: 83, drums: 4, vol: 0.8, eighths: 1 },
   menu: { bpm: 90,  root: 60, scale: [0, 2, 4, 7, 9],        prog: [0, 3, 1, 4], lead: 'triangle', bass: 'sine',     seed: 97, drums: 0, vol: 1 },
@@ -3954,6 +4005,457 @@ Object.assign(BOSS_LOOKS, {
 SPECIALS.gloopgolem[0] = '👅 Big Slurp'; SPECIALS.sludgerat[0] = '🐌 Slime Slide'; SPECIALS.oozebat[0] = '🦋 Gloom Dust'; SPECIALS.goohydra[0] = '🐉 Triple Bite'; SPECIALS.sludgeking[0] = '👑 Mire Flood';
 // eggs get their own names too
 [['gooegg', 'Bubble Egg', '🫧'], ['oozeegg', 'Spore Egg', '🍄'], ['plasmaegg', 'Crystal Egg', '💎']].forEach(([id, name, em]) => { const e = EGGS.find(x => x.id === id); if (e) { e.name = name; e.em = em; } });
+
+/* ================= v59 part 1: SELLING · PET INDEX · OUTFITS · PETS THAT FIGHT ================= */
+
+/* ---------- 💰 selling pets and arms ---------- */
+function petSellValue(p) {
+  const e = EGGS[p.e || 0] || EGGS[0], ri = Math.max(0, RAR_ORDER.indexOf(PETS[p.t] ? PETS[p.t].rar : 'Common'));
+  let v = e.cost * 0.06 * (ri + 1); if (p.g) v *= 3; if (p.f) v *= Math.pow(2, p.f); if (p.m) v *= 1.5; if (p.sk) v *= 2;
+  return Math.max(1, Math.round(v));
+}
+function armSellValue(k) { const a = armParse(k), b = BOSSES[Math.min(BOSSES.length - 1, a.t * 3)]; return Math.max(1, Math.round(b.wins * 0.15 * (a.r + 1) * Math.pow(2, a.f || 0))); }
+let SELL = null;   // pet indexes picked for selling
+function openSellPets() {
+  if (!SELL) SELL = new Set();
+  const order = S.pets.map((p, i) => i).sort((a, b) => petBonus(S.pets[a]) - petBonus(S.pets[b]));
+  const total = [...SELL].reduce((t, i) => t + (S.pets[i] ? petSellValue(S.pets[i]) : 0), 0);
+  openModal(`<h2>💰 Sell Pets</h2>
+    <p>Tap pets to pick them, then sell them for 🏆. <b>Equipped pets can't be sold</b> (take them off first).</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <button class="btn ghost" style="padding:6px 10px" onclick="sellPick('Common')">Pick all Common</button>
+      <button class="btn ghost" style="padding:6px 10px" onclick="sellPick('Rare')">+ all Rare</button>
+      <button class="btn ghost" style="padding:6px 10px" onclick="sellPick('Epic')">+ all Epic</button>
+      <button class="btn ghost" style="padding:6px 10px" onclick="SELL=new Set();openSellPets()">Clear</button></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><button class="btn red" ${SELL.size ? '' : 'disabled'} onclick="sellPets()">💰 Sell ${SELL.size} pet${SELL.size === 1 ? '' : 's'} for 🏆 ${fmt(total)}</button><button class="btn ghost" onclick="SELL=null;openPets()">◀ Back to pets</button></div>
+    ${S.pets.length ? `<div class="grid">${order.map(i => { const p = S.pets[i], d = PETS[p.t], eq = S.equipped.includes(i), on = SELL.has(i);
+      return `<button class="card ${on ? 'sel' : ''}" ${eq ? 'disabled' : ''} onclick="sellToggle(${i})"><div class="em">${d.em}</div><b class="r-${d.rar}">${p.g ? '✨ ' : ''}${escH(petName(p))}</b>${petMutTag(p)}<div>×${fmt(1 + petBonus(p))}</div><div class="note">${eq ? 'Equipped' : on ? '✅ Selling · 🏆 ' + fmt(petSellValue(p)) : '🏆 ' + fmt(petSellValue(p))}</div></button>`; }).join('')}</div>` : '<p class="note">No pets.</p>'}`);
+}
+function sellToggle(i) { if (S.equipped.includes(i)) return; if (SELL.has(i)) SELL.delete(i); else SELL.add(i); openSellPets(); }
+function sellPick(rar) { S.pets.forEach((p, i) => { if (!S.equipped.includes(i) && PETS[p.t] && PETS[p.t].rar === rar) SELL.add(i); }); openSellPets(); }
+function sellPets() {
+  const idx = [...SELL].filter(i => S.pets[i] && !S.equipped.includes(i)); if (!idx.length) return;
+  const got = idx.reduce((t, i) => t + petSellValue(S.pets[i]), 0);
+  removePets(idx); S.wins += got; S.totalWins += got; SELL = new Set(); afterPets(); sfx('coin');
+  toast('💰 Sold ' + idx.length + ' pet' + (idx.length > 1 ? 's' : '') + ' for 🏆 ' + fmt(got)); openSellPets();
+}
+const _openPetsNoSell = openPets;
+openPets = function () { _openPetsNoSell(); const row = $('modal-c').querySelector('div'); if (row) row.insertAdjacentHTML('beforeend', `<button class="btn ghost" onclick="SELL=new Set();openSellPets()">💰 Sell pets</button><button class="btn ghost" onclick="openIndex()">📖 Pet Index</button>`); };
+// arms: sell spare ones (never the ones you're wearing)
+function armSpare(k) { return (S.armInv[k] || 0) - S.armEq.filter(e => e === k).length; }
+function sellArm(k, n) {
+  const can = Math.min(n, armSpare(k)); if (can < 1) return;
+  const got = armSellValue(k) * can; S.armInv[k] -= can; if (!S.armInv[k]) delete S.armInv[k];
+  S.wins += got; S.totalWins += got; saveGame(); updateHUD(); sfx('coin'); toast('💰 Sold ' + can + ' ' + armName(k) + ' for 🏆 ' + fmt(got)); openSellArms();
+}
+function sellArmsBelow(r) {
+  let got = 0, n = 0; for (const k of Object.keys(S.armInv)) { const a = armParse(k); if (a.r <= r && !a.f) { const c = armSpare(k); if (c > 0) { got += armSellValue(k) * c; n += c; S.armInv[k] -= c; if (!S.armInv[k]) delete S.armInv[k]; } } }
+  if (!n) { toast('Nothing to sell there.'); return; }
+  S.wins += got; S.totalWins += got; saveGame(); updateHUD(); sfx('coin'); toast('💰 Sold ' + n + ' arms for 🏆 ' + fmt(got)); openSellArms();
+}
+function openSellArms() {
+  armFix(S);
+  const keys = Object.keys(S.armInv).filter(k => S.armInv[k] > 0).sort((a, b) => keyBonus(a) - keyBonus(b));
+  openModal(`<h2>💰 Sell Arms</h2><p>Sell arms you don't need for 🏆. Arms you're wearing are never sold.</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="btn red" style="padding:6px 10px" onclick="sellArmsBelow(0)">Sell all spare Common</button><button class="btn red" style="padding:6px 10px" onclick="sellArmsBelow(1)">Sell all spare Common + Uncommon</button><button class="btn ghost" onclick="openArms()">◀ My arms</button></div>
+    ${keys.length ? `<div class="armgrid">${keys.map(k => { const sp = armSpare(k); return armCard(k, `<small>Have ${S.armInv[k]} · spare ${sp}</small><small>🏆 ${fmt(armSellValue(k))} each</small>${sp > 0 ? `<div style="display:flex;gap:4px;margin-top:4px"><button class="btn red" style="padding:3px 8px" onclick="sellArm('${k}',1)">Sell 1</button>${sp > 1 ? `<button class="btn red" style="padding:3px 8px" onclick="sellArm('${k}',${sp})">Sell ${sp}</button>` : ''}</div>` : ''}`); }).join('')}</div>` : '<p class="note">No arms.</p>'}`);
+}
+const _openArmsNoSell = openArms;
+openArms = function () { _openArmsNoSell(); const p = $('modal-c').querySelector('p'); if (p) p.insertAdjacentHTML('beforeend', ' <button class="btn ghost" style="padding:6px 12px" onclick="openSellArms()">💰 Sell arms</button>'); };
+
+/* ---------- 📖 Pet Index ---------- */
+function seenSync() { if (!S) return; S.seen = S.seen || {}; const add = p => { if (p && p.t && PETS[p.t]) S.seen[p.t] = 1; }; S.pets.forEach(add); if (S.lab) add(S.lab.pet); if (S.rbm) add(S.rbm.pet); }
+setInterval(seenSync, 1500);
+function eggFound(e) { return Object.keys(e.pool).filter(t => S.seen[t]).length; }
+function openIndex() {
+  seenSync(); S.idx = S.idx || {};
+  const all = Object.keys(PETS).filter(t => EGGS.some(e => e.world && e.pool[t])), found = all.filter(t => S.seen[t]).length;
+  let html = `<h2>📖 Pet Index</h2><p>Found <b>${found} / ${all.length}</b> pets. Find every pet in an egg for a prize (🗝 2 keys + trophies). Finish a whole world for a ♻ rebirth token!</p>`;
+  for (let w = 1; w <= 8; w++) {
+    const eggs = EGGS.map((e, i) => [e, i]).filter(([e]) => e.world === w); if (!eggs.length) continue;
+    const wDone = eggs.every(([e]) => eggFound(e) === Object.keys(e.pool).length);
+    html += `<h3 style="margin:14px 0 6px">${WORLDS[w] ? WORLDS[w].em + ' World ' + w + ': ' + WORLDS[w].name : 'World ' + w} ${wDone ? (S.idx['w' + w] ? '✅' : `<button class="btn" style="padding:3px 10px" onclick="claimIndex('w${w}')">Claim ♻ 1</button>`) : ''}</h3>`;
+    eggs.forEach(([e]) => {
+      const ts = Object.keys(e.pool), n = eggFound(e), done = n === ts.length;
+      html += `<div class="idxrow"><div class="idxegg">${e.em}<small>${e.name}<br>${n}/${ts.length}</small>${done ? (S.idx[e.id] ? '<small>✅</small>' : `<button class="btn" style="padding:2px 8px" onclick="claimIndex('${e.id}')">Claim</button>`) : ''}</div>
+        <div class="idxpets">${ts.map(t => S.seen[t] ? `<div class="idxp r-${PETS[t].rar}"><div class="em">${PETS[t].em}</div><b>${PETS[t].name}</b><small>${PETS[t].rar}</small></div>` : `<div class="idxp unk"><div class="em">❓</div><b>???</b><small>${PETS[t].rar}</small></div>`).join('')}</div></div>`;
+    });
+  }
+  openModal(html + `<p><button class="btn ghost" onclick="openPets()">◀ Back to pets</button></p>`);
+}
+function claimIndex(id) {
+  S.idx = S.idx || {}; if (S.idx[id]) return;
+  if (id[0] === 'w') { const w = +id.slice(1); if (!EGGS.filter(e => e.world === w).every(e => eggFound(e) === Object.keys(e.pool).length)) return; S.idx[id] = 1; toast('📖 World ' + w + ' complete! ' + giveReward({ tok: 1 })); }
+  else { const e = EGGS.find(x => x.id === id); if (!e || eggFound(e) < Object.keys(e.pool).length) return; S.idx[id] = 1; toast('📖 ' + e.name + ' complete! ' + giveReward({ keys: 2, tro: Math.round(e.cost * 0.5) })); }
+  openIndex();
+}
+
+/* ---------- 👕 outfits (Trophy Shop) ---------- */
+COSMETICS.push(
+  { id: 'o_ninja',   kind: 'outfit', em: '🥷', name: 'Ninja Suit',     cost: 500 },
+  { id: 'o_knight',  kind: 'outfit', em: '🛡', name: 'Knight Armor',   cost: 2000 },
+  { id: 'o_hero',    kind: 'outfit', em: '🦸', name: 'Super Suit',     cost: 8000 },
+  { id: 'o_astro',   kind: 'outfit', em: '🧑‍🚀', name: 'Astronaut Suit', cost: 30000 },
+  { id: 'o_pirate',  kind: 'outfit', em: '🏴‍☠️', name: 'Pirate Coat',    cost: 120000 },
+  { id: 'o_lava',    kind: 'outfit', em: '🌋', name: 'Lava Armor',     cost: 600000 },
+  { id: 'o_cyborg',  kind: 'outfit', em: '🤖', name: 'Cyborg Suit',    cost: 3000000 },
+  { id: 'o_galaxy',  kind: 'outfit', em: '🌌', name: 'Galaxy Suit',    cost: 20000000 },
+  { id: 'o_king',    kind: 'outfit', em: '👑', name: 'Royal Robe',     cost: 150000000 },
+  { id: 'o_dragon',  kind: 'outfit', em: '🐉', name: 'Dragon Armor',   cost: 1000000000 },
+);
+function wearOutfit(model, id) {
+  if (!model) return; const P = model.userData.P, U = model.userData;
+  const torso = P.torso.children[0], legs = [P.legL.children[0], P.legR.children[0]];
+  if (!U.orig) U.orig = { torso: torso.material, legs: legs[0].material };
+  (U.outfitParts || []).forEach(o => o.parent && o.parent.remove(o)); U.outfitParts = [];
+  torso.material = U.orig.torso; legs.forEach(l => l.material = U.orig.legs); U.cape = null;
+  if (!id) return;
+  const put = (parent, o) => { parent.add(o); U.outfitParts.push(o); o.traverse(m => { if (m.isMesh) m.castShadow = true; }); return o; };
+  const M = (c, o) => mat(c, o || {}), glow = c => mat(c, { emissive: c, emissiveIntensity: 1 });
+  const setBody = (top, bottom) => { torso.material = top; legs.forEach(l => l.material = bottom || top); };
+  const cape = (c, long) => { const g = new THREE.Group(); g.position.set(0, 0.32, -0.3); const cl = mesh(GEO.box, M(c, { side: THREE.DoubleSide }), 0.62, long ? 1.25 : 1.0, 0.04, 0, -(long ? 0.62 : 0.5), 0); g.add(cl); put(P.torso, g); U.cape = g; };
+  if (id === 'o_ninja') { setBody(M(0x15151c), M(0x15151c)); put(P.torso, mesh(GEO.cyl, M(0xd61f1f), 0.315, 0.1, 0.315, 0, -0.3, 0)); put(P.head, mesh(GEO.cyl, M(0x15151c), 0.26, 0.14, 0.26, 0, -0.1, 0)); put(P.head, mesh(GEO.box, M(0xd61f1f), 0.04, 0.04, 0.3, 0.1, 0.09, -0.33).rotateX(0.5)); }
+  if (id === 'o_knight') { const st = M(0xc8ccd8, { metalness: 0.45, roughness: 0.25 }); setBody(st, M(0x8a92a6, { metalness: 0.4, roughness: 0.3 })); [-1, 1].forEach(k => put(P.torso, mesh(GEO.sphere, st, 0.2, 0.14, 0.2, 0.33 * k, 0.28, 0))); put(P.torso, mesh(GEO.box, M(0xd61f1f), 0.16, 0.36, 0.02, 0, 0.05, 0.31)); put(P.torso, mesh(GEO.box, M(0xd61f1f), 0.36, 0.1, 0.02, 0, 0.12, 0.315)); }
+  if (id === 'o_hero') { setBody(M(0x2a5aff), M(0xd61f1f)); put(P.torso, mesh(GEO.cone, M(0xffd21a, { emissive: 0xffa21a, emissiveIntensity: 0.4 }), 0.14, 0.18, 0.02, 0, 0.12, 0.31).rotateX(Math.PI / 2)); cape(0xd61f1f); }
+  if (id === 'o_astro') { setBody(M(0xf0f0f4), M(0xf0f0f4)); put(P.torso, mesh(GEO.box, M(0xd8d8e0), 0.46, 0.5, 0.22, 0, 0.05, -0.36)); put(P.torso, mesh(GEO.box, glow(0x3ab8ff), 0.12, 0.06, 0.02, -0.1, 0.1, 0.31)); put(P.torso, mesh(GEO.box, glow(0xff3a4a), 0.06, 0.06, 0.02, 0.1, 0.1, 0.31)); put(P.head, mesh(GEO.sphere, new THREE.MeshStandardMaterial({ color: 0xbde8ff, transparent: true, opacity: 0.35, roughness: 0.05 }), 0.36, 0.36, 0.36, 0, 0.02, 0)); }
+  if (id === 'o_pirate') { setBody(M(0x8a1a1a), M(0x2a2018)); put(P.torso, mesh(GEO.cone, M(0x8a1a1a), 0.42, 0.7, 0.38, 0, -0.45, 0)); for (let i = 0; i < 3; i++) put(P.torso, mesh(GEO.sphere, M(0xffd21a, { metalness: 0.5 }), 0.035, 0.035, 0.02, 0, 0.18 - i * 0.14, 0.31)); put(P.torso, mesh(GEO.box, M(0x2a1a0a), 0.66, 0.06, 0.66, 0, -0.2, 0).rotateZ(0.3)); }
+  if (id === 'o_lava') { setBody(M(0x2a1a1a, { roughness: 0.8 }), M(0x2a1a1a, { roughness: 0.8 })); for (let i = 0; i < 3; i++) put(P.torso, mesh(GEO.cyl, glow(0xff5a1a), 0.305, 0.025, 0.305, 0, -0.18 + i * 0.16, 0)); [-1, 1].forEach(k => put(P.torso, mesh(GEO.cone, M(0x3a2a2a), 0.08, 0.26, 0.08, 0.3 * k, 0.4, -0.05).rotateZ(-0.4 * k))); [P.legL, P.legR].forEach(l => put(l, mesh(GEO.cyl, glow(0xff5a1a), 0.145, 0.03, 0.145, 0, -0.4, 0))); }
+  if (id === 'o_cyborg') { const mt = M(0x8a92a6, { metalness: 0.45, roughness: 0.2 }); setBody(mt, M(0x3a3f4c, { metalness: 0.4 })); put(P.torso, mesh(GEO.box, glow(0x3affff), 0.03, 0.4, 0.02, -0.12, 0.02, 0.31)); put(P.torso, mesh(GEO.box, glow(0x3affff), 0.03, 0.4, 0.02, 0.12, 0.02, 0.31)); put(P.torso, mesh(GEO.sphere, glow(0x3affff), 0.07, 0.07, 0.03, 0, 0.16, 0.31)); put(P.head, mesh(GEO.box, glow(0xff3a4a), 0.34, 0.07, 0.06, 0, 0.0, 0.22)); put(P.head, mesh(GEO.cyl, M(0x3a3f4c, { metalness: 0.5 }), 0.03, 0.2, 0.03, 0.2, 0.26, 0)); }
+  if (id === 'o_galaxy') { const gm = new THREE.MeshStandardMaterial({ color: 0x2a1a6a, emissive: 0x5a2aff, emissiveIntensity: 0.5, roughness: 0.3 }); setBody(gm, gm); for (let i = 0; i < 8; i++) put(P.torso, mesh(GEO.sphere, glow(0xffffff), 0.02, 0.02, 0.02, Math.cos(i * 2.4) * 0.31, -0.2 + (i % 4) * 0.13, Math.sin(i * 2.4) * 0.31)); cape(0x14082a, true); }
+  if (id === 'o_king') { setBody(M(0x6a1aaa), M(0x3a0a6a)); put(P.torso, mesh(GEO.cone, M(0x6a1aaa), 0.45, 0.75, 0.42, 0, -0.48, 0)); put(P.torso, mesh(GEO.torus, M(0xffd21a, { metalness: 0.5 }), 0.31, 0.31, 1.4, 0, 0.3, 0).rotateX(Math.PI / 2)); put(P.torso, mesh(GEO.sphere, M(0xffffff), 0.36, 0.08, 0.36, 0, 0.34, 0)); cape(0xd61f1f, true); }
+  if (id === 'o_dragon') { const sc = M(0x2a8a4a, { roughness: 0.4, metalness: 0.3 }); setBody(sc, M(0x1a5a2a)); for (let i = 0; i < 4; i++) put(P.torso, mesh(GEO.cone, M(0xffd21a), 0.05, 0.16, 0.05, 0, 0.3 - i * 0.16, -0.3).rotateX(-0.7));
+    [-1, 1].forEach(k => { const w = new THREE.Group(); w.position.set(0.15 * k, 0.25, -0.3); const m = mesh(GEO.cone, M(0x2a8a4a, { side: THREE.DoubleSide }), 0.55, 0.9, 0.03, 0.45 * k, 0.1, 0); m.rotation.z = k * 1.2; w.add(m); put(P.torso, w); (U.wingsO = U.wingsO || []).push(w); }); }
+}
+const _wearHatNoOutfit = wearHat;
+wearHat = function (model, id) { _wearHatNoOutfit(model, id); if (S && model === ME.model) wearOutfit(model, S.outfit || null); };
+const _wearItemNoOutfit = wearItem;
+wearItem = function (id, force) { const c = COS(id); if (c && c.kind === 'outfit') { if (!owns(id)) return; S.outfit = S.outfit === id && !force ? null : id; wearHat(ME.model, S.hat); saveGame(); updateHUD(); openShop(); return; } _wearItemNoOutfit(id, force); };
+const _buyItemNoOutfit = buyItem;
+buyItem = function (id) { const c = COS(id); if (c && c.kind === 'outfit') { if (owns(id) || S.wins < c.cost) return; S.wins -= c.cost; S.owned.push(id); sfx('win'); toast(c.em + ' You got the ' + c.name + '!'); wearItem(id, true); return; } _buyItemNoOutfit(id); };
+const _openShopNoOutfit = openShop;
+openShop = function (tab) {
+  _openShopNoOutfit(tab);
+  const tabs = $('modal-c').querySelector('div'); if (tabs && !tabs.querySelector('[data-outfit]')) tabs.insertAdjacentHTML('beforeend', `<button data-outfit class="btn ${shopTab === 'outfit' ? '' : 'ghost'}" onclick="openShop('outfit')">👕 Outfits</button>`);
+  if (shopTab === 'outfit') { const g = $('modal-c').querySelector('.grid'); if (g) g.querySelectorAll('.card').forEach(card => { const name = card.querySelector('b').textContent, c = COSMETICS.find(x => x.kind === 'outfit' && x.name === name); if (c && S.outfit === c.id) { card.classList.add('on'); const n = card.querySelector('.note'); if (n) n.textContent = '✅ Wearing'; const b = card.querySelector('button'); if (b) { b.textContent = 'Take off'; b.className = 'btn ghost'; b.style.cssText = 'margin-top:6px;padding:6px 12px'; } } }); }
+};
+// capes flutter and dragon wings flap
+setInterval(() => { const t = performance.now() / 1000; [ME && ME.model].concat(typeof FOES !== 'undefined' ? Object.values(FOES).map(f => f.model) : []).forEach(m => { if (!m) return; const U = m.userData; if (U.cape) U.cape.rotation.x = 0.15 + Math.abs(Math.sin(t * 6)) * 0.25 * (ME.onGround ? 0.6 : 1.6); (U.wingsO || []).forEach((w, i) => { if (w.parent) w.rotation.y = (i ? -1 : 1) * Math.sin(t * 5) * 0.35; }); }); }, 50);
+
+/* ---------- 🐾 pets that help in fights ---------- */
+const PET_POW = { Common: [0.15, 'Nip'], Rare: [0.25, 'Bite'], Epic: [0.4, 'Pounce'], Legendary: [0.6, 'Slam'], Mythic: [1.0, 'Super Strike'] };
+function petAtkDmg(p) { const d = PETS[p.t]; let m = (PET_POW[d.rar] || PET_POW.Common)[0]; if (p.g) m *= 1.5; if (p.f) m *= 1 + 0.25 * p.f; if (p.m) m *= 1.2; if (p.sk) m *= 1.3; return baseDmg(S) * m; }
+let PET_SHIELD = 0;
+const _hurtMeNoShield = hurtMe;
+hurtMe = function (dmg, from, o) {
+  if (PET_SHIELD > 0 && MATCH && MATCH.state === 'fight' && !ME.dead && dmg > 0) { PET_SHIELD--; dmgNum(ME.pos.clone().setY(2.6), '🛡 BLOCKED!', '#8affff', true); burst(ME.pos.clone().setY(1.2), 0x8affff, 14, 5, 0.12, 0, 0.5); sfx('hit'); return; }
+  return _hurtMeNoShield(dmg, from, o);
+};
+setInterval(() => {   // each equipped pet gets a turn every few seconds
+  if (MODE !== 'arena' || !MATCH || MATCH.state !== 'fight' || ME.dead || !S) return;
+  S.equipped.forEach((pi, k) => {
+    const p = S.pets[pi], m = PETM[k]; if (!p || !m || !PETS[p.t]) return; const d = PETS[p.t], U = m.userData;
+    U.pcd = (U.pcd === undefined ? 1.5 + k * 0.7 : U.pcd) - 0.1; if (U.pcd > 0 || U.patk) return;
+    const ri = RAR_ORDER.indexOf(d.rar);
+    if (d.rar === 'Mythic' && (U.heal || 0) <= 0 && ME.hp < ME.maxHp * 0.7) {   // Mythic pets can heal you
+      U.heal = 10; ME.hp = Math.min(ME.maxHp, ME.hp + ME.maxHp * 0.08); dmgNum(ME.pos.clone().setY(2.6), '💚 +' + Math.round(8) + '%', '#5ee07a', true); burst(ME.pos.clone().setY(1.2), 0x5ee07a, 16, 4, 0.12, 4, 0.6); sfx('rep');
+    }
+    if (ri >= 3 && (U.shieldT || 0) <= 0 && PET_SHIELD === 0) { U.shieldT = 12; PET_SHIELD = 1; dmgNum(m.position.clone().setY(1.6), '🛡 Shield!', '#8affff'); ring(ME.pos.x, ME.pos.z, 0x8affff, 0.5, 1.6, 0.5, { op: 0.6 }); }
+    const T = targets().filter(t => t !== ME).sort((a, b) => a.pos.distanceTo(ME.pos) - b.pos.distanceTo(ME.pos))[0]; if (!T) return;
+    U.pcd = 4 - ri * 0.4 + Math.random(); U.patk = { t: 0, T, home: m.position.clone(), hit: false, name: (PET_POW[d.rar] || PET_POW.Common)[1], p };
+  });
+  PETM.forEach(m => { const U = m.userData; if (U.heal > 0) U.heal -= 0.1; if (U.shieldT > 0) U.shieldT -= 0.1; });
+}, 100);
+const _updatePetsFight = updatePets;
+updatePets = function (list, owner, yaw, dt) {
+  _updatePetsFight(list, owner, yaw, dt);
+  if (list !== PETM) return;
+  list.forEach(m => {
+    const A = m.userData.patk; if (!A) return; A.t += dt; const k = Math.min(1, A.t / 0.7), out = k < 0.5 ? k * 2 : (1 - k) * 2;
+    if (!A.T || (A.T.dead && A.T !== BOSS) || !MATCH || MATCH.state !== 'fight') { m.userData.patk = null; return; }
+    const tp = A.T.pos, dir = new THREE.Vector3(tp.x - m.position.x, 0, tp.z - m.position.z), dist = dir.length(); dir.normalize();
+    const reach = Math.max(0, dist - (A.T.radius || 0.6) - 0.3);
+    m.position.addScaledVector(dir, reach * out * 0.95); m.position.y = Math.max(m.position.y, Math.sin(out * Math.PI) * 1.2 + (m.userData.fly ? 1.2 : 0)); m.rotation.y = Math.atan2(dir.x, dir.z);
+    if (!A.hit && k >= 0.5) {
+      A.hit = true; const dmg = petAtkDmg(A.p);
+      A.T.takeHit(dmg, { air: !!m.userData.fly, heavy: RAR_ORDER.indexOf(PETS[A.p.t].rar) >= 3, pet: true, from: m.position });
+      dmgNum(m.position.clone().setY(2), PETS[A.p.t].em + ' ' + A.name + '!', '#ffd84a'); burst(m.position.clone().setY(1), 0xffd84a, 8, 4, 0.1, 2, 0.4); sfx('hit');
+    }
+    if (k >= 1) m.userData.patk = null;
+  });
+};
+
+/* ================= 🗼 ENDLESS TOWER =================
+   A tower in every gym. Each floor is a boss that gets a bit stronger than the last, made to fit YOUR strength.
+   Beat a floor → heal some and go up. Get knocked out → the run ends and you keep what you earned.
+   Rewards: trophies every floor, a key every 5 floors, 3 keys + a rebirth token every 10. Checkpoints every 10 floors. */
+TUNE.towerHp = 22; TUNE.towerHpGrow = 1.1; TUNE.towerDmg = 0.07; TUNE.towerDmgGrow = 1.06;
+function towerDef(n) {
+  const w = typeof topWorld === 'function' ? topWorld() : 1, L = BOSSES.map((b, i) => i).filter(i => (BOSSES[i].world || 1) === w);
+  const i = L[(n - 1) % L.length], base = BOSSES[i];
+  return { i, def: Object.assign({}, base, { name: 'Floor ' + n + ' · ' + base.name, wins: 0, dmg: maxHP(S) * TUNE.towerDmg * Math.pow(TUNE.towerDmgGrow, n - 1), hp: baseDmg(S) * TUNE.towerHp * Math.pow(TUNE.towerHpGrow, n - 1), tower: n }) };
+}
+function towerReward(n) { const r = { tro: Math.max(1, Math.round(trophyUnit() * 0.25 * n)) }; if (n % 5 === 0) r.keys = n % 10 === 0 ? 3 : 1; if (n % 10 === 0) r.tok = 1; return r; }
+function openTower() {
+  S.tower = S.tower || { best: 0 };
+  const cp = Math.floor(S.tower.best / 10) * 10 + 1;
+  openModal(`<h2>🗼 Endless Tower</h2>
+    <p>Climb as high as you can! Every floor is a boss made for <b>your</b> strength, and each one is a bit tougher. Beat a floor to heal up some and go to the next. If you get knocked out, the run ends — but you keep everything you earned.</p>
+    <p>🏆 trophies every floor · 🗝 a key every 5 floors · 🗝 3 keys + ♻ a rebirth token every 10 floors.</p>
+    <p>Your best: <b>Floor ${S.tower.best || 0}</b></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="startTower(1)">🗼 Start at floor 1</button>${cp > 1 ? `<button class="btn blue" onclick="startTower(${cp})">⏩ Start at floor ${cp} (checkpoint)</button>` : ''}</div>
+    <p class="note">Checkpoints unlock every 10 floors you beat.</p>`);
+}
+function towerSetup(n) {
+  const T = towerDef(n);
+  if (BOSS) arena.remove(BOSS.model);
+  BOSS = makeBossEntity(T.i, false); BOSS.def = T.def; BOSS.hp = BOSS.maxHp = Math.round(T.def.hp);
+  if (BOSS.maxArmor) { BOSS.armor = BOSS.maxArmor = Math.round(BOSS.hp * 0.4); }
+  BOSS.pos.set(0, 0, 6);
+  $('bossbar').classList.remove('hide'); $('bb-name').textContent = '🗼 FLOOR ' + n + ' · ' + T.def.em + ' ' + BOSSES[T.i].name.toUpperCase(); $('bossnote').textContent = 'Best: floor ' + (S.tower.best || 0) + ' · ' + BOSSES[T.i].note;
+  $('bb-armbar').classList.toggle('hide', !BOSS.maxArmor); updateBossBar();
+}
+function startTower(n) {
+  S.tower = S.tower || { best: 0 }; closeModal();
+  const T = towerDef(n); startBoss(T.i); MATCH.tower = n; MATCH.towerStart = n; MATCH.towerGot = { tro: 0, keys: 0, tok: 0 }; towerSetup(n);
+}
+const _victoryNoTower = victory;
+victory = function (B) {
+  if (!MATCH || !MATCH.tower) return _victoryNoTower(B);
+  if (MATCH.state === 'over' || MATCH.state === 'next') return; MATCH.state = 'next';
+  const n = MATCH.tower, R = towerReward(n), got = giveReward(R);
+  ['tro', 'keys', 'tok'].forEach(k => MATCH.towerGot[k] += R[k] || 0);
+  if (n > (S.tower.best || 0)) { S.tower.best = n; } saveGame();
+  banner('FLOOR ' + n + ' CLEARED!', got, 1500);
+  ME.hp = Math.min(ME.maxHp, ME.hp + ME.maxHp * 0.35);
+  setTimeout(() => { if (!MATCH || !MATCH.tower) return; MATCH.tower = n + 1; towerSetup(n + 1); countdown(); }, 1900);
+};
+const _onMeKONoTower = onMeKO;
+onMeKO = function () {
+  if (!MATCH || !MATCH.tower) return _onMeKONoTower();
+  sfx('fail'); MATCH.state = 'over'; const n = MATCH.tower, G = MATCH.towerGot;
+  banner('RUN OVER', 'You reached floor ' + n + (n - 1 >= (S.tower.best || 0) && n > 1 ? ' — a new best!' : ''), 2600);
+  setTimeout(() => { leaveArena(); openModal(`<h2>🗼 Run over: floor ${n}</h2><p>You cleared <b>${n - MATCH_WAS.towerStart}</b> floor(s) this run.</p><p>You earned: <b>${rewardText(G) || 'nothing yet — keep training!'}</b></p><p>Best ever: <b>Floor ${S.tower.best || 0}</b></p><button class="btn" onclick="openTower()">🗼 Try again</button> <button class="btn ghost" onclick="closeModal()">Done</button>`); }, 2800);
+};
+// the tower in the gym
+(function () {
+  const g = new THREE.Group(); g.position.set(-17.5, 0, 15.5); gym.add(g);
+  const stone = mat(0x4a4f66, { roughness: 0.8 }), trim = mat(0xffd21a, { emissive: 0xffa21a, emissiveIntensity: 0.6 });
+  for (let i = 0; i < 6; i++) { g.add(mesh(GEO.cyl, stone, 1.5 - i * 0.12, 1.0, 1.5 - i * 0.12, 0, 0.5 + i * 1.0, 0)); g.add(mesh(GEO.cyl, trim, 1.52 - i * 0.12, 0.08, 1.52 - i * 0.12, 0, 1.0 + i * 1.0, 0)); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + i * 0.4; g.add(mesh(GEO.box, mat(0x8affff, { emissive: 0x3ab8ff, emissiveIntensity: 0.9 }), 0.22, 0.4, 0.05, Math.sin(a) * (1.47 - i * 0.12), 0.55 + i, Math.cos(a) * (1.47 - i * 0.12)).rotateY(a)); } }
+  const top = mesh(GEO.cone, mat(0x8a2ad8), 1.0, 1.4, 1.0, 0, 6.7, 0); g.add(top);
+  const orb = mesh(GEO.sphere, mat(0xffd84a, { emissive: 0xffd21a, emissiveIntensity: 1.4 }), 0.35, 0.35, 0.35, 0, 7.7, 0, false); g.add(orb);
+  const l = textSprite('🗼 ENDLESS TOWER', 0.75, '#ffd84a', '#0d1220cc'); l.position.set(0, 8.6, 0); g.add(l);
+  STATIONS.push({ id: 'tower', name: '🗼 Endless Tower', x: -15.4, z: 13.6, r: 2.4 }); SOLIDS.push({ x: -17.5, z: 15.5, r: 1.6 });
+  setInterval(() => { orb.position.y = 7.7 + Math.sin(performance.now() / 400) * 0.15; }, 50);
+})();
+const _openMenuNoTower = openMenu;
+openMenu = function () { _openMenuNoTower(); const c = $('modal-c').querySelector('div'); if (c) c.insertAdjacentHTML('beforeend', '<button class="btn ghost" onclick="openTower()">🗼 Endless Tower</button>'); };
+// leaderboard: best tower floor
+if (typeof BOARD_SORTS !== 'undefined') BOARD_SORTS.tower = ['🗼', 'Highest tower floor'];
+// achievements
+achLine('tower', '🗼', 'Tower Climber', 'tower', [5, 10, 25, 50, 100], n => `Reach floor ${n} of the Endless Tower`);
+const _stGetNoTower = stGet;
+stGet = function (k) { if (k === 'tower') return (S && S.tower && S.tower.best) || 0; return _stGetNoTower(k); };
+
+/* ================= WORLD 8: 🤖 CYBORG WORLD =================
+   Opens after the Mire Queen. Steel floor with glowing circuits, neon walls, server racks, holograms, robot arms.
+   6 brand-new robot bosses, 3 eggs of robot pets (new body parts: visor, propeller, treads, metal), 2 chests. */
+
+/* ---- the gym ---- */
+GYMLOOK.texC = canvasTex(512, 512, (x, w, h) => {
+  x.fillStyle = '#1a1f2c'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = '#2e3546'; x.lineWidth = 4; for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * w / 4, 0); x.lineTo(i * w / 4, h); x.stroke(); x.beginPath(); x.moveTo(0, i * h / 4); x.lineTo(w, i * h / 4); x.stroke(); }
+  x.fillStyle = '#3a4152'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) [[8, 8], [w / 4 - 8, 8], [8, h / 4 - 8], [w / 4 - 8, h / 4 - 8]].forEach(([a, b]) => { x.beginPath(); x.arc(i * w / 4 + a, j * h / 4 + b, 3, 0, 7); x.fill(); });
+  x.strokeStyle = '#3affff'; x.lineWidth = 3; x.shadowColor = '#3affff'; x.shadowBlur = 8;
+  for (let k = 0; k < 9; k++) { let px = Math.random() * w, py = Math.random() * h; x.beginPath(); x.moveTo(px, py); for (let s = 0; s < 5; s++) { if (Math.random() < 0.5) px += (Math.random() < 0.5 ? -1 : 1) * 60; else py += (Math.random() < 0.5 ? -1 : 1) * 60; x.lineTo(px, py); } x.stroke(); x.fillStyle = '#3affff'; x.beginPath(); x.arc(px, py, 5, 0, 7); x.fill(); }
+}, 5);
+GYMLOOK.wallC = canvasTex(256, 256, (x, w, h) => {
+  x.fillStyle = '#10131c'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = '#ff3aff'; x.lineWidth = 2; x.shadowColor = '#ff3aff'; x.shadowBlur = 6; x.beginPath(); x.moveTo(0, h * 0.82); x.lineTo(w, h * 0.82); x.stroke();
+  x.strokeStyle = '#3affff'; x.shadowColor = '#3affff'; x.beginPath(); x.moveTo(0, h * 0.2); x.lineTo(w, h * 0.2); x.stroke();
+  for (let i = 0; i < 6; i++) { x.strokeStyle = 'rgba(58,255,255,0.35)'; x.shadowBlur = 0; x.strokeRect(10 + i * 41, h * 0.3, 30, h * 0.45); for (let j = 0; j < 6; j++) { x.fillStyle = Math.random() < 0.5 ? '#3aff6a' : Math.random() < 0.5 ? '#ff3a4a' : '#3affff'; x.fillRect(16 + i * 41, h * 0.34 + j * 18, 6, 4); } }
+}, 1); GYMLOOK.wallC.repeat.set(6, 1);
+const w8deco = new THREE.Group(); gym.add(w8deco); w8deco.visible = false;
+const W8_LIGHTS = [];
+(function () {
+  const sign = textSprite('🤖 CYBORG GYM', 2.4, '#3affff'); sign.position.set(0, 6.5, -23.4); w8deco.add(sign);
+  const steel = mat(0x5a5f6c, { metalness: 0.45, roughness: 0.3 }), dark = mat(0x1a1f2c, { metalness: 0.4, roughness: 0.4 });
+  const neon = c => mat(c, { emissive: c, emissiveIntensity: 1.3 });
+  // server racks with blinking lights (solid)
+  [[-20, -20], [-17.5, -20.5], [20, -20], [17.5, -20.5], [-21, 8], [21, 2]].forEach(([x, z]) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); w8deco.add(g); g.add(mesh(GEO.box, dark, 1.6, 3.2, 1.1, 0, 1.6, 0));
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 4; c++) { const l = mesh(GEO.box, neon([0x3aff6a, 0x3affff, 0xff3a4a][(r + c) % 3]).clone ? neon([0x3aff6a, 0x3affff, 0xff3a4a][(r + c) % 3]) : null, 0.12, 0.08, 0.04, -0.45 + c * 0.3, 0.6 + r * 0.38, 0.56, false); l.material = l.material.clone(); g.add(l); W8_LIGHTS.push(l); }
+    SOLIDS.push({ x, z, r: 0.95, world: 8 });
+  });
+  // hologram projectors with spinning rings
+  [[-6, -19], [6, -19], [-19, -6]].forEach(([x, z], i) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); w8deco.add(g); g.add(mesh(GEO.cyl, steel, 0.8, 0.4, 0.8, 0, 0.2, 0));
+    const beam = mesh(GEO.cone, new THREE.MeshBasicMaterial({ color: 0x3affff, transparent: true, opacity: 0.16, depthWrite: false }), 0.9, 2.6, 0.9, 0, 1.7, 0, false); beam.rotation.x = Math.PI; g.add(beam);
+    const holo = i === 0 ? new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 0), new THREE.MeshBasicMaterial({ color: 0x3affff, wireframe: true })) : i === 1 ? new THREE.Mesh(new THREE.TorusKnotGeometry(0.45, 0.12, 48, 8), new THREE.MeshBasicMaterial({ color: 0xff3aff, wireframe: true })) : new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 0), new THREE.MeshBasicMaterial({ color: 0x3aff6a, wireframe: true }));
+    holo.position.y = 3.2; holo.userData.spin = 1 + i * 0.3; g.add(holo); g.userData.holo = holo; SOLIDS.push({ x, z, r: 0.9, world: 8 });
+  });
+  // big robot arms in the corners
+  [[-21, 21, 0.7], [21, 21, -0.7]].forEach(([x, z, ry]) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; w8deco.add(g); g.add(mesh(GEO.cyl, dark, 1, 0.6, 1, 0, 0.3, 0));
+    const a1 = new THREE.Group(); a1.position.y = 0.6; g.add(a1); a1.add(mesh(GEO.box, mat(0xffa21a, { metalness: 0.3 }), 0.5, 3, 0.5, 0, 1.5, 0)); a1.rotation.x = 0.4;
+    const a2 = new THREE.Group(); a2.position.y = 3; a1.add(a2); a2.add(mesh(GEO.sphere, dark, 0.4, 0.4, 0.4)); a2.add(mesh(GEO.box, mat(0xffa21a, { metalness: 0.3 }), 0.4, 2.2, 0.4, 0, 1.1, 0)); a2.rotation.x = -1.2;
+    const claw = new THREE.Group(); claw.position.y = 2.2; a2.add(claw); [-1, 1].forEach(k => claw.add(mesh(GEO.box, steel, 0.12, 0.7, 0.2, 0.2 * k, 0.3, 0).rotateZ(-0.3 * k)));
+    g.userData.arm = [a1, a2]; SOLIDS.push({ x, z, r: 1.1, world: 8 });
+  });
+  // neon strips on the floor
+  for (let i = 0; i < 4; i++) { const s = mesh(GEO.box, neon(i % 2 ? 0xff3aff : 0x3affff), 0.15, 0.03, 40, -20 + i * 13.3, 0.02, 0, false); w8deco.add(s); }
+  // little drones flying around the gym
+  for (let i = 0; i < 3; i++) { const d = new THREE.Group(); d.add(mesh(GEO.box, steel, 0.6, 0.2, 0.6)); d.add(mesh(GEO.sphere, neon(0xff3a4a), 0.1, 0.1, 0.1, 0, -0.1, 0.3, false)); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const r = mesh(GEO.cyl, mat(0x8a92a6), 0.25, 0.02, 0.25, 0.35 * a, 0.14, 0.35 * b, false); d.add(r); }); d.userData.drone = i; w8deco.add(d); }
+})();
+const _applyWorldLook8 = applyWorldLook;
+applyWorldLook = function (w) {
+  if (w === 8) {
+    _applyWorldLook8(1);
+    GYMLOOK.floor.map = GYMLOOK.texC; GYMLOOK.floor.needsUpdate = true; GYMLOOK.wall.map = GYMLOOK.wallC; GYMLOOK.wall.needsUpdate = true;
+    GYMLOOK.sign1.visible = false; hemi.color.setHex(0xc8e8ff); sun.color.setHex(0xe0f0ff);
+    eggMeshes.forEach(e => e.visible = (e.userData.world || 1) === 8); w8deco.visible = true;
+  } else { _applyWorldLook8(w); w8deco.visible = false; }
+};
+setInterval(() => {
+  if (!w8deco.visible) return; const t = performance.now() / 1000;
+  W8_LIGHTS.forEach((l, i) => { if (Math.random() < 0.06) l.material.emissiveIntensity = Math.random() < 0.5 ? 0.2 : 1.6; });
+  w8deco.children.forEach(c => {
+    if (c.userData.holo) { c.userData.holo.rotation.y += 0.04 * c.userData.holo.userData.spin; c.userData.holo.rotation.x += 0.02; c.userData.holo.position.y = 3.2 + Math.sin(t * 2) * 0.15; }
+    if (c.userData.arm) { c.userData.arm[0].rotation.x = 0.4 + Math.sin(t * 0.8) * 0.3; c.userData.arm[1].rotation.x = -1.2 + Math.sin(t * 0.8 + 1) * 0.4; c.rotation.y += 0.004; }
+    if (c.userData.drone !== undefined) { const a = t * 0.4 + c.userData.drone * 2.1, r = 12 + c.userData.drone * 2; c.position.set(Math.cos(a) * r, 6 + Math.sin(t * 2 + c.userData.drone) * 0.5, Math.sin(a) * r); c.rotation.y = -a; }
+  });
+}, 40);
+
+/* ---- robot pets: new body parts ---- */
+Object.assign(PETS, {
+  boltbug:      { name: 'Bolt Beetle',    em: '🪲', rar: 'Rare',      body: 0x5a6a8a, metal: 1, antennae: 0x3affff, shell: 0x3a4a6a },
+  gearling:     { name: 'Gearling',       em: '⚙', rar: 'Epic',      body: 0xb8a04a, metal: 1, spikes: 0xd8c06a, cyclops: 1 },
+  hoverdrone:   { name: 'Hover Drone',    em: '🛸', rar: 'Legendary', body: 0xd8dde6, metal: 1, shape: 'cube', propeller: 1, fly: 1, visor: 0x3affff },
+  mechagriffin: { name: 'Mecha Griffin',  em: '🦅', rar: 'Mythic',    body: 0xc8ccd8, metal: 1, wings: 1, fly: 1, beak: 1, visor: 0xff3aff, tail: 1, big: 1, glow: 0x3affff },
+  treadbot:     { name: 'Tread Bot',      em: '🤖', rar: 'Epic',      body: 0xffa21a, metal: 1, shape: 'cube', treads: 1, cyclops: 1 },
+  laserlynx:    { name: 'Laser Lynx',     em: '🐆', rar: 'Epic',      body: 0x3a3f4c, metal: 1, ears: 'point', tail: 1, visor: 0xff3a4a },
+  pixelpal:     { name: 'Pixel Pal',      em: '👾', rar: 'Legendary', body: 0x3aff6a, shape: 'cube', antennae: 0xff3aff, glow: 0x3aff6a },
+  omegacore:    { name: 'Omega Core',     em: '🔮', rar: 'Mythic',    body: 0x1a1f2c, metal: 1, cyclops: 1, spikes: 0x3affff, fly: 1, glow: 0x3affff },
+  cyberkraken:  { name: 'Cyber Kraken',   em: '🦑', rar: 'Legendary', body: 0x4a5a7a, metal: 1, tentacles: 8, visor: 0x3affff, fly: 1 },
+  mecharex:     { name: 'Mecha Rex',      em: '🦖', rar: 'Mythic',    body: 0x8a92a6, metal: 1, tail: 1, horn: 0xff3a4a, visor: 0xff3a4a, spikes: 0xff3a4a, big: 1, glow: 0xff3a4a },
+  quantumcat:   { name: 'Quantum Cat',    em: '🐈', rar: 'Mythic',    body: 0xff3aff, ears: 'point', tail: 1, propeller: 0, glow: 0x3affff, glitch: 1 },
+});
+const _makePetNoRobot = makePet;
+makePet = function (t, gold, pet) {
+  const g = _makePetNoRobot(t, gold, pet), d = PETS[t]; if (!d || !(d.metal || d.visor || d.propeller || d.treads || d.glitch)) return g;
+  const inner = g.userData.inner, body = inner.children[0], head = inner.children[1], s = d.big ? 1.3 : 1;
+  if (d.metal && !gold && !(pet && (pet.m || pet.sk))) { const mm = new THREE.MeshStandardMaterial({ color: d.body, metalness: 0.45, roughness: 0.25 }); g.traverse(o => { if (o.isMesh && o.material === body.material) o.material = mm; }); }
+  if (d.metal) [-1, 1].forEach(k => inner.add(mesh(GEO.sphere, mat(0x2a2f3c, { metalness: 0.5 }), 0.03, 0.03, 0.03, 0.25 * k * s, 0.28, 0.1, false)));   // bolts
+  if (d.visor) head.add(mesh(GEO.box, mat(d.visor, { emissive: d.visor, emissiveIntensity: 1.3 }), 0.3, 0.06, 0.06, 0, 0.04, 0.17, false));
+  if (d.propeller) { const pr = new THREE.Group(); pr.position.y = 0.3; head.add(pr); pr.add(mesh(GEO.cyl, mat(0x2a2f3c), 0.02, 0.1, 0.02, 0, 0, 0, false)); [0, 1].forEach(k => pr.add(mesh(GEO.box, mat(0x8a92a6), 0.5, 0.015, 0.06, 0, 0.05, 0, false).rotateY(k * Math.PI / 2))); g.userData.prop = pr; }
+  if (d.treads) [-1, 1].forEach(k => inner.add(mesh(GEO.box, mat(0x1a1a1a, { roughness: 0.9 }), 0.12, 0.16, 0.5, 0.27 * k * s, 0.08, 0, false)));
+  if (d.glitch) { g.userData.glitch = true; }
+  return g;
+};
+setInterval(() => {   // spin propellers, glitch the Quantum Cat
+  const list = (typeof PETM !== 'undefined' ? PETM : []).concat(typeof FOES !== 'undefined' ? [].concat(...Object.values(FOES).map(f => f.pets || [])) : []);
+  list.forEach(m => { if (m.userData.prop) m.userData.prop.rotation.y += 0.6; if (m.userData.glitch) { const on = Math.random() < 0.12; m.userData.inner.position.x = on ? (Math.random() - 0.5) * 0.25 : 0; m.userData.inner.visible = Math.random() > 0.04; } });
+}, 40);
+
+/* ---- the robot bosses ---- */
+const steelM = () => mat(0x8a92a6, { metalness: 0.45, roughness: 0.25 }), darkM = () => mat(0x2a2f3c, { metalness: 0.4, roughness: 0.35 }), neonM = c => mat(c, { emissive: c, emissiveIntensity: 1.4 });
+Object.assign(BOSS_LOOKS, {
+  scrapgolem(inner, U) {   // a junk-pile robot with a gear eye, a magnet and crane arms
+    const rust = mat(0x8a5a3a, { roughness: 0.8, metalness: 0.3 }), st = steelM(), dk = darkM();
+    inner.add(mesh(GEO.box, st, 2.4, 2.0, 1.8, 0, 2.2, 0)); inner.add(mesh(GEO.box, rust, 1.0, 0.8, 0.3, -0.6, 2.5, 0.95).rotateZ(0.2)); inner.add(mesh(GEO.box, mat(0x3a6a8a, { metalness: 0.3 }), 0.8, 0.6, 0.3, 0.7, 1.7, 0.95).rotateZ(-0.15));
+    const head = new THREE.Group(); head.position.set(0, 3.7, 0.1); inner.add(head); head.add(mesh(GEO.box, rust, 1.3, 1.0, 1.1));
+    const gear = new THREE.Group(); gear.position.set(0, 0.05, 0.58); head.add(gear); gear.add(mesh(GEO.cyl, mat(0xffa21a, { metalness: 0.4 }), 0.32, 0.12, 0.32).rotateX(Math.PI / 2)); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; gear.add(mesh(GEO.box, mat(0xffa21a, { metalness: 0.4 }), 0.1, 0.12, 0.12, Math.cos(a) * 0.38, Math.sin(a) * 0.38, 0)); } gear.add(mesh(GEO.sphere, neonM(0xff3a4a), 0.14, 0.14, 0.08, 0, 0, 0.08, false));
+    head.add(mesh(GEO.cyl, dk, 0.04, 0.8, 0.04, 0.4, 0.8, 0)); head.add(mesh(GEO.sphere, neonM(0xffa21a), 0.1, 0.1, 0.1, 0.4, 1.25, 0, false));
+    const mag = new THREE.Group(); mag.position.set(0, 2.2, 1.0); inner.add(mag); mag.add(mesh(GEO.torus, mat(0xd61f1f), 0.5, 0.5, 3.5, 0, 0, 0)); U.parts.mag = mag;
+    U.parts.armL = limb(inner, -1.5, 3.0, 0, 0.25, 1.5, mat(0xffa21a, { metalness: 0.3 })); U.parts.armR = limb(inner, 1.5, 3.0, 0, 0.25, 1.5, mat(0xffa21a, { metalness: 0.3 }));
+    [U.parts.armL, U.parts.armR].forEach(a => { a.add(mesh(GEO.box, st, 0.7, 0.3, 0.5, 0, -2.0, 0)); [-1, 1].forEach(k => a.add(mesh(GEO.box, dk, 0.12, 0.6, 0.25, 0.25 * k, -2.4, 0))); });
+    [-0.6, 0.6].forEach(x => inner.add(mesh(GEO.box, dk, 0.6, 1.3, 0.8, x, 0.65, 0)));
+    U.radius = 1.8; U.height = 4.6;
+    U.anim = (B, dt, s, k) => { gear.rotation.z += dt * (s === 'pulling' ? 12 : 2); mag.rotation.z += dt * 3; const sw = s === 'chase' ? Math.sin(now * 4) * 0.5 : 0; U.parts.armL.rotation.x = s === 'smash' ? -2.4 * k : sw; U.parts.armR.rotation.x = s === 'smash' ? -2.4 * k : -sw; inner.rotation.z = Math.sin(now * 3) * 0.03; };
+  },
+  dronequeen(inner, U) {   // a flying drone mothership with 4 rotors and little drones circling it
+    const st = steelM(), dk = darkM();
+    inner.add(mesh(GEO.sphere, st, 1.6, 0.7, 1.6, 0, 3.0, 0)); inner.add(mesh(GEO.cyl, dk, 1.7, 0.25, 1.7, 0, 3.0, 0));
+    inner.add(mesh(GEO.sphere, new THREE.MeshStandardMaterial({ color: 0x3affff, emissive: 0x3affff, emissiveIntensity: 0.8, transparent: true, opacity: 0.7 }), 0.7, 0.5, 0.7, 0, 3.6, 0));
+    const eye = mesh(GEO.sphere, neonM(0xff3a4a), 0.3, 0.3, 0.15, 0, 2.9, 1.55, false); inner.add(eye);
+    U.parts.rotors = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => { const g = new THREE.Group(); g.position.set(2.0 * a, 3.2, 2.0 * b); inner.add(g); inner.add(mesh(GEO.box, dk, 0.2, 0.15, 1.2, 1.2 * a, 3.15, 1.2 * b).rotateY(Math.atan2(a, b))); g.add(mesh(GEO.cyl, dk, 0.4, 0.3, 0.4)); [0, 1].forEach(k => g.add(mesh(GEO.box, st, 1.6, 0.04, 0.18, 0, 0.2, 0).rotateY(k * Math.PI / 2))); return g; });
+    U.parts.mini = new THREE.Group(); U.parts.mini.position.y = 2.6; inner.add(U.parts.mini);
+    for (let i = 0; i < 4; i++) { const m = new THREE.Group(); m.position.set(Math.cos(i * 1.57) * 3.2, 0, Math.sin(i * 1.57) * 3.2); m.add(mesh(GEO.box, st, 0.5, 0.18, 0.5)); m.add(mesh(GEO.sphere, neonM(0x3affff), 0.08, 0.08, 0.08, 0, -0.1, 0.25, false)); U.parts.mini.add(m); }
+    U.parts.shield = mesh(GEO.sphere, new THREE.MeshStandardMaterial({ color: 0x3affff, transparent: true, opacity: 0.15, emissive: 0x3affff, emissiveIntensity: 0.6, depthWrite: false }), 3.6, 2.2, 3.6, 0, 3.0, 0, false); inner.add(U.parts.shield); U.parts.shield.userData.keep = 1;
+    U.radius = 1.8; U.height = 4.0;
+    U.anim = (B, dt, s) => { U.parts.rotors.forEach(r => r.rotation.y += dt * 30); U.parts.mini.rotation.y += dt * (s === 'special' ? 5 : 1.5); eye.material.emissiveIntensity = 1 + Math.sin(now * 8) * 0.5; };
+  },
+  lasersentry(inner, U) {   // a tank with a dome turret, a long laser cannon and armor plates
+    const st = steelM(), dk = darkM(), camo = mat(0x4a5a4a, { metalness: 0.3, roughness: 0.5 });
+    [-1, 1].forEach(k => { inner.add(mesh(GEO.box, mat(0x1a1a1a, { roughness: 0.9 }), 0.8, 0.9, 3.8, 1.3 * k, 0.45, 0)); for (let i = 0; i < 4; i++) inner.add(mesh(GEO.cyl, dk, 0.38, 0.82, 0.38, 1.3 * k, 0.45, -1.3 + i * 0.86).rotateZ(Math.PI / 2)); });
+    inner.add(mesh(GEO.box, camo, 2.2, 1.0, 3.4, 0, 1.3, 0));
+    const tur = new THREE.Group(); tur.position.y = 2.1; inner.add(tur); U.parts.turret = tur;
+    tur.add(mesh(GEO.sphere, camo, 1.2, 0.8, 1.2)); tur.add(mesh(GEO.cyl, dk, 0.22, 2.6, 0.22, 0, 0.1, 1.8).rotateX(Math.PI / 2)); tur.add(mesh(GEO.cyl, st, 0.3, 0.4, 0.3, 0, 0.1, 3.1).rotateX(Math.PI / 2));
+    const tip = mesh(GEO.sphere, neonM(0xff3a4a), 0.2, 0.2, 0.2, 0, 0.1, 3.35, false); tur.add(tip); U.parts.tip = tip;
+    tur.add(mesh(GEO.box, neonM(0xff3a4a), 0.6, 0.12, 0.05, 0, 0.35, 1.15, false));
+    U.parts.armor = [];
+    [[-1.2, 1.3, 0, 0, 0.3], [1.2, 1.3, 0, 0, -0.3], [0, 1.9, -1.4, -0.4, 0], [0, 1.6, 1.6, 0.3, 0]].forEach(([x, y, z, rx, rz]) => { const p = mesh(GEO.box, mat(0x8a92a6, { metalness: 0.45, roughness: 0.3 }), x ? 0.15 : 2.0, x ? 0.9 : 0.15, x ? 3.0 : 0.8, x, y, z); p.rotation.set(rx, 0, rz); inner.add(p); U.parts.armor.push(p); });
+    U.radius = 2.0; U.height = 3.2;
+    U.anim = (B, dt, s, k) => { tur.rotation.y = Math.sin(now * 0.8) * 0.4; tip.material.emissiveIntensity = s === 'special' ? 3 : 1 + Math.sin(now * 6) * 0.4; };
+  },
+  roborhino(inner, U) {   // a metal rhino with a drill horn and rocket boosters
+    const st = steelM(), dk = darkM(), blue = mat(0x3a6aaa, { metalness: 0.4, roughness: 0.3 });
+    inner.add(mesh(GEO.sphere, blue, 1.5, 1.2, 2.2, 0, 1.9, 0)); inner.add(mesh(GEO.box, st, 2.4, 0.2, 2.6, 0, 2.6, -0.3));
+    const head = new THREE.Group(); head.position.set(0, 1.9, 2.1); inner.add(head); head.add(mesh(GEO.box, blue, 1.3, 1.1, 1.3)); head.add(mesh(GEO.box, neonM(0x3affff), 1.0, 0.12, 0.05, 0, 0.15, 0.66, false));
+    const drill = new THREE.Group(); drill.position.set(0, 0.3, 0.75); head.add(drill); for (let i = 0; i < 3; i++) drill.add(mesh(GEO.cone, mat(0xffd21a, { metalness: 0.5 }), 0.32 - i * 0.09, 0.5, 0.32 - i * 0.09, 0, 0, 0.25 + i * 0.35).rotateX(Math.PI / 2)); U.parts.drill = drill;
+    [-1, 1].forEach(k => { const e = mesh(GEO.cone, st, 0.15, 0.35, 0.08, 0.5 * k, 0.65, -0.2); head.add(e); });
+    U.parts.flames = [-1, 1].map(k => { inner.add(mesh(GEO.cyl, dk, 0.35, 1.2, 0.35, 0.9 * k, 2.6, -1.7).rotateX(Math.PI / 2)); const f = mesh(GEO.cone, new THREE.MeshBasicMaterial({ color: 0x3ab8ff, transparent: true, opacity: 0.8 }), 0.3, 1.0, 0.3, 0.9 * k, 2.6, -2.8, false); f.rotation.x = -Math.PI / 2; inner.add(f); return f; });
+    [-1, 1].forEach(k => [-1, 1].forEach(j => inner.add(mesh(GEO.cyl, dk, 0.35, 1.0, 0.35, 0.85 * k, 0.5, 1.1 * j))));
+    U.radius = 1.8; U.height = 3.2;
+    U.anim = (B, dt, s) => { drill.rotation.z += dt * (s === 'charge' ? 30 : 4); const boost = s === 'charge' ? 1.8 : 0.6 + Math.sin(now * 20) * 0.1; U.parts.flames.forEach(f => f.scale.set(1, boost, 1)); };
+  },
+  mechtitan(inner, U) {   // a giant walking battle mech with a cockpit and missile pods
+    const st = steelM(), dk = darkM(), or = mat(0xff7a1a, { metalness: 0.3, roughness: 0.4 });
+    [-1, 1].forEach(k => { inner.add(mesh(GEO.box, dk, 0.8, 2.2, 0.9, 0.9 * k, 1.3, 0)); inner.add(mesh(GEO.box, st, 1.1, 0.4, 1.5, 0.9 * k, 0.2, 0.2)); inner.add(mesh(GEO.sphere, or, 0.45, 0.45, 0.45, 0.9 * k, 2.4, 0)); });
+    inner.add(mesh(GEO.box, st, 2.8, 1.6, 2.0, 0, 3.4, 0)); inner.add(mesh(GEO.box, or, 2.9, 0.3, 2.1, 0, 2.7, 0));
+    inner.add(mesh(GEO.box, new THREE.MeshStandardMaterial({ color: 0x3affff, emissive: 0x3ab8ff, emissiveIntensity: 0.7, transparent: true, opacity: 0.75 }), 1.4, 0.6, 0.1, 0, 3.7, 1.02));
+    U.parts.pods = [-1, 1].map(k => { const p = new THREE.Group(); p.position.set(1.9 * k, 4.4, 0); inner.add(p); p.add(mesh(GEO.box, or, 0.9, 0.8, 1.2)); for (let i = 0; i < 6; i++) p.add(mesh(GEO.cyl, dk, 0.1, 0.1, 0.1, -0.25 + (i % 3) * 0.25, -0.15 + Math.floor(i / 3) * 0.3, 0.62).rotateX(Math.PI / 2)); return p; });
+    U.parts.armL = limb(inner, -1.8, 3.4, 0, 0.32, 1.6, dk); U.parts.armR = limb(inner, 1.8, 3.4, 0, 0.32, 1.6, dk);
+    [U.parts.armL, U.parts.armR].forEach(a => { a.add(mesh(GEO.cyl, or, 0.35, 1.0, 0.35, 0, -2.3, 0)); a.add(mesh(GEO.sphere, neonM(0xff5a1a), 0.2, 0.2, 0.2, 0, -2.85, 0, false)); });
+    U.radius = 2.0; U.height = 5.0;
+    U.anim = (B, dt, s, k) => { const sw = s === 'chase' ? Math.sin(now * 3) : 0; inner.children.forEach((c, i) => { if (i < 6 && i % 3 === 0) c.position.y = 1.3 + Math.abs(sw) * 0.1; }); U.parts.pods.forEach(p => p.rotation.x = s === 'special' || s === 'storm' ? -0.6 * k : 0); U.parts.armL.rotation.x = sw * 0.4 - (s === 'stomp' ? 1.2 * k : 0); U.parts.armR.rotation.x = -sw * 0.4 - (s === 'stomp' ? 1.2 * k : 0); };
+  },
+  omegaprime(inner, U) {   // the ultimate cyborg: sleek armor, glowing core, energy sword and jet wings
+    const wht = mat(0xe8ecf4, { metalness: 0.4, roughness: 0.2 }), dk = darkM(), cy = neonM(0x3affff);
+    [-1, 1].forEach(k => { inner.add(mesh(GEO.box, dk, 0.55, 1.6, 0.6, 0.5 * k, 0.9, 0)); inner.add(mesh(GEO.box, wht, 0.62, 0.7, 0.66, 0.5 * k, 1.4, 0.02)); inner.add(mesh(GEO.box, cy, 0.08, 1.2, 0.05, 0.5 * k, 0.9, 0.33, false)); });
+    inner.add(mesh(GEO.box, wht, 1.6, 1.5, 1.0, 0, 2.6, 0)); const core = mesh(GEO.sphere, cy, 0.28, 0.28, 0.12, 0, 2.7, 0.52, false); inner.add(core); inner.add(mesh(GEO.torus, cy, 0.35, 0.35, 0.6, 0, 2.7, 0.52, false));
+    [-1, 1].forEach(k => inner.add(mesh(GEO.sphere, wht, 0.45, 0.35, 0.45, 0.95 * k, 3.25, 0)));
+    const head = new THREE.Group(); head.position.set(0, 3.75, 0); inner.add(head); head.add(mesh(GEO.box, wht, 0.6, 0.65, 0.6)); head.add(mesh(GEO.box, neonM(0xff3a4a), 0.5, 0.1, 0.05, 0, 0.05, 0.31, false)); head.add(mesh(GEO.cone, wht, 0.08, 0.5, 0.08, 0, 0.5, -0.1).rotateX(-0.4));
+    U.parts.wings = [-1, 1].map(k => { const w = new THREE.Group(); w.position.set(0.4 * k, 3.0, -0.55); inner.add(w); for (let i = 0; i < 3; i++) { const f = mesh(GEO.box, i ? dk : wht, 0.15, 1.6 - i * 0.3, 0.06, 0.6 * k + i * 0.3 * k, 0.3 - i * 0.2, 0); f.rotation.z = -k * (0.9 + i * 0.25); w.add(f); w.add(mesh(GEO.box, cy, 0.04, 1.4 - i * 0.3, 0.07, 0.62 * k + i * 0.3 * k, 0.3 - i * 0.2, 0, false).rotateZ(-k * (0.9 + i * 0.25))); } return w; });
+    U.parts.armL = limb(inner, -1.1, 3.1, 0, 0.2, 1.3, wht); U.parts.armR = limb(inner, 1.1, 3.1, 0, 0.2, 1.3, wht);
+    const sword = new THREE.Group(); sword.position.set(0, -1.85, 0.1); U.parts.armR.add(sword); sword.add(mesh(GEO.cyl, dk, 0.08, 0.4, 0.08)); const blade = mesh(GEO.box, new THREE.MeshStandardMaterial({ color: 0x8affff, emissive: 0x3affff, emissiveIntensity: 1.6, transparent: true, opacity: 0.85 }), 0.08, 2.2, 0.2, 0, -1.25, 0, false); sword.add(blade);
+    U.parts.armL.add(mesh(GEO.cyl, dk, 0.22, 0.6, 0.22, 0, -1.8, 0)); U.parts.armL.add(mesh(GEO.sphere, cy, 0.14, 0.14, 0.14, 0, -2.15, 0, false));
+    U.radius = 1.3; U.height = 4.6;
+    U.anim = (B, dt, s, k) => {
+      core.material.emissiveIntensity = 1.2 + Math.sin(now * 6) * 0.5; U.parts.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (0.2 + Math.sin(now * 2) * 0.15));
+      const sw = s === 'chase' ? Math.sin(now * 6) * 0.5 : 0; const hit = s === 'smash' || s === 'combo' || s === 'special';
+      U.parts.armR.rotation.x = hit ? -2.6 * k + 1.2 : -0.3 + sw; U.parts.armR.rotation.z = hit ? Math.sin(k * Math.PI) * 0.8 : 0; U.parts.armL.rotation.x = -sw - 0.3;
+      if (Math.random() < 0.3) burst(new THREE.Vector3(B.model.position.x + rnd(-0.6, 0.6), B.model.position.y + 2.8, B.model.position.z - 0.8), 0x3affff, 1, 1, 0.08, -2, 0.4);
+    };
+  },
+});
+Object.assign(SPECIALS, {
+  scrapgolem:  ['🧲 Magnet Pull',    (B, D, c) => { startPull(B, 2.0); for (const t of bossTargets()) for (let i = 0; i < 3; i++) lightning(B, t.pos.x + rnd(-3, 3), t.pos.z + rnd(-3, 3), D * 0.7, { color: 0xffa21a, r: 1.6, warn: 1.0 + i * 0.3, rock: true }); }],
+  dronequeen:  ['🛸 Drone Swarm',    (B, D, c) => { ringShots(B, 14, D * 0.45, 0x3affff, { size: 0.28, speed: 13 }); for (const t of bossTargets()) for (let i = 0; i < 3; i++) hazard(B, t.pos.x + rnd(-3, 3), t.pos.z + rnd(-3, 3), 1.6, 3, D * 0.3, false, 0x3affff, 0.8 + i * 0.2); }],
+  lasersentry: ['🔴 Laser Sweep',    (B, D, c) => { const a0 = B.yaw; for (let k = 0; k < 4; k++) setTimeout(() => { if (BOSS === B && !B.dead) lineStrikes(B, a0 + (k - 1.5) * 0.5, 7, 2.2, 0.9, D * 0.8, 0xff3a4a, 0.6); }, k * 350); }],
+  roborhino:   ['🚀 Rocket Charge',  (B, D, c) => { B.stampede = 3; begin(B, 'paw', 0.5); }],
+  mechtitan:   ['💥 Missile Barrage', (B, D, c) => { for (const t of bossTargets()) for (let i = 0; i < 6; i++) lightning(B, t.pos.x + rnd(-5, 5), t.pos.z + rnd(-5, 5), D * 0.7, { color: 0xff5a1a, r: 1.8, warn: 0.7 + i * 0.25, rock: true }); shockwave(B, B.pos.x, B.pos.z, 14, 8, D * 0.8, 0xff5a1a); }],
+  omegaprime:  ['⚡ Omega Burst',     (B, D, c) => { startPull(B, 1.6); setTimeout(() => { if (BOSS === B && !B.dead) { ringShots(B, 18, D * 0.55, 0x3affff, { size: 0.3, speed: 14 }); shockwave(B, B.pos.x, B.pos.z, 14, 10, D, 0x3affff); for (let k = 0; k < 6; k++) lineStrikes(B, k * Math.PI / 3, 5, 2.3, 1.0, D * 0.6, 0xff3a4a, 0.8); } }, 1700); }],
+});
+
+/* ---- 2 new chests: Chrome and Neon ---- */
+CHESTS.push(
+  { id: 'chrome', name: 'Chrome', em: '🪩', col: 0xd8dde6, css: '#d8dde6', arms: ['Scrap Arm', 'Chrome Arm', 'Piston Arm', 'Hydraulic Fist', 'Titanium Arm'] },
+  { id: 'neon', name: 'Neon', em: '💠', col: 0x3affff, css: '#3affff', arms: ['Wire Arm', 'Neon Arm', 'Circuit Arm', 'Laser Fist', 'Omega Cyber Arm'] },
+);
+ARM_STYLE.push(
+  /* chrome */ { base: [0xd8dde6, { metalness: .45, roughness: .12 }], trim: [0x5a5f6c, { metalness: .45, roughness: .3 }], acc: [0xff3a4a, { emissive: 0xff1a2a, emissiveIntensity: 1.2 }], extra: 'rivets' },
+  /* neon   */ { base: [0x1a1f2c, { metalness: .45, roughness: .25 }], trim: [0x3affff, { emissive: 0x3affff, emissiveIntensity: 1.4 }], acc: [0xff3aff, { emissive: 0xff3aff, emissiveIntensity: 1.4 }], extra: 'reactor' },
+);
 /* =====================================================================
    GAME FLOW: save slots → gym → arena
    ===================================================================== */
@@ -3984,7 +4486,7 @@ $('c-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-go').
 $('b-switch').onclick = () => { location.href = '/'; };
 function playSlot(i, fresh) {
   SLOT = i; S = SAVE.slots[i]; S.keys = Object.assign({}, DEFAULT_KEYS, S.keys || {}); if (S.keys.dash === 'c') S.keys.dash = 'q'; if (S.keys.slam === 'c') S.keys.slam = 'f';
-  if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave']; S.equipAtk = S.equipAtk || DEFAULT_EQUIP.slice(); if (!worldOpen(S, S.world || 1)) { let w = 1; for (let k = 2; k <= 7; k++) if (worldOpen(S, k)) w = k; S.world = w; } { const used = {}; ATK_ORDER.forEach(a => { if (used[S.keys[a]]) S.keys[a] = DEFAULT_KEYS[a]; used[S.keys[a]] = 1; }); }
+  if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave']; S.equipAtk = S.equipAtk || DEFAULT_EQUIP.slice(); if (!worldOpen(S, S.world || 1)) { let w = 1; for (let k = 2; k <= 8; k++) if (worldOpen(S, k)) w = k; S.world = w; } { const used = {}; ATK_ORDER.forEach(a => { if (used[S.keys[a]]) S.keys[a] = DEFAULT_KEYS[a]; used[S.keys[a]] = 1; }); }
   armFix(S);
   show(null); $('scr-slots').classList.add('hide'); $('scr-create').classList.add('hide');
   enterGym(); if (fresh) setTimeout(openHelp, 400);
@@ -4025,10 +4527,10 @@ function victory(B) {
   const newAtk = null;
   banner('VICTORY!', '+' + fmt(got) + ' 🏆 wins' + (newAtk ? ' · New attack: ' + ATTACKS[newAtk].name + '!' : ''), 1500);
   const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('🔓 New boss: ' + nx.name), 1700);
-  const nextWorld = { shadow: 2, shadowking: 3, pirate: 4, voidlord: 5, trex: 6, voidemperor: 7 }[B.def.id];
+  const nextWorld = { shadow: 2, shadowking: 3, pirate: 4, voidlord: 5, trex: 6, voidemperor: 7, sludgeking: 8 }[B.def.id];
   if (first && nextWorld) setTimeout(() => { banner(WORLDS[nextWorld].em + ' WORLD ' + nextWorld + ' UNLOCKED!', 'Go through the World Portal to ' + WORLDS[nextWorld].name, 3500); updateWorldPortal(); }, 1700);
-  if (first && B.def.id === 'sludgeking') setTimeout(() => toast('👑 You beat the Mire Queen! You are the champion of ALL 7 worlds!', 6000), 2600);
-  const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0) || (B.def.id === 'shadowking' && e.world === 3 && e.needBoss < 0) || (B.def.id === 'pirate' && e.world === 4 && e.needBoss < 0) || (B.def.id === 'voidlord' && e.world === 5 && e.needBoss < 0) || (B.def.id === 'trex' && e.world === 6 && e.needBoss < 0) || (B.def.id === 'voidemperor' && e.world === 7 && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
+  if (first && B.def.id === 'omegaprime') setTimeout(() => toast('🤖 You beat Omega Prime! You are the champion of ALL 8 worlds!', 6000), 2600);
+  const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0) || (B.def.id === 'shadowking' && e.world === 3 && e.needBoss < 0) || (B.def.id === 'pirate' && e.world === 4 && e.needBoss < 0) || (B.def.id === 'voidlord' && e.world === 5 && e.needBoss < 0) || (B.def.id === 'trex' && e.world === 6 && e.needBoss < 0) || (B.def.id === 'voidemperor' && e.world === 7 && e.needBoss < 0) || (B.def.id === 'sludgeking' && e.world === 8 && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
   saveGame(); setTimeout(() => leaveArena(), 1600);
 }
 function onMeKO() {
@@ -4245,5 +4747,273 @@ function menuScene(dt) { const a = now * 0.08; camera.position.set(Math.sin(a) *
   await cloudLoad(); renderSlots();
 })();
 document.addEventListener('visibilitychange', () => { if (document.hidden && S) saveGame(); });
+
+/* ================= 🌐 ONLINE FOR UP TO 4 PLAYERS =================
+   One player hosts a room and gets a 4-number code; up to 3 friends join. The host picks the mode:
+     ⚔ Free-for-all (everyone vs everyone; 1v1 when there are 2) · 👥 Teams (2v2 / 2v1) ·
+     🤝 Boss together · 💀 Super Boss (a giant, much stronger boss with big rewards).
+   Everyone sees everyone's fighter, outfit, hat, trail and pets. Same Supabase Realtime channel as before;
+   every message now says who it is from (and "to" when it's meant for one player). */
+NET.id = Math.random().toString(36).slice(2, 9);
+let FOES = {};          // id -> friend in the match
+let ROOM = null;        // { host: true/false, players: [{ id, info }], mode, bi }
+const MAXP = 4;
+const _netConnectSolo = netConnect;
+netConnect = function (code, onReady, onFail) {
+  _netConnectSolo(code, onReady, onFail);
+  const s0 = NET.send; NET.send = (ev, p) => s0(ev, Object.assign({ from: NET.id }, p || {}));
+};
+const _meInfoMulti = meInfo;
+meInfo = function () { const m = _meInfoMulti(); m.of = S.outfit || null; m.id = NET.id; return m; };
+function foeList() { return Object.values(FOES); }
+function teamOf(id) { const p = ROOM && ROOM.players.find(x => x.id === id); return p ? p.team : id; }
+function myTeam() { return teamOf(NET.id); }
+
+/* ---- the online menu ---- */
+openOnline = function () {
+  openModal(`<h2>🌐 Online</h2>
+    <p>Play with up to <b>4 friends</b>! One player <b>hosts a room</b> and gets a 4-number code. Everyone else <b>joins</b> with that code. When everyone is in, the host picks what to play.</p>
+    <div class="boss"><div class="em">🏠</div><div class="grow"><h3>Host a room</h3><div class="note">⚔ Free-for-all · 👥 Teams (2v2) · 🤝 Boss together · 💀 Super Boss</div></div><button class="btn" onclick="hostRoom()">Host</button></div>
+    <div class="boss"><div class="em">🔑</div><div class="grow"><h3>Join a room</h3><input id="join-code" maxlength="4" placeholder="0000" inputmode="numeric" autocomplete="off" style="font:800 24px system-ui;letter-spacing:.3em;width:130px;padding:6px 10px;border-radius:10px;border:2px solid #3c4a6e;background:#0d1220;color:#fff"></div><button class="btn blue" onclick="joinGame()">Join</button></div>
+    <p class="note">Testing on one computer? Put two windows side by side.</p>`);
+  setTimeout(() => { const i = $('join-code'); if (i) i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') joinGame(); }); }, 50);
+};
+function hostRoom() {
+  const code = code4();
+  ROOM = { host: true, code, players: [{ id: NET.id, info: meInfo() }], mode: 'ffa', bi: 0 };
+  drawLobby('Connecting...');
+  netConnect(code, () => { NET.role = 'host'; drawLobby(); }, err => drawLobby('❌ ' + err));
+}
+hostGame = function () { hostRoom(); };
+joinGame = function () {
+  const code = (($('join-code') || {}).value || '').replace(/[^0-9]/g, ''); if (code.length !== 4) { toast('Type the 4-number code your friend sees.'); return; }
+  ROOM = { host: false, code, players: [] };
+  openModal(`<h2>🔑 Joining ${code}</h2><p id="net-status">Connecting...</p><button class="btn ghost" onclick="leaveRoom()">Cancel</button>`, true);
+  netConnect(code, () => { NET.role = 'guest'; netStatus('🚪 Knocking...'); NET.send('join', meInfo());
+    NET.joinTry = setInterval(() => { if (NET.open && !MATCH && !(ROOM && ROOM.players.some(p => p.id === NET.id))) NET.send('join', meInfo()); }, 1500);
+    setTimeout(() => { if (NET.open && ROOM && !ROOM.players.length) netStatus('🤔 No one is hosting room ' + code + ' yet. Check the code, or wait for your friend to press Host.'); }, 6000);
+  }, err => netStatus('❌ ' + err));
+};
+function leaveRoom() { if (NET.open) NET.send('bye', {}); netClose(); ROOM = null; FOES = {}; closeModal(); }
+function petEms(info) { return (info.pets || []).map(p => PETS[p.t] ? PETS[p.t].em : '').join(' '); }
+function bossOptions(sel) { return BOSSES.map((b, i) => bossUnlocked(S, i) ? `<option value="${i}" ${i === sel ? 'selected' : ''}>${(b.world || 1) > 1 ? WORLDS[b.world].em + ' ' : ''}${b.em} ${b.name}</option>` : '').join(''); }
+const MODES = { ffa: ['⚔', 'Free-for-all', 'Everyone against everyone. Last one standing wins the round — first to 2 rounds wins.'], teams: ['👥', 'Teams', 'Two teams (2v2, or 2v1). Last team standing wins the round — first to 2 rounds.'], coop: ['🤝', 'Boss together', 'Everyone fights one boss. It gets more health for each player. Everyone gets the trophies.'], super: ['💀', 'Super Boss', 'A GIANT super version of a boss — way more health and it hits harder. Huge rewards: 5× trophies + 3 keys each!'] };
+function drawLobby(status) {
+  if (!ROOM) return;
+  const n = ROOM.players.length, host = ROOM.host;
+  const list = ROOM.players.map((p, i) => `<div class="boss"><div class="em">${i === 0 ? '👑' : '🧑'}</div><div class="grow"><h3>${escH(p.info.name || '?')}${p.id === NET.id ? ' (you)' : ''}${ROOM.mode === 'teams' ? ` <span class="note">· Team ${['🔴', '🔵'][i % 2]}</span>` : ''}</h3><div class="note">💪 ${fmt(p.info.pw || 0)} · pets: ${petEms(p.info) || '—'}</div></div></div>`).join('');
+  const modeBtns = Object.keys(MODES).map(k => `<button class="btn ${ROOM.mode === k ? '' : 'ghost'}" style="padding:6px 10px" ${host ? `onclick="ROOM.mode='${k}';drawLobby()"` : 'disabled'}>${MODES[k][0]} ${MODES[k][1]}</button>`).join('');
+  const needBoss = ROOM.mode === 'coop' || ROOM.mode === 'super';
+  const canStart = host && n >= 2 && (ROOM.mode !== 'teams' || n >= 3);
+  openModal(`<h2>🏠 Room ${ROOM.code || ''}</h2>
+    ${host ? `<p>Tell your friends this code:</p><div class="pvpcode">${ROOM.code}</div>` : '<p>You are in! Waiting for the host to start...</p>'}
+    ${status ? `<p>${status}</p>` : ''}
+    <h3>Players (${n}/${MAXP})</h3>${list}
+    <h3>Mode</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${modeBtns}</div><p class="note">${MODES[ROOM.mode][2]}</p>
+    ${needBoss ? (host ? `<p>Boss: <select id="room-boss" onchange="ROOM.bi=+this.value;roomSync()" style="font:700 15px system-ui;padding:6px;border-radius:8px">${bossOptions(ROOM.bi)}</select></p>` : `<p>Boss: <b>${BOSSES[ROOM.bi] ? BOSSES[ROOM.bi].em + ' ' + BOSSES[ROOM.bi].name : '?'}</b></p>`) : ''}
+    <div style="display:flex;gap:8px;margin-top:8px">${host ? `<button class="btn" ${canStart ? '' : 'disabled'} onclick="roomStart()">▶ Start${n < 2 ? ' (need 2+ players)' : ROOM.mode === 'teams' && n < 3 ? ' (Teams need 3+)' : ''}</button>` : ''}<button class="btn ghost" onclick="leaveRoom()">Leave</button></div>`, true, () => { if (!MATCH && !(ROOM && ROOM.starting)) leaveRoom(); });
+  if (host) { const sel = $('room-boss'); if (sel && !bossUnlocked(S, ROOM.bi)) ROOM.bi = +sel.value; roomSync(); }
+}
+function roomSync() { if (ROOM && ROOM.host && NET.open) NET.send('lobby', { code: ROOM.code, mode: ROOM.mode, bi: ROOM.bi, players: ROOM.players.map((p, i) => ({ id: p.id, info: p.info, team: i % 2 })) }); }
+function roomStart() {
+  if (!ROOM || !ROOM.host || ROOM.players.length < 2) return;
+  if (ROOM.mode === 'coop' || ROOM.mode === 'super') { const sel = $('room-boss'); if (sel) ROOM.bi = +sel.value; }
+  ROOM.players.forEach((p, i) => p.team = ROOM.mode === 'teams' ? i % 2 : p.id);
+  const msg = { mode: ROOM.mode, bi: ROOM.bi, players: ROOM.players.map(p => ({ id: p.id, info: p.info, team: p.team })) };
+  NET.send('start', msg); beginMatch(msg);
+}
+
+/* ---- friends in the match ---- */
+makeFoe = function (id, d) {
+  if (FOES[id]) removeOneFoe(id);
+  const model = makeFighter({ skin: d.skin, shirt: d.shirt, glove: d.glove }); growFighter(model, { punch: d.p, arms: d.a, back: d.b, armT: d.at }); wearHat(model, COS(d.hat) ? d.hat : null); if (d.of && typeof wearOutfit === 'function') wearOutfit(model, d.of); scene.add(model);
+  const team = teamOf(id), ally = ROOM && (ROOM.mode === 'coop' || ROOM.mode === 'super' || (ROOM.mode === 'teams' && team === myTeam()));
+  const tag = textSprite((ROOM && ROOM.mode === 'teams' ? ['🔴 ', '🔵 '][team] : '') + d.name, 0.45, ally ? '#7dff8a' : '#fff', '#0d1220aa'); tag.position.y = 2.8; model.add(tag);
+  const F = { id, model, trail: COS(d.trail) ? d.trail : null, emote: null, name: d.name, pos: new THREE.Vector3(0, 0, 8), yaw: Math.PI, alive: true, dead: false, hp: d.hp, maxHp: d.hp, power: d.pw || 1, radius: 0.45, height: 2.1, net: null, pets: [], team, last: Date.now() };
+  (d.pets || []).slice(0, 6).forEach(p => { if (!PETS[p.t]) return; const m = makePet(p.t, p.g, p); scene.add(m); F.pets.push(m); });
+  F.takeHit = (dmg, o) => {
+    if (F.dead || !MATCH || MATCH.state !== 'fight') return;
+    const f = clamp(TUNE.pvpHit * (dmg / baseDmg(S)) * Math.sqrt((power(S) + 50) / (F.power + 50)), o && o.pet ? 0.005 : 0.02, 0.35);
+    NET.send('hit', { to: id, f: +f.toFixed(3), k: o.launch ? 4 : 8, u: o.launch ? 9 : 0, x: +ME.pos.x.toFixed(1), z: +ME.pos.z.toFixed(1) }); F.hp = Math.max(0, F.hp - f * F.maxHp);
+    burst(F.pos.clone().setY(1.3), o.boosted ? 0xffd21a : 0xffffff, 8, 6, 0.1, 8, 0.35); dmgNum(F.pos.clone().setY(2.5), (o.crit ? 'CRIT ' : '') + Math.round(f * 100) + '%', o.boosted ? '#fff36b' : '#fff', o.boosted);
+  };
+  FOES[id] = F; FOE = foeList()[0] || null; drawFoeBars();
+  return F;
+};
+function removeOneFoe(id) { const F = FOES[id]; if (!F) return; scene.remove(F.model); F.pets.forEach(p => scene.remove(p)); delete FOES[id]; FOE = foeList()[0] || null; drawFoeBars(); }
+removeFoe = function () { Object.keys(FOES).forEach(removeOneFoe); FOE = null; const el = $('foelist'); if (el) el.innerHTML = ''; };
+function drawFoeBars() {
+  let el = $('foelist'); if (!el) { el = document.createElement('div'); el.id = 'foelist'; $('hud').appendChild(el); }
+  $('foehp').classList.add('hide');
+  el.innerHTML = foeList().map(F => `<div class="foebar"><div class="lbl">${ROOM && ROOM.mode === 'teams' ? ['🔴', '🔵'][F.team] + ' ' : ''}${escH(F.name)}</div><div class="bar"><i class="g" id="fhp-${F.id}"></i></div></div>`).join('');
+}
+updateFoe = function (dt) {
+  foeList().forEach(F => {
+    const n = F.net;
+    if (n) { F.pos.x = lerp(F.pos.x, n.p[0], Math.min(1, dt * 12)); F.pos.y = lerp(F.pos.y, n.p[1], Math.min(1, dt * 14)); F.pos.z = lerp(F.pos.z, n.p[2], Math.min(1, dt * 12)); F.yaw += angDiff(F.yaw, n.y) * Math.min(1, dt * 12); }
+    F.model.position.copy(F.pos); F.model.rotation.y = F.yaw;
+    const air = F.pos.y > 0.05;
+    if (n) { const atk = n.a ? (F.atkId === n.a ? F.atk : (F.atk = { id: n.a, t: 0 })) : null; F.atkId = n.a; if (atk) atk.t += dt;
+      if (F.emote) { F.emote.t += dt; if (F.emote.t > 2.2 || n.m || n.a) F.emote = null; }
+      if (F.trail) trailFor(F.trail, F.pos, !!n.m || air, dt);
+      animateFighter(F.model, dt, { emote: F.emote, emoteWas: 1, moving: !!n.m && !air, speed: 7, charging: !!n.c, air, atk, side: n.ps, dead: !!n.d });
+      if (air) F.model.userData.body.rotation.set(n.rx, F.model.userData.body.rotation.y, n.rz); else if (!n.d) F.model.userData.body.rotation.x = 0; }
+    updatePets(F.pets, F.pos, F.yaw, dt);
+    const b = $('fhp-' + F.id); if (b) b.style.width = (F.hp / (F.maxHp || 1) * 100) + '%';
+  });
+};
+// who can I hit / who can the boss hit
+const PVP_MODES = ['pvp', 'ffa', 'teams'];
+targets = function () {
+  const t = []; if (!MATCH || MATCH.state !== 'fight') return t;
+  if (BOSS && !BOSS.dead && !(BOSS.kind === 'sky' && (BOSS.state === 'rise' || BOSS.state === 'dive'))) t.push(BOSS);
+  if (PVP_MODES.includes(MATCH.mode)) foeList().forEach(F => { if (F.alive && !F.dead && (MATCH.mode !== 'teams' || F.team !== myTeam())) t.push(F); });
+  return t;
+};
+bossTargets = function () {
+  const t = []; if (!ME.dead) t.push({ pos: ME.pos, me: true, id: NET.id, yaw: ME.yaw });
+  if (MATCH && (MATCH.mode === 'coop' || MATCH.mode === 'super')) foeList().forEach(F => { if (F.alive && !F.dead) t.push({ pos: F.pos, me: false, id: F.id, yaw: F.yaw }); });
+  return t;
+};
+
+/* ---- starting a match ---- */
+function beginMatch(msg) {
+  clearInterval(NET.joinTry); if (ROOM) ROOM.starting = true; closeModal(); if (ROOM) ROOM.starting = false;
+  ROOM.mode = msg.mode; ROOM.bi = msg.bi; ROOM.players = msg.players;
+  removeFoe(); msg.players.forEach(p => { if (p.id !== NET.id) makeFoe(p.id, p.info); });
+  const n = msg.players.length; toast('🎮 ' + n + ' players — ' + MODES[msg.mode][0] + ' ' + MODES[msg.mode][1] + '!');
+  if (msg.mode === 'coop' || msg.mode === 'super') {
+    MATCH = { mode: msg.mode, state: 'count', bossI: msg.bi, players: n, super: msg.mode === 'super' };
+    startBoss(msg.bi, true);
+    const k = msg.mode === 'super' ? (3 + 1.5 * n) : (1 + 0.6 * (n - 1));
+    BOSS.hp = BOSS.maxHp = Math.round(BOSS.def.hp * k); if (BOSS.maxArmor) BOSS.armor = BOSS.maxArmor = Math.round(BOSS.hp * 0.4);
+    if (msg.mode === 'super') {
+      BOSS.def = Object.assign({}, BOSS.def, { dmg: BOSS.def.dmg * 1.6, wins: BOSS.def.wins * 5, name: 'SUPER ' + BOSS.def.name });
+      BOSS.model.scale.multiplyScalar(1.5); BOSS.radius *= 1.5; BOSS.height *= 1.5;
+      $('bb-name').textContent = '💀 SUPER ' + BOSSES[msg.bi].em + ' ' + BOSSES[msg.bi].name.toUpperCase(); $('bossnote').textContent = 'A giant super boss! Work together — 5× trophies + 3 keys each if you win.';
+    }
+    const idx = msg.players.findIndex(p => p.id === NET.id), a = (idx / n) * Math.PI - Math.PI / 2;
+    resetMe(Math.sin(a) * 4, -8 + Math.abs(Math.cos(a)) * 0.5, 0);
+    updateBossBar(); return;
+  }
+  MATCH = { mode: msg.mode, state: 'count', score: {}, round: 1, players: n };
+  enterArena(0xff5ad1); $('bossbar').classList.remove('hide'); $('bossbar').classList.add('pvp'); $('bb-armbar').classList.add('hide'); $('bb-hp').style.width = '0';
+  pvpNextRound(true);
+}
+function spawnSpot(id) { const L = ROOM.players, i = Math.max(0, L.findIndex(p => p.id === id)), a = i / L.length * Math.PI * 2; return { x: Math.sin(a) * 8, z: Math.cos(a) * 8, yaw: a + Math.PI }; }
+function teamName(t) { if (ROOM.mode === 'teams') return ['🔴 Red team', '🔵 Blue team'][t]; const p = ROOM.players.find(x => x.id === t); return p ? escH(p.info.name) : '?'; }
+pvpScoreText = function () { const ids = ROOM.mode === 'teams' ? [0, 1] : ROOM.players.map(p => p.id); return '⚔ ' + ids.map(t => teamName(t) + ' ' + (MATCH.score[t] || 0)).join(' · '); };
+pvpNextRound = function () {
+  if (!MATCH || !PVP_MODES.includes(MATCH.mode)) return;
+  const s = spawnSpot(NET.id); resetMe(s.x, s.z, s.yaw); camYaw = s.yaw;
+  foeList().forEach(F => { F.dead = false; F.hp = F.maxHp; F.alive = true; });
+  $('bb-name').innerHTML = pvpScoreText(); $('bossnote').textContent = 'Round ' + MATCH.round + ' · first to 2 round wins · ' + (MATCH.mode === 'teams' ? 'don\'t hit your teammate (green name)!' : 'last one standing wins the round!');
+  countdown();
+};
+function aliveTeams() { const set = new Set(); if (!ME.dead) set.add(myTeam()); foeList().forEach(F => { if (!F.dead) set.add(F.team); }); return [...set]; }
+function hostCheckRound() {
+  if (!ROOM || !ROOM.host || !MATCH || !PVP_MODES.includes(MATCH.mode) || MATCH.state !== 'fight') return;
+  const alive = aliveTeams(); if (alive.length > 1) return;
+  const win = alive[0] !== undefined ? alive[0] : null; const score = Object.assign({}, MATCH.score); if (win !== null) score[win] = (score[win] || 0) + 1;
+  NET.send('round', { win, score }); roundOver(win, score);
+}
+function roundOver(win, score) {
+  if (!MATCH) return; MATCH.state = 'between'; MATCH.score = score; $('bb-name').innerHTML = pvpScoreText();
+  const iWon = win === myTeam(), done = Object.values(score).some(v => v >= 2);
+  if (done) {
+    MATCH.state = 'over';
+    if (iWon) { S.wins += 1; S.totalWins += 1; S.pvpWins = (S.pvpWins || 0) + 1; saveGame(); sfx('win'); }
+    openModal(`<h2>${iWon ? '🏆 YOU WIN!' : '😤 ' + teamName(win) + ' wins'}</h2><p>${pvpScoreText()}</p>${iWon ? '<p>+1 🏆</p>' : '<p>Train, flip, and try again!</p>'}
+      ${ROOM.host ? '<button class="btn" onclick="pvpRematch()">🔁 Rematch</button> <button class="btn blue" onclick="backToLobby()">🏠 Back to room</button>' : '<p class="note">Waiting for the host to pick a rematch...</p>'} <button class="btn ghost" onclick="closeModal();leaveArena(true)">Leave</button>`, true);
+    return;
+  }
+  banner(win === null ? 'DRAW!' : iWon ? 'ROUND WON!' : teamName(win) + ' wins the round', '', 1600); MATCH.round++;
+  if (ROOM.host) setTimeout(() => { if (MATCH && MATCH.state === 'between') { NET.send('next', {}); pvpNextRound(); } }, 2200);
+}
+pvpRematch = function () { if (!MATCH || !ROOM.host) return; closeModal(); NET.send('rematch', {}); MATCH.score = {}; MATCH.round = 1; pvpNextRound(); };
+function backToLobby() {
+  if (!ROOM || !ROOM.host) return; NET.send('tolobby', {}); toLobbyLocal();
+}
+function toLobbyLocal() { const keep = ROOM; MATCH_WAS = MATCH; MATCH = null; if (BOSS) { arena.remove(BOSS.model); BOSS = null; } removeFoe(); $('banner').classList.add('hide'); enterGym(); ROOM = keep; drawLobby(); }
+onMeKO = (function (prev) { return function () {
+  if (!MATCH || !(PVP_MODES.includes(MATCH.mode) || MATCH.mode === 'coop' || MATCH.mode === 'super')) return prev();
+  sfx('fail');
+  if (PVP_MODES.includes(MATCH.mode)) { NET.send('ko', {}); banner('KNOCKED OUT', 'Watch your ' + (MATCH.mode === 'teams' ? 'team' : 'friends') + ' finish the round!', 1600); hostCheckRound(); return; }
+  NET.send('dead', {}); banner('KNOCKED OUT', foeList().some(F => !F.dead) ? 'Your friends are still fighting!' : '', 2200); coopCheckLose();
+}; })(onMeKO);
+coopCheckLose = function () { if (ROOM && ROOM.host && ME.dead && foeList().every(F => F.dead)) { NET.send('lose', {}); coopLose(); } };
+// super boss: big rewards for everyone
+victory = (function (prev) { return function (B) {
+  const sup = MATCH && MATCH.super && MATCH.state !== 'over';
+  prev(B);
+  if (sup) { armFix(S); const t = bossKeyTier(B.i); S.chestKeys[t] = (S.chestKeys[t] || 0) + 3; saveGame(); setTimeout(() => toast('💀 SUPER BOSS DOWN! +3 🗝 ' + CHESTS[t].name + ' keys!', 4000), 1200); }
+}; })(victory);
+// when you leave the arena, the room ends (you can host again)
+leaveArena = (function (prev) { return function (quit) { const wasOnline = MATCH && MATCH.mode !== 'solo'; prev(quit); if (wasOnline) { ROOM = null; FOES = {}; } }; })(leaveArena);
+
+/* ---- messages ---- */
+netMsg = function (ev, d) {
+  const from = d.from; if (from === NET.id) return;
+  if (FOES[from]) FOES[from].last = Date.now();
+  if (d.to && d.to !== NET.id) return;   // meant for someone else
+  // ---- lobby ----
+  if (ev === 'join' && ROOM && ROOM.host) {
+    if (MATCH) { NET.send('busy', { to: from }); return; }
+    if (!ROOM.players.some(p => p.id === from)) { if (ROOM.players.length >= MAXP) { NET.send('full', { to: from }); return; } ROOM.players.push({ id: from, info: d }); sfx('coin'); toast('🎮 ' + escH(d.name) + ' joined!'); }
+    drawLobby(); return;
+  }
+  if (ev === 'lobby' && ROOM && !ROOM.host) { ROOM.players = d.players; ROOM.mode = d.mode; ROOM.bi = d.bi; ROOM.code = d.code; ROOM.hostId = from; if (!MATCH) drawLobby(); return; }
+  if (ev === 'full') { netStatus('😕 That room is full (4 players).'); return; }
+  if (ev === 'busy') { netStatus('⏳ They are in the middle of a match. Try again in a minute.'); return; }
+  if (ev === 'start' && ROOM && !ROOM.host) { if (d.players.some(p => p.id === NET.id)) beginMatch(d); return; }
+  if (ev === 'tolobby' && ROOM && !ROOM.host) { toLobbyLocal(); return; }
+  // ---- in the match ----
+  if (ev === 'st') { const F = FOES[from]; if (F) { F.net = d; F.hp = d.hp; F.maxHp = d.mh; F.dead = !!d.d; } return; }
+  if (ev === 'hit' && MATCH && PVP_MODES.includes(MATCH.mode) && MATCH.state === 'fight') { const F = FOES[from]; hurtMe(d.f * ME.maxHp, F ? F.pos : { x: d.x, z: d.z }, { knock: d.k || 8, up: d.u || 0 }); return; }
+  if (ev === 'ko' && MATCH && PVP_MODES.includes(MATCH.mode)) { const F = FOES[from]; if (F) F.dead = true; hostCheckRound(); return; }
+  if (ev === 'round' && MATCH && !ROOM.host) { roundOver(d.win, d.score); return; }
+  if (ev === 'next' && MATCH && !ROOM.host) { pvpNextRound(); return; }
+  if (ev === 'rematch' && MATCH && !ROOM.host) { closeModal(); MATCH.score = {}; MATCH.round = 1; pvpNextRound(); return; }
+  if (ev === 'dead' && MATCH && (MATCH.mode === 'coop' || MATCH.mode === 'super')) { const F = FOES[from]; if (F) F.dead = true; coopCheckLose(); return; }
+  if (ev === 'emo' && FOES[from] && COS(d.id)) { FOES[from].emote = { id: d.id, t: 0 }; showBubble(FOES[from].model, COS(d.id).em); return; }
+  if (ev === 'bye') {
+    const F = FOES[from], nm = F ? F.name : (ROOM && ROOM.players.find(p => p.id === from) || { info: { name: 'Someone' } }).info.name;
+    if (ROOM) ROOM.players = ROOM.players.filter(p => p.id !== from);
+    if (!MATCH) { if (ROOM && !ROOM.host && from === ROOM.hostId) { netClose(); ROOM = null; closeModal(); toast('👋 The host closed the room.'); } else if (ROOM) { toast('👋 ' + escH(nm) + ' left.'); if (ROOM.host) drawLobby(); } return; }
+    removeOneFoe(from); toast('👋 ' + escH(nm) + ' left.', 3000);
+    if (!foeList().length || (ROOM && !ROOM.host && from === ROOM.hostId)) { MATCH.state = 'over'; setTimeout(() => leaveArena(), 1200); return; }
+    hostCheckRound(); coopCheckLose(); return;
+  }
+  // ---- the boss (host runs it; same messages as before) ----
+  if (['hurt', 'bdmg', 'bs', 'fx', 'bdead', 'lose'].includes(ev)) {
+    if (ev === 'hurt' && MATCH && (MATCH.mode === 'coop' || MATCH.mode === 'super')) { if (d.s) ME.slowT = 1.2; if (d.d) hurtMe(d.d, d.k ? { x: d.x, z: d.z } : null, { knock: d.k, up: d.u, inv: d.k ? 0.35 : 0.05 }); return; }
+    if (ev === 'bdmg' && BOSS && BOSS.local) { bossTakeHit(BOSS, d.d, { air: d.air, heavy: d.heavy, boosted: d.boosted, crit: d.crit }, true); return; }
+    if (ev === 'bs' && BOSS && !BOSS.local) { BOSS.net = { p: new THREE.Vector3(d.p[0], 0, d.p[1]), y: d.y, s: d.s }; BOSS.wind = 1; BOSS.t = d.t; BOSS.hp = d.hp; BOSS.armor = d.ar; if (d.ar <= 0 && BOSS.maxArmor) (BOSS.model.userData.parts.armor || []).forEach(p => p.visible = false); BOSS.fly = d.f ? 0.25 : 0; if (d.dv) BOSS.diveAt = new THREE.Vector3(d.dv[0], 0, d.dv[1]); if (BOSS.state === 'stun') BOSS.stun = 1; return; }
+    if (ev === 'fx' && BOSS && !BOSS.local) {
+      if (d.k === 'wave') ring(d.x, d.z, d.c, 0.5, d.r, d.r / d.s, { op: 0.9 });
+      if (d.k === 'bolt') lightning(null, d.x, d.z, 0, { r: d.r, color: d.c, warn: d.w, rock: d.rk });
+      if (d.k === 'warn') ring(d.x, d.z, 0xff3a3a, d.r, d.r, 1.0, { fill: true, op: 0.4 });
+      if (d.k === 'shot') shoot(d.x, d.y, d.z, Math.sin(d.a), Math.cos(d.a), d.c, 0, false, d.o || {});
+      if (d.k === 'haz') hazard(null, d.x, d.z, d.r, d.l, 0, !!d.s, d.c, d.w);
+      if (d.k === 'pull') { ME.pullT = d.t; ME.pullDir = d.dir || 1; }
+      if (d.k === 'name' && BOSS) dmgNum(BOSS.pos.clone().setY(BOSS.height + 0.9), d.t + '!', '#ffd84a', true);
+      if (d.k === 'poof') burst(BOSS.pos.clone().setY(1.2), 0x6a3a8a, 14, 5, 0.18, 0, 0.6);
+      if (d.k === 'dizzy') { shake(0.5); dmgNum(BOSS.pos.clone().setY(BOSS.height + 0.5), 'DIZZY! ×2 damage', '#ffd84a', true); }
+      return;
+    }
+    if (ev === 'bdead' && BOSS && !BOSS.dead) { BOSS.hp = 0; BOSS.dead = true; BOSS.state = 'dead'; sfx('win'); burst(BOSS.pos.clone().setY(2), 0xffd84a, 40, 10, 0.2, 10, 1.2); MATCH.excited = 3; setTimeout(() => victory(BOSS), 600); return; }
+    if (ev === 'lose' && MATCH) { coopLose(); return; }
+  }
+};
+// the boss's host tells everyone when it is beaten (co-op AND super)
+bossDie = (function (prev) { return function (B) { if (MATCH && MATCH.mode === 'super' && ROOM && ROOM.host) NET.send('bdead', {}); prev(B); }; })(bossDie);
+// boss state goes out for super bosses too (the old timer only sent it for 'coop')
+setInterval(() => { if (!NET.open || !MATCH || MATCH.mode !== 'super' || !ROOM || !ROOM.host || !BOSS) return; NET.send('bs', { p: [+BOSS.pos.x.toFixed(2), +BOSS.pos.z.toFixed(2)], y: +BOSS.yaw.toFixed(2), s: BOSS.state, t: +(BOSS.wind ? BOSS.t / BOSS.wind : 0).toFixed(2), hp: Math.round(BOSS.hp), ar: Math.round(BOSS.armor), f: BOSS.fly > 0 ? 1 : 0, dv: BOSS.diveAt ? [+BOSS.diveAt.x.toFixed(1), +BOSS.diveAt.z.toFixed(1)] : 0 }); }, 83);
+// a friend who goes silent for 12 s is dropped
+setInterval(() => { if (!MATCH || MATCH.mode === 'solo') return; foeList().forEach(F => { if (Date.now() - F.last > 12000) { toast('📡 Lost ' + escH(F.name) + '.'); removeOneFoe(F.id); if (ROOM) ROOM.players = ROOM.players.filter(p => p.id !== F.id); if (!foeList().length) { MATCH.state = 'over'; setTimeout(() => leaveArena(), 1200); } else { hostCheckRound(); coopCheckLose(); } } }); }, 2000);
+// keep sending your lobby info so everyone sees your pets/strength
+setInterval(() => { if (ROOM && ROOM.host && !MATCH && NET.open) { ROOM.players[0].info = meInfo(); roomSync(); } }, 3000);
+// the Trading Area list shows everyone's equipped pets too
+trHere = (function (prev) { return function () { if (!S) return; trSend('here', { name: String(S.name || '').slice(0, 16), user: ARC ? ARC.user : '', pw: Math.round(Math.min(power(S), 1e300)), busy: !!TR.T, pets: S.pets.length, arms: Object.values(S.armInv || {}).reduce((a, b) => a + b, 0), eq: S.equipped.map(i => S.pets[i] && PETS[S.pets[i].t] ? PETS[S.pets[i].t].em : '').join('') }); }; })(trHere);
 </script>
 </body></html>
