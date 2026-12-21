@@ -23,7 +23,7 @@ begin
   if u is null then return jsonb_build_object('error', 'sign in again'); end if;
   insert into flip_fighters_board (username, fighter, power, rebirths, best_combo, bosses, world, updated_at)
   values (u, left(coalesce(p_name, ''), 16), greatest(0, coalesce(p_power, 0)), greatest(0, coalesce(p_rebirths, 0)), least(1000, greatest(0, coalesce(p_combo, 0))),
-          greatest(0, coalesce(p_bosses, 0)), least(6, greatest(1, coalesce(p_world, 1))), now())
+          greatest(0, coalesce(p_bosses, 0)), least(7, greatest(1, coalesce(p_world, 1))), now())
   on conflict (username) do update set
     fighter = excluded.fighter,
     power = greatest(flip_fighters_board.power, excluded.power),            -- keeps your best (rebirths reset strength)

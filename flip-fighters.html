@@ -237,7 +237,7 @@ const TUNE = {
   levelBonus: 0.25,                               // each weight level adds +25% per rep on top of the weight (level 10 = ×3.5)
   unlockAt: 50,                                   // next weight unlocks when that stat ≥ 50 × the new weight
   repTime: 1,                                     // training is automatic: one rep every 1 s
-  worldTrain: [1, 1, 2, 4, 8, 16, 32],                // training boost in each world: 1, 2, 4, 8, 16
+  worldTrain: [1, 1, 2, 4, 8, 16, 32, 64],                // training boost in each world: 1, 2, 4, 8, 16
   rebirthNeed: 200000, rebirthTrophies: 50 / 1.2, rebirthTrophyGrow: 1.5, rebirthGrow: 2,            // first rebirth at 200K strength, each next one needs 2× more (×5 and ×10 rebirths need what the 5th / 10th would)
   rebirthBonus: 1,                                // each rebirth = +100% training forever
   fuseBoost: 2.5, fuseMax: 5,                     // World 2 Pet Fusion: 2 same pets → 1 pet with 2.5× bonus (up to level 5)
@@ -305,12 +305,19 @@ const BOSSES = [
   { id: 'crystalspider', world: 6, ai: 'turtle', look: 'crystal', special: 'webs',    fx: 0xff8aff, name: 'Crystal Spider',   em: '🕷', hp: 1, dmg: 1, rec: 1, wins: 6500000,  color: 0xff8aff, arena: 0xff5ad1, note: 'Crystal armor: break it with heavy hits and flip boosts. Sticky webs slow you.' },
   { id: 'nebulajelly',world: 6, ai: 'titan',  look: 'nebula',     special: 'shots',   fx: 0xb48aff, name: 'Nebula Jellyfish', em: '🪼', hp: 1, dmg: 1, rec: 1, wins: 9000000,  color: 0xb48aff, arena: 0x8a5aff, note: 'A giant glowing jellyfish. Jump over its shockwaves.' },
   { id: 'voidemperor',world: 6, ai: 'shadow', look: 'voidlord',   special: 'pull',    fx: 0x8a5aff, name: 'Void Emperor',     em: '🕳', hp: 3.75e23, dmg: 4.2e20, rec: 2.5e22, wins: 13000000, color: 0x0a0a1a, arena: 0x8a5aff, note: 'The final boss of the whole game: a black hole with fists. It pulls you in!' },
+  // ---- WORLD 7: Purple Sludge World (unlocks after the Void Emperor) ----
+  { id: 'gloopgolem', world: 7, ai: 'sam',    look: 'sludge',   tint: 0xa03aff, special: 'pull',  fx: 0xc06aff, name: 'Gloop Golem',      em: '🟣', hp: 1, dmg: 1, rec: 1, wins: 20000000,  color: 0x5a1a8a, arena: 0xb04aff, note: 'A giant pile of purple goo. It pulls you into its sludge!' },
+  { id: 'grapescorp', world: 7, ai: 'turtle', look: 'scorpion', tint: 0x8a2aff, special: 'webs',  fx: 0xd88aff, name: 'Grape Scorpion',   em: '🦂', hp: 1, dmg: 1, rec: 1, wins: 30000000,  color: 0x6a2aaa, arena: 0xc06aff, note: 'Hard goo armor: break it with heavy hits and flip boosts. Its goo slows you.' },
+  { id: 'sludgerat',  world: 7, ai: 'bull',   look: 'rat',      tint: 0xc04aff, special: 'trail', fx: 0xb04aff, name: 'Sludge Rat',       em: '🐀', hp: 1, dmg: 1, rec: 1, wins: 45000000,  color: 0x7a3aaa, arena: 0x9a4aff, note: 'It charges and leaves a trail of purple sludge. Dodge, then hit it while it is dizzy.' },
+  { id: 'oozebat',    world: 7, ai: 'sky',    look: 'toxbat',   tint: 0xd05aff, special: 'shots', fx: 0xe08aff, name: 'Ooze Bat',         em: '🦇', hp: 1, dmg: 1, rec: 1, wins: 65000000,  color: 0x8a2ad8, arena: 0xd05aff, note: 'A huge flying bat dripping with goo. Only AIR hits work!' },
+  { id: 'goohydra',   world: 7, ai: 'titan',  look: 'kraken',   tint: 0x9a3aff, special: 'shots', fx: 0xc06aff, name: 'Goo Hydra',        em: '🐙', hp: 1, dmg: 1, rec: 1, wins: 90000000,  color: 0x6a1aaa, arena: 0xa04aff, note: 'Lots of slimy heads and tentacles. Jump over its goo waves.' },
+  { id: 'sludgeking', world: 7, ai: 'shadow', look: 'hazmat',   tint: 0xb02aff, special: 'pull',  fx: 0xd04aff, name: 'Purple Sludge King', em: '👑', hp: 3.75e26, dmg: 4.2e23, rec: 2.5e25, wins: 130000000, color: 0x3a0a5a, arena: 0xc02aff, note: 'The final boss of the whole game: the king of all the purple sludge. It flips, pulls and floods the floor!' },
 ];
 
 BOSSES.forEach(b => { b.hp *= TUNE.bossPower; b.dmg *= TUNE.bossPower; b.rec *= TUNE.bossPower; });
 // each world's first boss is a little easier (80%) than the previous world's final boss; the bosses in between go up smoothly to that world's final boss
-[1, 2, 3, 4, 5, 6].forEach(w => { const L = BOSSES.filter(b => (b.world || 1) === w), W = L.map(b => b.wins).sort((a, b) => a - b); L.forEach((b, i) => b.wins = W[i]); });
-[2, 3, 4, 5, 6].forEach(w => {
+[1, 2, 3, 4, 5, 6, 7].forEach(w => { const L = BOSSES.filter(b => (b.world || 1) === w), W = L.map(b => b.wins).sort((a, b) => a - b); L.forEach((b, i) => b.wins = W[i]); });
+[2, 3, 4, 5, 6, 7].forEach(w => {
   const list = BOSSES.filter(b => b.world === w), prev = BOSSES.filter(b => b.world === w - 1).pop(), first = list[0], last = list[list.length - 1];
   ['hp', 'dmg', 'rec'].forEach(k => { const a = prev[k] * 0.8, z = last[k]; list.forEach((b, i) => { if (i < list.length - 1) b[k] = Math.round(a * Math.pow(z / a, i / (list.length - 1))); }); });
 });
@@ -399,6 +406,18 @@ const PETS = {
   saturnsnail:{ name: 'Saturn Snail',   em: '🐌', rar: 'Epic',      body: 0xffc87a, shell: 0x8a5aff, eyesTop: 1 },
   cometcat:   { name: 'Comet Cat',      em: '☄', rar: 'Legendary', body: 0x5ad8ff, ears: 'point', tail: 1, fly: 1, glow: 0xffffff },
   celestial:  { name: 'Celestial Dragon', em: '🐲', rar: 'Mythic',  body: 0xffffff, horn: 0xfff36b, wings: 1, fly: 1, tail: 1, glow: 0x5affff, big: 1 },
+  // v55: World 7 (purple sludge) pets
+  goopup:     { name: 'Goo Pup',        em: '🐶', rar: 'Rare',      body: 0xa04aff, ears: 'flop', tail: 1, glow: 0xc06aff },
+  oozecat:    { name: 'Ooze Cat',       em: '🐱', rar: 'Epic',      body: 0x8a2ad8, ears: 'point', tail: 1, glow: 0xe08aff },
+  grapeslime: { name: 'Grape Slime',    em: '🍇', rar: 'Legendary', body: 0x6a1aaa, eyesTop: 1, big: 1, glow: 0xb04aff },
+  gloopdragon:{ name: 'Gloop Dragon',   em: '🐉', rar: 'Mythic',    body: 0xb04aff, wings: 1, fly: 1, tail: 1, horn: 0xffd21a, glow: 0xff5ad1, big: 1 },
+  blobbunny:  { name: 'Blob Bunny',     em: '🐰', rar: 'Epic',      body: 0xc07aff, ears: 'long', glow: 0xe0aaff },
+  sludgesnail:{ name: 'Sludge Snail',   em: '🐌', rar: 'Epic',      body: 0x9a6ad8, shell: 0x4a0a8a, eyesTop: 1 },
+  plasmabat:  { name: 'Plasma Bat',     em: '🦇', rar: 'Legendary', body: 0x3a0a6a, ears: 'point', wings: 1, fly: 1, glow: 0xff5aff },
+  oozeking:   { name: 'Ooze King',      em: '👑', rar: 'Mythic',    body: 0x7a2ad8, eyesTop: 1, horn: 0xffd21a, big: 1, glow: 0xd08aff },
+  jellysquid: { name: 'Jelly Squid',    em: '🦑', rar: 'Legendary', body: 0xd08aff, eyesTop: 1, tail: 1, fly: 1, glow: 0xffffff },
+  purplehydra:{ name: 'Purple Hydra',   em: '🐲', rar: 'Mythic',    body: 0x5a0aaa, horn: 0xff5ad1, tail: 1, big: 1, glow: 0xb04aff },
+  sludgetitan:{ name: 'Sludge Titan',   em: '🗿', rar: 'Mythic',    body: 0x4a1a6a, eyesTop: 1, big: 1, glow: 0xff3aff },
 };
 const EGGS = [
   { id: 'basic',  world: 1, name: 'Basic Egg',  em: '🥚', power: 1,  cost: 3,  needBoss: -1, color: 0xf3ead8, spots: 0xc8b08a, pool: { pup: 35, kitty: 30, bunny: 25, chick: 8, panda: 2 } },
@@ -421,6 +440,10 @@ const EGGS = [
   { id: 'mutant', world: 4, name: 'Mutant Egg', em: '🧬', power: 100000,   cost: 1500000,   needBoss: 21, color: 0x3a6a1a, spots: 0x9aff3a, pool: { mutantfrog: 45, twohead: 35, slimeking: 20 } },
   { id: 'amber',  world: 5, name: 'Amber Egg',  em: '🟠', power: 2400000,  cost: 32000000,  needBoss: 28, color: 0xff9a1a, spots: 0x8a4a1a, pool: { ambercat: 45, babybronto: 35, dinoking: 20 } },
   { id: 'galaxyegg', world: 6, name: 'Galaxy Egg', em: '🌌', power: 80000000, cost: 480000000, needBoss: 34, color: 0x3a1a8a, spots: 0xff5ad1, pool: { saturnsnail: 40, cometcat: 35, celestial: 25 } },
+  // v55: World 7 eggs
+  { id: 'gooegg',    world: 7, name: 'Goo Egg',    em: '🟣', power: 300000000,  cost: 2000000000,  needBoss: -1, color: 0xa04aff, spots: 0xe0aaff, pool: { goopup: 45, oozecat: 35, grapeslime: 15, gloopdragon: 5 } },
+  { id: 'oozeegg',   world: 7, name: 'Ooze Egg',   em: '🫧', power: 1200000000, cost: 8000000000,  needBoss: 38, color: 0x6a1aaa, spots: 0xff5aff, pool: { blobbunny: 40, sludgesnail: 35, plasmabat: 20, oozeking: 5 } },
+  { id: 'plasmaegg', world: 7, name: 'Plasma Egg', em: '⚡', power: 5000000000, cost: 32000000000, needBoss: 40, color: 0x3a0a6a, spots: 0xff3aff, pool: { jellysquid: 45, purplehydra: 35, sludgetitan: 20 } },
 ];
 /* World 3 mutations: rarity decides the multiplier on the pet's bonus */
 const MUTATIONS = [
@@ -503,7 +526,8 @@ function world3Open(f) { return !!f.beaten.shadowking; }
 function world4Open(f) { return !!f.beaten.pirate; }
 function world5Open(f) { return !!f.beaten.voidlord; }
 function world6Open(f) { return !!f.beaten.trex; }
-function worldOpen(f, w) { return (w === 6 && world6Open(f)) || w === 1 || (w === 2 && world2Open(f)) || (w === 3 && world3Open(f)) || (w === 4 && world4Open(f)) || (w === 5 && world5Open(f)); }
+function world7Open(f) { return !!f.beaten.voidemperor; }
+function worldOpen(f, w) { return (w === 7 && world7Open(f)) || (w === 6 && world6Open(f)) || w === 1 || (w === 2 && world2Open(f)) || (w === 3 && world3Open(f)) || (w === 4 && world4Open(f)) || (w === 5 && world5Open(f)); }
 function worldBosses(w) { return BOSSES.map((b, i) => i).filter(i => (BOSSES[i].world || 1) === w); }
 function bossUnlocked(f, i) {
   const w = BOSSES[i].world || 1, list = worldBosses(w), k = list.indexOf(i);
@@ -1756,10 +1780,10 @@ function useStation() {
   if (s.stat) startTraining(s); else if (s.id === 'eggs') openEggShop(); else if (s.id === 'boss') openBosses(); else if (s.id === 'online') openOnline(); else if (s.id === 'world') openWorlds(); else if (s.id === 'rebirth') openRebirth(); else if (s.id === 'fuse') openFuse(); else if (s.id === 'lab') openLab(); else if (s.id === 'shop') openShop(); else if (s.id === 'chests') openChests(); else if (s.id === 'rainbowm') openRainbowMachine(); else if (s.id === 'trade') openTrading();
 }
 /* ---- worlds ---- */
-const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { name: 'Volcano World', em: '🌋', need: 'Beat 🥷 Shadow Champ' }, { name: 'Beach World', em: '🏖', need: 'Beat 👑 the Flame Ninja King' }, { name: 'Mutant World', em: '☢', need: 'Beat 🏴‍☠️ Captain Cutlass' }, { name: 'Prehistoric Land', em: '🦖', need: 'Beat ☢ the Toxic Overlord' }, { name: 'Space World', em: '🚀', need: 'Beat 🦖 the T-Rex King' }];
+const WORLDS = [null, { name: 'Flip Fighters Gym', em: '🏋', need: '' }, { name: 'Volcano World', em: '🌋', need: 'Beat 🥷 Shadow Champ' }, { name: 'Beach World', em: '🏖', need: 'Beat 👑 the Flame Ninja King' }, { name: 'Mutant World', em: '☢', need: 'Beat 🏴‍☠️ Captain Cutlass' }, { name: 'Prehistoric Land', em: '🦖', need: 'Beat ☢ the Toxic Overlord' }, { name: 'Space World', em: '🚀', need: 'Beat 🦖 the T-Rex King' }, { name: 'Purple Sludge World', em: '🟣', need: 'Beat 🕳 the Void Emperor' }];
 function openWorlds() {
   if (!world2Open(S)) { toast('🔒 The portal opens after you beat the final boss, 🥷 Shadow Champ.'); return; }
-  openModal(`<h2>🌀 World Portal</h2>${[1, 2, 3, 4, 5, 6].map(w => { const open = worldOpen(S, w), here = (S.world || 1) === w;
+  openModal(`<h2>🌀 World Portal</h2>${[1, 2, 3, 4, 5, 6, 7].map(w => { const open = worldOpen(S, w), here = (S.world || 1) === w;
     return `<div class="boss ${open ? '' : 'locked'}"><div class="em">${WORLDS[w].em}</div><div class="grow"><h3>World ${w}: ${WORLDS[w].name}</h3><div class="note">${open ? 'Training ×' + TUNE.worldTrain[w] + (w === 2 ? ' · ⚡ Fusion' : w === 4 ? ' · 🧬 Mutation Lab' : w === 6 ? ' · 🌈 Rainbow Machine' : w === 5 ? ' · the strongest bosses' : '') : '🔒 ' + WORLDS[w].need}</div></div>
     <button class="btn" ${open && !here ? '' : 'disabled'} onclick="goWorld(${w})">${here ? 'You are here' : open ? 'Go' : '🔒'}</button></div>`; }).join('')}`);
 }
@@ -2121,7 +2145,7 @@ function openHelp() {
   <p><b>Flips:</b> in the air, press <b>W</b> (front flip), <b>S</b> (back flip) or <b>A/D</b> (side flip), or two keys together like <b>W+D</b>, <b>W+A</b>, <b>S+D</b>, <b>S+A</b> for a <b>corkscrew</b> (+45%, the biggest boost). Hold the key to keep flipping. Land the flip all the way or you <b>wipe out</b>! Each landed flip gives a damage boost for ${TUNE.boostTime} seconds.</p>
   <p><b>Training:</b> punching bag = Punch, curls = Arms, pull-ups = Back. Training is automatic: press E at a machine and your fighter does reps by itself. Heavier weights unlock as you get stronger and give more points. Keep your strength <b>balanced</b>: an even triangle gives up to <b>+${TUNE.balanceMax * 100}%</b> strength.</p>
   <p><b>Bosses</b> give 🏆 wins and unlock new attacks. <b>Wins</b> buy eggs. <b>Pets</b> multiply how much you gain from training.</p>
-  <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}) → 6 🚀 Space World (×${TUNE.worldTrain[6]}, 🌈 Rainbow Machine: Gold, Rainbow or Void pet skins; the strongest bosses). Beat each world's final boss to open the next.</p>
+  <p><b>Worlds</b> (purple World Portal): 1 Gym → 2 🌋 Volcano (training ×${TUNE.worldTrain[2]}, ⚡ Fusion: 2 of the same pet → 1 pet ×${TUNE.fuseBoost}) → 3 🏖 Beach (×${TUNE.worldTrain[3]}) → 4 ☢ Mutant (×${TUNE.worldTrain[4]}, 🧬 Mutation Lab: 2 minutes for a random mutation) → 5 🦖 Prehistoric Land (×${TUNE.worldTrain[5]}) → 6 🚀 Space World (×${TUNE.worldTrain[6]}, 🌈 Rainbow Machine: Gold, Rainbow or Void pet skins) → 7 🟣 Purple Sludge World (×${TUNE.worldTrain[7]}, the strongest bosses). Beat each world's final boss to open the next.</p>
   <p><b>🗝 Chests & Arms:</b> every boss drops a key. Open chests at the 🗝 stand to spin for an arm; wear 2 arms (left and right) in 💪 My arms — each one multiplies your strength. Fuse 3 of the same arm for ×1.5.</p>
   <p><b>⭐ Rewards</b> (button at the top): 🎁 a daily reward (bigger every day in a row), 📋 3 new quests every day, 🏅 achievements, and the 🏆 leaderboard.</p>
   <p><b>🤝 Trading Area</b> (blue booth in every gym): see who else is there, send a trade request, pick pets and arms to swap, and both press ✅ Ready.</p>
@@ -3116,7 +3140,7 @@ setInterval(() => {
    Every world's final boss (Shadow Champ, Flame Ninja King, Captain Cutlass, Toxic Overlord, T-Rex King, Void Emperor)
    jumps into the air and flips — more flips in later worlds (the Void Emperor corkscrews) — and lands with a shockwave
    that hits harder for every flip it landed. */
-const FLIP_BOSSES = { shadow: 1, shadowking: 2, pirate: 2, voidlord: 3, trex: 3, voidemperor: 4 };
+const FLIP_BOSSES = { shadow: 1, shadowking: 2, pirate: 2, voidlord: 3, trex: 3, voidemperor: 4, sludgeking: 4 };
 const _updateBossNoFlips = updateBoss;
 updateBoss = function (B, dt) {
   _updateBossNoFlips(B, dt);
@@ -3168,8 +3192,8 @@ function stGet(k) {
   if (k === 'rebirths') return S.rebirths || 0;
   if (k === 'combo') return S.bestFlips || 0;
   if (k === 'pvp') return S.pvpWins || 0;
-  if (k === 'worlds') { let n = 0; for (let w = 1; w <= 6; w++) if (worldOpen(S, w)) n++; return n; }
-  if (k === 'finals') return ['shadow', 'shadowking', 'pirate', 'voidlord', 'trex', 'voidemperor'].filter(id => S.beaten[id]).length;
+  if (k === 'worlds') { let n = 0; for (let w = 1; w <= 7; w++) if (worldOpen(S, w)) n++; return n; }
+  if (k === 'finals') return ['shadow', 'shadowking', 'pirate', 'voidlord', 'trex', 'voidemperor', 'sludgeking'].filter(id => S.beaten[id]).length;
   return S.st[k] || 0;
 }
 // hook the counters into the game
@@ -3189,7 +3213,7 @@ const _paintNoSt = paintPet;
 paintPet = function (i) { const had = !!S.rbm; _paintNoSt(i); if (!had && S.rbm) stAdd('paints'); };
 
 /* ---- reward helpers: rewards grow with the world you've reached ---- */
-function topWorld() { let w = 1; for (let k = 2; k <= 6; k++) if (worldOpen(S, k)) w = k; return w; }
+function topWorld() { let w = 1; for (let k = 2; k <= 7; k++) if (worldOpen(S, k)) w = k; return w; }
 function bestKeyTier() { let t = 0; BOSSES.forEach((b, i) => { if (S.beaten[b.id]) t = Math.max(t, bossKeyTier(i)); }); return t; }
 function trophyUnit() { const L = BOSSES.filter(b => (b.world || 1) === topWorld()); return Math.max(5, Math.round(L[Math.floor(L.length / 2)].wins)); }
 function giveReward(R) {   // R = { tro, keys, tok }
@@ -3259,8 +3283,8 @@ achLine('combo', '🌀', 'Combo King', 'combo', [3, 5, 8, 12, 20], n => `Land ${
 achLine('egg', '🥚', 'Egg Hatcher', 'eggs', [1, 25, 100, 500], n => `Hatch ${fmt(n)} egg${n > 1 ? 's' : ''}`);
 achLine('chest', '🧰', 'Treasure Hunter', 'chests', [1, 25, 100, 500], n => `Open ${fmt(n)} chest${n > 1 ? 's' : ''}`);
 achLine('reb', '♻', 'Reborn', 'rebirths', [1, 10, 50, 100], n => `Rebirth ${n} time${n > 1 ? 's' : ''}`);
-achLine('world', '🌀', 'World Traveler', 'worlds', [2, 3, 4, 5, 6], n => `Open World ${n}`);
-achLine('final', '👑', 'Final Boss Slayer', 'finals', [1, 3, 6], n => n === 6 ? 'Beat every world\'s final boss' : `Beat ${n} final boss${n > 1 ? 'es' : ''}`);
+achLine('world', '🌀', 'World Traveler', 'worlds', [2, 3, 4, 5, 6, 7], n => `Open World ${n}`);
+achLine('final', '👑', 'Final Boss Slayer', 'finals', [1, 3, 7], n => n === 7 ? 'Beat every world\'s final boss' : `Beat ${n} final boss${n > 1 ? 'es' : ''}`);
 achLine('reps', '💪', 'Gym Rat', 'reps', [100, 1000, 10000, 100000], n => `Do ${fmt(n)} training reps`);
 achLine('fuse', '⚡', 'Fusion Master', 'fuses', [1, 10, 50], n => `Fuse ${n} time${n > 1 ? 's' : ''}`);
 achLine('pvp', '🥊', 'Duelist', 'pvp', [1, 10, 50], n => `Win ${n} online battle${n > 1 ? 's' : ''}`);
@@ -3604,6 +3628,7 @@ const SONGS = {
   w4:   { bpm: 112, root: 64, scale: [0, 1, 3, 5, 7, 8, 10], prog: [0, 1, 0, 6], lead: 'square',   bass: 'square',   seed: 47, drums: 2, vol: 0.8 },
   w5:   { bpm: 100, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 6, 5, 4], lead: 'triangle', bass: 'sawtooth', seed: 53, drums: 3, vol: 0.9 },
   w6:   { bpm: 92,  root: 67, scale: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 4, 3], lead: 'sine',     bass: 'sine',     seed: 61, drums: 0, vol: 1.2, echo: 1 },
+  w7:   { bpm: 96,  root: 58, scale: [0, 1, 3, 5, 6, 8, 10], prog: [0, 6, 5, 1], lead: 'sawtooth', bass: 'square',   seed: 89, drums: 2, vol: 0.85, echo: 1, bounce: 1 },
   boss: { bpm: 148, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 0, 5, 4], lead: 'square',   bass: 'sawtooth', seed: 71, drums: 4, vol: 0.85, eighths: 1 },
   final:{ bpm: 158, root: 52, scale: [0, 1, 3, 5, 7, 8, 11], prog: [0, 1, 0, 4], lead: 'sawtooth', bass: 'sawtooth', seed: 83, drums: 4, vol: 0.8, eighths: 1 },
   menu: { bpm: 90,  root: 60, scale: [0, 2, 4, 7, 9],        prog: [0, 3, 1, 4], lead: 'triangle', bass: 'sine',     seed: 97, drums: 0, vol: 1 },
@@ -3676,6 +3701,94 @@ openSettings = function () {
   const row = `<div class="kb"><b>🎵 Music</b><button class="btn ghost key" onclick="MUSIC=!MUSIC;try{localStorage.setItem('ff_music',MUSIC?'on':'off')}catch(e){};if(MUS.gain)MUS.gain.gain.value=MUSIC?0.55:0;openSettings()">${MUSIC ? '🎵 On' : '🔇 Off'}</button></div>`;
   if (snd) snd.insertAdjacentHTML('afterend', row);
 };
+
+/* ================= WORLD 7: 🟣 PURPLE SLUDGE WORLD =================
+   Opens after the Void Emperor. Purple goo floor, dripping walls, bubbling sludge pools, wobbling goo blobs.
+   6 sludge bosses with their own specials, 3 eggs (in the egg list), 2 new chests: Purple Sludge and Plasma. */
+
+/* ---- the gym's look ---- */
+GYMLOOK.texP = canvasTex(512, 512, (x, w, h) => {
+  x.fillStyle = '#2a0a3a'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 22; i++) { const cx = Math.random() * w, cy = Math.random() * h, r = 18 + Math.random() * 46;
+    const g = x.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 2, cx, cy, r); g.addColorStop(0, '#e0aaff'); g.addColorStop(0.35, '#a04aff'); g.addColorStop(1, 'rgba(90,20,150,0)');
+    x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, r, r * 0.7, Math.random() * 3, 0, 7); x.fill(); }
+  for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(240,200,255,${Math.random() * 0.5 + 0.2})`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 0, 7); x.fill(); }
+}, 5);
+GYMLOOK.wallP = canvasTex(256, 256, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#5a1a8a'); g.addColorStop(1, '#1a0528'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 14; i++) { const cx = (i + 0.5) * w / 14 + (Math.random() - 0.5) * 8, len = 30 + Math.random() * 120, r = 5 + Math.random() * 6;   // goo dripping down from the top
+    x.fillStyle = '#b04aff'; x.fillRect(cx - r, 0, r * 2, len); x.beginPath(); x.arc(cx, len, r * 1.3, 0, 7); x.fill();
+    x.fillStyle = '#e0aaff'; x.fillRect(cx - r * 0.4, 0, r * 0.5, len * 0.8); }
+}, 1); GYMLOOK.wallP.repeat.set(6, 1);
+const w7deco = new THREE.Group(); gym.add(w7deco); w7deco.visible = false;
+(function () {
+  const sign = textSprite('🟣 SLUDGE GYM', 2.4, '#e08aff'); sign.position.set(0, 6.5, -23.4); w7deco.add(sign);
+  const gooMat = new THREE.MeshStandardMaterial({ color: 0xa04aff, emissive: 0x7a1aff, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1 });
+  const gooDark = new THREE.MeshStandardMaterial({ color: 0x5a1a8a, emissive: 0x3a0a6a, emissiveIntensity: 0.4, roughness: 0.2 });
+  // bubbling sludge pools on the floor
+  [[-18, -16, 1.8], [19, -18, 1.6], [-5, -19, 1.5], [-19, 12, 1.6], [7, -17, 1.3]].forEach(([x, z, r]) => {
+    const p = new THREE.Mesh(new THREE.CircleGeometry(1, 24), gooMat); p.rotation.x = -Math.PI / 2; p.scale.setScalar(r); p.position.set(x, 0.03, z); p.userData.pool = r; w7deco.add(p);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.08, 8, 24), gooDark); rim.rotation.x = -Math.PI / 2; rim.scale.setScalar(r); rim.position.set(x, 0.05, z); w7deco.add(rim);
+  });
+  // giant wobbling goo blobs (solid)
+  [[-20, -21, 1.7], [21, -12, 1.4], [-21, 18, 1.5], [21, 22, 1.2]].forEach(([x, z, r], i) => {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), gooMat); b.position.set(x, r * 0.55, z); b.scale.set(r, r * 0.8, r); b.userData.blob = { r, ph: i * 1.7 }; w7deco.add(b);
+    for (let k = 0; k < 2; k++) { const e = mesh(GEO.sphere, mat(0xffffff), 0.22, 0.22, 0.22, x + (k ? 0.4 : -0.4) * r, r * 1.05, z + r * 0.75, false); w7deco.add(e); const pu = mesh(GEO.sphere, mat(0x1a0a2a), 0.11, 0.11, 0.11, x + (k ? 0.4 : -0.4) * r, r * 1.05, z + r * 0.93, false); w7deco.add(pu); }
+    SOLIDS.push({ x, z, r: r * 0.95, world: 7 });
+  });
+  // purple barrels leaking goo
+  [[-14, -21], [15, -21], [-21, 4]].forEach(([x, z], i) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = i;
+    g.add(mesh(GEO.cyl, mat(0x3a1a5a, { metalness: 0.5, roughness: 0.4 }), 0.6, 1.4, 0.6, 0, 0.7, 0));
+    g.add(mesh(GEO.cyl, mat(0xe08aff, { emissive: 0xb04aff, emissiveIntensity: 1 }), 0.62, 0.12, 0.62, 0, 1.0, 0));
+    g.add(mesh(GEO.cyl, gooMat, 0.61, 0.06, 0.61, 0, 1.42, 0));
+    const pud = new THREE.Mesh(new THREE.CircleGeometry(1, 16), gooMat); pud.rotation.x = -Math.PI / 2; pud.position.set(0.7, 0.025, 0.3); pud.scale.set(0.9, 0.6, 1); g.add(pud);
+    w7deco.add(g); SOLIDS.push({ x, z, r: 0.7, world: 7 });
+  });
+  // pipes along the back wall, dripping goo
+  for (let i = 0; i < 3; i++) { const pipe = mesh(GEO.cyl, mat(0x4a2a5a, { metalness: 0.6, roughness: 0.4 }), 0.35, 48, 0.35, 0, 7.2 - i * 0.6, -23 + i * 0.8, false); pipe.rotation.z = Math.PI / 2; w7deco.add(pipe); }
+  for (let i = 0; i < 8; i++) { const d = mesh(GEO.sphere, gooMat, 0.12, 0.2, 0.12, -18 + i * 5.1, 6.6, -22.6, false); d.userData.drip = { x: -18 + i * 5.1, ph: i * 0.73 }; w7deco.add(d); }
+})();
+const _applyWorldLook7 = applyWorldLook;
+applyWorldLook = function (w) {
+  if (w === 7) {
+    _applyWorldLook7(1);   // start from the normal gym, then paint it purple
+    GYMLOOK.floor.map = GYMLOOK.texP; GYMLOOK.floor.needsUpdate = true; GYMLOOK.wall.map = GYMLOOK.wallP; GYMLOOK.wall.needsUpdate = true;
+    GYMLOOK.sign1.visible = false; hemi.color.setHex(0xe0b8ff); sun.color.setHex(0xf0d0ff);
+    eggMeshes.forEach(e => e.visible = (e.userData.world || 1) === 7);
+    w7deco.visible = true;
+  } else { _applyWorldLook7(w); w7deco.visible = false; }
+};
+// bubbles, wobbling blobs, dripping goo
+setInterval(() => {
+  if (!w7deco.visible) return; const t = performance.now() / 1000;
+  w7deco.children.forEach(c => {
+    const d = c.userData;
+    if (d.blob) { const s = 1 + Math.sin(t * 2 + d.blob.ph) * 0.06; c.scale.set(d.blob.r * s, d.blob.r * 0.8 / s, d.blob.r * s); }
+    if (d.drip) { const k = ((t * 0.5 + d.drip.ph) % 1); c.position.y = 6.6 - k * k * 6.4; c.scale.set(0.12, 0.2 + k * 0.1, 0.12); c.visible = k < 0.97; }
+  });
+  if (Math.random() < 0.5) { const pools = w7deco.children.filter(c => c.userData.pool), p = pools[Math.floor(Math.random() * pools.length)]; if (p) burst(new THREE.Vector3(p.position.x + rnd(-1, 1) * p.userData.pool * 0.6, 0.1, p.position.z + rnd(-1, 1) * p.userData.pool * 0.6), 0xd08aff, 1, 1.2, 0.14, 2, 0.9); }
+}, 50);
+
+/* ---- each sludge boss has its own special ---- */
+Object.assign(SPECIALS, {
+  gloopgolem: ['🟣 Goo Flood',      (B, D, c) => { for (const t of bossTargets()) hazard(B, t.pos.x, t.pos.z, 2.6, 4, D * 0.3, true, 0xb04aff, 0.8); startPull(B, 1.8); }],
+  grapescorp: ['🍇 Grape Bombs',    (B, D, c) => { for (const t of bossTargets()) for (let i = 0; i < 4; i++) lightning(B, t.pos.x + rnd(-3.5, 3.5), t.pos.z + rnd(-3.5, 3.5), D * 0.8, { color: 0x8a2aff, r: 1.8, warn: 0.8 + i * 0.25, rock: true }); }],
+  sludgerat:  ['🐀 Sludge Stampede', (B, D, c) => { B.stampede = 3; begin(B, 'paw', 0.6); }],
+  oozebat:    ['🦇 Goo Rain',        (B, D, c) => { ringShots(B, 12, D * 0.45, 0xd05aff, { size: 0.35, speed: 11 }); for (const t of bossTargets()) for (let i = 0; i < 3; i++) hazard(B, t.pos.x + rnd(-4, 4), t.pos.z + rnd(-4, 4), 1.8, 3.5, D * 0.25, true, 0xd05aff, 0.9 + i * 0.3); }],
+  goohydra:   ['🐲 Hydra Heads',     (B, D, c) => { const a0 = rnd(0, 6.28); for (let k = 0; k < 5; k++) lineStrikes(B, a0 + k * Math.PI * 2 / 5, 5, 2.3, 1.1, D * 0.7, 0x9a3aff, 0.9); }],
+  sludgeking: ['👑 Sludge Tsunami',  (B, D, c) => { shockwave(B, B.pos.x, B.pos.z, 14, 9, D, 0xb02aff); setTimeout(() => { if (BOSS === B && !B.dead) { shockwave(B, B.pos.x, B.pos.z, 14, 11, D, 0xe08aff); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; hazard(B, B.pos.x + Math.cos(a) * 7, B.pos.z + Math.sin(a) * 7, 2, 4, D * 0.3, true, 0xb02aff, 0.7); } } }, 1100); }],
+});
+
+/* ---- 2 new chests (keys drop from World 7 bosses) ---- */
+CHESTS.push(
+  { id: 'sludge', name: 'Purple Sludge', em: '🟣', col: 0xa04aff, css: '#a04aff', arms: ['Goo Arm', 'Sludge Arm', 'Grape Arm', 'Ooze Fist', 'Sludge King Arm'] },
+  { id: 'plasma', name: 'Plasma', em: '⚡', col: 0xff3aff, css: '#ff3aff', arms: ['Spark Arm', 'Plasma Arm', 'Charged Arm', 'Lightning Fist', 'Mega Plasma Arm'] },
+);
+ARM_STYLE.push(
+  /* sludge */ { base: [0x5a1a8a, { metalness: .2, roughness: .2, emissive: 0x3a0a6a, emissiveIntensity: .4 }], trim: [0xc06aff, { emissive: 0xa04aff, emissiveIntensity: 1 }], acc: [0xe0aaff, { emissive: 0xc06aff, emissiveIntensity: 1.2, transparent: true, opacity: .85 }], extra: 'slime' },
+  /* plasma */ { base: [0x2a0a3a, { metalness: .45, roughness: .25 }], trim: [0xff3aff, { emissive: 0xff1aff, emissiveIntensity: 1.4 }], acc: [0x8affff, { emissive: 0x3affff, emissiveIntensity: 1.5 }], extra: 'reactor' },
+);
 /* =====================================================================
    GAME FLOW: save slots → gym → arena
    ===================================================================== */
@@ -3706,7 +3819,7 @@ $('c-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-go').
 $('b-switch').onclick = () => { location.href = '/'; };
 function playSlot(i, fresh) {
   SLOT = i; S = SAVE.slots[i]; S.keys = Object.assign({}, DEFAULT_KEYS, S.keys || {}); if (S.keys.dash === 'c') S.keys.dash = 'q'; if (S.keys.slam === 'c') S.keys.slam = 'f';
-  if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave']; S.equipAtk = S.equipAtk || DEFAULT_EQUIP.slice(); if (!worldOpen(S, S.world || 1)) { let w = 1; for (let k = 2; k <= 6; k++) if (worldOpen(S, k)) w = k; S.world = w; } { const used = {}; ATK_ORDER.forEach(a => { if (used[S.keys[a]]) S.keys[a] = DEFAULT_KEYS[a]; used[S.keys[a]] = 1; }); }
+  if (S.rtokens === undefined) S.rtokens = S.rebirths || 0; S.up = S.up || {}; S.owned = S.owned || ['wave']; S.equipAtk = S.equipAtk || DEFAULT_EQUIP.slice(); if (!worldOpen(S, S.world || 1)) { let w = 1; for (let k = 2; k <= 7; k++) if (worldOpen(S, k)) w = k; S.world = w; } { const used = {}; ATK_ORDER.forEach(a => { if (used[S.keys[a]]) S.keys[a] = DEFAULT_KEYS[a]; used[S.keys[a]] = 1; }); }
   armFix(S);
   show(null); $('scr-slots').classList.add('hide'); $('scr-create').classList.add('hide');
   enterGym(); if (fresh) setTimeout(openHelp, 400);
@@ -3747,10 +3860,10 @@ function victory(B) {
   const newAtk = null;
   banner('VICTORY!', '+' + fmt(got) + ' 🏆 wins' + (newAtk ? ' · New attack: ' + ATTACKS[newAtk].name + '!' : ''), 1500);
   const nx = BOSSES[B.i + 1]; if (first && nx && (nx.world || 1) === (B.def.world || 1)) setTimeout(() => toast('🔓 New boss: ' + nx.name), 1700);
-  const nextWorld = { shadow: 2, shadowking: 3, pirate: 4, voidlord: 5, trex: 6 }[B.def.id];
+  const nextWorld = { shadow: 2, shadowking: 3, pirate: 4, voidlord: 5, trex: 6, voidemperor: 7 }[B.def.id];
   if (first && nextWorld) setTimeout(() => { banner(WORLDS[nextWorld].em + ' WORLD ' + nextWorld + ' UNLOCKED!', 'Go through the World Portal to ' + WORLDS[nextWorld].name, 3500); updateWorldPortal(); }, 1700);
-  if (first && B.def.id === 'voidemperor') setTimeout(() => toast('🕳 You beat the Void Emperor! You are the champion of ALL the worlds — even space!', 6000), 2600);
-  const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0) || (B.def.id === 'shadowking' && e.world === 3 && e.needBoss < 0) || (B.def.id === 'pirate' && e.world === 4 && e.needBoss < 0) || (B.def.id === 'voidlord' && e.world === 5 && e.needBoss < 0) || (B.def.id === 'trex' && e.world === 6 && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
+  if (first && B.def.id === 'sludgeking') setTimeout(() => toast('👑 You beat the Purple Sludge King! You are the champion of ALL 7 worlds!', 6000), 2600);
+  const egg = EGGS.find(e => e.needBoss === B.i || (B.def.id === 'shadow' && e.world === 2 && e.needBoss < 0) || (B.def.id === 'shadowking' && e.world === 3 && e.needBoss < 0) || (B.def.id === 'pirate' && e.world === 4 && e.needBoss < 0) || (B.def.id === 'voidlord' && e.world === 5 && e.needBoss < 0) || (B.def.id === 'trex' && e.world === 6 && e.needBoss < 0) || (B.def.id === 'voidemperor' && e.world === 7 && e.needBoss < 0)); if (first && egg) setTimeout(() => toast('🥚 New egg in the shop: ' + egg.name), 2300);
   saveGame(); setTimeout(() => leaveArena(), 1600);
 }
 function onMeKO() {
