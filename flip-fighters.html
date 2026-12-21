@@ -530,21 +530,43 @@ async function rpc(fn, args, keep) {
   if (!r.ok) throw new Error('rpc ' + r.status);
   return r.json();
 }
+// v62: how far along a fighter is, so a fresh fighter can never replace a stronger one
+function progressScore(f) { if (!f) return -1; let p = 0; try { p = Math.log10(1 + power(f)); } catch (e) {} return (f.rebirths || 0) * 1e4 + Object.keys(f.beaten || {}).length * 100 + p + (f.played || 0) / 1e8; }
+// v62: backups kept on this computer (the last 10 versions that got replaced, plus a snapshot every 15 minutes)
+function bkKey() { return 'flipfighters_bk_' + (ARC ? ARC.user : 'local'); }
+function readBackups() { try { return JSON.parse(localStorage.getItem(bkKey()) || '[]') || []; } catch (e) { return []; } }
+function addBackup(f, why) { if (!f || progressScore(f) < 1) return; try { const L = readBackups(); L.unshift({ at: Date.now(), why, f: JSON.parse(JSON.stringify(f)) }); while (L.length > 10) L.pop(); localStorage.setItem(bkKey(), JSON.stringify(L)); } catch (e) { try { const L = readBackups().slice(0, 4); localStorage.setItem(bkKey(), JSON.stringify(L)); } catch (e2) {} } }
+let CLOUD_SAVE = null;   // what the account had when the game started (for 🛟 Recover)
 async function cloudLoad() {
-  if (!ARC || !ARC.token) { CLOUD = ARC ? 'notsetup' : 'off'; return; }
+  if (!ARC || !ARC.token) { CLOUD = ARC ? 'expired' : 'off'; return; }
   try {
     const r = await rpc('ff_load', { p_token: ARC.token });
-    if (r && r.error) { CLOUD = 'off'; return; }
+    if (r && r.error) { CLOUD = 'expired'; return; }   // the 12-hour sign-in pass ran out: don't touch the account save
     CLOUD = 'ok';
-    const c = r && r.save;
-    if (c && c.slots && (c.savedAt || 0) > (SAVE.savedAt || 0)) { SAVE = c; writeLocal(); }
+    const c = r && r.save; CLOUD_SAVE = c && c.slots ? JSON.parse(JSON.stringify(c)) : null;
+    if (c && c.slots) {   // merge slot by slot: keep whichever fighter is further along, back up the other one
+      [0, 1].forEach(i => { const a = SAVE.slots[i], b = c.slots[i];
+        if (!b) return; if (!a) { SAVE.slots[i] = b; return; }
+        if (a.created === b.created) { if ((b.played || 0) > (a.played || 0) && progressScore(b) >= progressScore(a) - 1) SAVE.slots[i] = b; return; }
+        if (progressScore(b) > progressScore(a)) { addBackup(a, 'replaced by your account save'); SAVE.slots[i] = b; } else addBackup(b, 'from your account'); });
+      SAVE.savedAt = Date.now(); writeLocal(); cloudPush();
+    }
   } catch (e) { CLOUD = 'notsetup'; }   // (supabase/012_flip_fighters_saves.sql not run yet)
 }
-let saveTimer = null;
+let saveTimer = null, LAST_CLOUD = 0, CLOUD_WARNED = false;
+async function cloudPush() {
+  if (CLOUD !== 'ok' || !ARC || !ARC.token) return false;
+  try { const r = await rpc('ff_save', { p_token: ARC.token, p_save: SAVE });
+    if (r && r.error) { CLOUD = 'expired'; if (!CLOUD_WARNED && typeof toast === 'function') { CLOUD_WARNED = true; toast('⚠ Your sign-in ran out, so saving to your account stopped. Your progress is still saved on this computer. Sign in again from 🎮 Switch game.', 7000); } return false; }
+    LAST_CLOUD = Date.now(); return true;
+  } catch (e) { return false; }
+}
+let LAST_SNAP = Date.now();
 function saveGame() {
   if (SLOT >= 0 && S) SAVE.slots[SLOT] = S;
   SAVE.savedAt = Date.now(); writeLocal();
-  if (CLOUD === 'ok') { clearTimeout(saveTimer); saveTimer = setTimeout(() => rpc('ff_save', { p_token: ARC.token, p_save: SAVE }).catch(() => {}), 2500); }
+  if (S && Date.now() - LAST_SNAP > 15 * 60000) { LAST_SNAP = Date.now(); addBackup(S, 'auto snapshot'); }
+  if (CLOUD === 'ok') { clearTimeout(saveTimer); saveTimer = setTimeout(cloudPush, 2500); }
 }
 addEventListener('pagehide', () => { if (S) { SAVE.slots[SLOT] = S; SAVE.savedAt = Date.now(); writeLocal(); if (CLOUD === 'ok') rpc('ff_save', { p_token: ARC.token, p_save: SAVE }, true).catch(() => {}); } });
 setInterval(() => { if (S) { S.played += 10; saveGame(); } }, 10000);
@@ -2228,7 +2250,9 @@ function openMenu() {
       <button class="btn ghost" onclick="openSettings()">⚙ Settings</button>
       <button class="btn ghost" onclick="openChests()">🗝 Chests & Arms</button>
       <button class="btn ghost" onclick="openRebirth()">♻ Rebirth & Rebirth Shop</button>
-      <button class="btn ghost" onclick="closeModal();toSlots()">💾 Save slots</button>
+      <button class="btn" onclick="saveNow()">💾 Save now</button>
+      <button class="btn ghost" onclick="downloadSave()">⬇ Download a save file</button>
+      <button class="btn ghost" onclick="closeModal();toSlots()">🗂 Save slots</button>
       <button class="btn ghost" onclick="location.href='/'">🎮 Switch game</button>
     </div>`);
 }
@@ -5013,10 +5037,11 @@ function renderSlots() {
     if (!f) return `<div class="slot"><h3>Slot ${i + 1}</h3><div class="sm">Empty</div><div class="row"><button class="btn" onclick="newSlot(${i})">+ New fighter</button></div></div>`;
     return `<div class="slot"><h3 style="color:${escH(f.shirt)}">${escH(f.name)}</h3><div class="sm">💪 ${fmt(power(f))} strength · 🏆 ${fmt(f.wins)} wins</div><div class="sm">${f.world > 1 && WORLDS[f.world] ? WORLDS[f.world].em + ' ' + WORLDS[f.world].name + ' · ' : ''}${f.rebirths ? '♻ ' + f.rebirths + ' · ' : ''}⚔ ${bossesBeaten(f)}/${BOSSES.length} bosses · 🐾 ${f.pets.length} pets</div>
       <div class="row"><button class="btn" onclick="playSlot(${i})">▶ Play</button><button class="btn ghost" onclick="delSlot(${i})">🗑</button></div></div>`; }).join('');
-  $('savestatus').textContent = CLOUD === 'ok' ? '☁ Saved to your account — play on any computer.' : CLOUD === 'notsetup' ? '💾 Saved on this computer (account saving needs a one-time setup).' : '💾 Saved on this computer.';
+  $('savestatus').innerHTML = (CLOUD === 'ok' ? '☁ Saved to your account — play on any computer.' : CLOUD === 'expired' ? '<b style="color:#ff8a6b">⚠ Your PJ\'s Game sign-in ran out, so your account save can\'t load or save right now.</b><br><button class="btn" style="margin:8px 0" onclick="location.href=\'/\'">🔑 Sign in again</button><br>(Until then, progress saves on this computer only.)' : CLOUD === 'notsetup' ? '💾 Saved on this computer (account saving needs a one-time setup).' : '💾 Saved on this computer.')
+    + '<div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn ghost" onclick="openRecover()">🛟 Recover progress</button><button class="btn ghost" onclick="loadSaveFile()">📂 Load a save file</button></div>';
 }
 function toSlots() { if (MODE === 'arena') leaveArena(true); saveGame(); MODE = 'menu'; S = null; SLOT = -1; $('hud').classList.add('hide'); stopTraining(); unlockMouse(); renderSlots(); show('scr-slots'); }
-function delSlot(i) { openModal(`<h2>Delete ${escH(SAVE.slots[i].name)}?</h2><p>This can't be undone.</p><button class="btn red" onclick="SAVE.slots[${i}]=null;saveGame();closeModal();renderSlots()">Delete</button> <button class="btn ghost" onclick="closeModal()">Keep</button>`); }
+function delSlot(i) { openModal(`<h2>Delete ${escH(SAVE.slots[i].name)}?</h2><p>This can't be undone.</p><button class="btn red" onclick="addBackup(SAVE.slots[${i}],'deleted');SAVE.slots[${i}]=null;saveGame();closeModal();renderSlots()">Delete</button> <button class="btn ghost" onclick="closeModal()">Keep</button>`); }
 let NEW = { i: 0, skin: SKINS[1], shirt: SHIRTS[0], glove: GLOVES[0] };
 function newSlot(i) {
   NEW = { i, skin: SKINS[Math.floor(Math.random() * 5)], shirt: SHIRTS[Math.floor(Math.random() * 8)], glove: GLOVES[Math.floor(Math.random() * 8)] };
@@ -5026,7 +5051,7 @@ function newSlot(i) {
   newSlotRedraw(); show('scr-create'); setTimeout(() => $('c-name').focus(), 50);
 }
 $('c-back').onclick = () => show('scr-slots');
-$('c-go').onclick = () => { const n = $('c-name').value.trim().slice(0, 14) || 'Fighter'; SAVE.slots[NEW.i] = newFighter(n, NEW.skin, NEW.shirt, NEW.glove); saveGame(); playSlot(NEW.i, true); };
+$('c-go').onclick = () => { const n = $('c-name').value.trim().slice(0, 14) || 'Fighter'; addBackup(SAVE.slots[NEW.i], 'replaced by a new fighter'); SAVE.slots[NEW.i] = newFighter(n, NEW.skin, NEW.shirt, NEW.glove); saveGame(); playSlot(NEW.i, true); };
 $('c-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-go').click(); });
 $('b-switch').onclick = () => { location.href = '/'; };
 function playSlot(i, fresh) {
@@ -5560,5 +5585,86 @@ setInterval(() => { if (!MATCH || MATCH.mode === 'solo') return; foeList().forEa
 setInterval(() => { if (ROOM && ROOM.host && !MATCH && NET.open) { ROOM.players[0].info = meInfo(); roomSync(); } }, 3000);
 // the Trading Area list shows everyone's equipped pets too
 trHere = (function (prev) { return function () { if (!S) return; trSend('here', { name: String(S.name || '').slice(0, 16), user: ARC ? ARC.user : '', pw: Math.round(Math.min(power(S), 1e300)), busy: !!TR.T, pets: S.pets.length, arms: Object.values(S.armInv || {}).reduce((a, b) => a + b, 0), eq: S.equipped.map(i => S.pets[i] && PETS[S.pets[i].t] ? PETS[S.pets[i].t].em : '').join('') }); }; })(trHere);
+
+/* ================= v62: SAVE NOW, SAVE FILES, RECOVER PROGRESS ================= */
+// 💾 Save now: saves to this computer and (when signed in) to your account, and says what happened
+async function saveNow() {
+  if (!S) return; saveGame(); clearTimeout(saveTimer);
+  const t = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (CLOUD === 'ok') { const ok = await cloudPush(); toast(ok ? `💾 Saved at ${t} — on this computer AND your account ✅` : `💾 Saved on this computer at ${t}. ⚠ Your account didn't save — sign in again from 🎮 Switch game.`, 5000); }
+  else toast(`💾 Saved on this computer at ${t}.` + (CLOUD === 'expired' ? ' ⚠ Your sign-in ran out, so your account didn\'t save. Sign in again from 🎮 Switch game.' : ''), 5000);
+  const b = $('b-save'); if (b) { b.textContent = '✅ Saved'; setTimeout(() => b.textContent = '💾 Save', 1500); }
+}
+// a 💾 Save button on the top bar
+(function () { const menu = [...document.querySelectorAll('button')].find(b => /Menu/.test(b.textContent) && b.closest('#hud')); if (!menu) return;
+  const b = document.createElement('button'); b.id = 'b-save'; b.className = menu.className; b.textContent = '💾 Save'; b.title = 'Save now'; b.onclick = e => { e.stopPropagation(); saveNow(); }; menu.parentNode.insertBefore(b, menu); })();
+
+// ⬇ a real save file you can keep (on the computer, a USB stick, email it to yourself...)
+function downloadSave() {
+  if (!S) return; saveGame();
+  const data = JSON.stringify({ game: 'flip-fighters', v: 1, at: Date.now(), user: ARC ? ARC.user : '', fighter: S });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  const d = new Date(); a.download = `FlipFighters-${String(S.name || 'fighter').replace(/[^A-Za-z0-9_-]/g, '')}-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}.json`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('⬇ Save file downloaded. To load it later: 🗂 Save slots → 📂 Load a save file.', 5000);
+}
+function loadSaveFile() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = () => { const file = inp.files && inp.files[0]; if (!file) return; const rd = new FileReader();
+    rd.onload = () => { try { const j = JSON.parse(rd.result); const f = j && (j.fighter || (j.slots && j.slots.find(Boolean))); if (!f || typeof f !== 'object' || !('punch' in f)) throw 0; pickSlotFor(f, 'from the save file'); } catch (e) { openModal('<h2>That file didn\'t work</h2><p>Pick a Flip Fighters save file (it ends in .json).</p><button class="btn" onclick="closeModal()">OK</button>'); } };
+    rd.readAsText(file); };
+  inp.click();
+}
+function fighterLine(f) { if (!f) return 'Empty'; const w = f.world > 1 && WORLDS[f.world] ? WORLDS[f.world].em + ' World ' + f.world + ' · ' : ''; return `<b>${escH(f.name || 'Fighter')}</b> · 💪 ${fmt(power(f))} · ${w}♻ ${f.rebirths || 0} · 🏆 ${fmt(f.wins || 0)} · 🐾 ${(f.pets || []).length} pets · ⚔ ${Object.keys(f.beaten || {}).length} bosses`; }
+let PICK = null;
+function pickSlotFor(f, where) {
+  PICK = f;
+  openModal(`<h2>Put this fighter in which slot?</h2><p class="note">${fighterLine(f)}<br>(${escH(where)})</p>
+    ${[0, 1].map(i => `<div class="boss"><div class="grow"><h3>Slot ${i + 1}</h3><div class="note">${fighterLine(SAVE.slots[i])}</div></div><button class="btn" onclick="usePick(${i})">Put it here</button></div>`).join('')}
+    <p class="note">The fighter that was in that slot is kept as a backup in 🛟 Recover progress.</p><button class="btn ghost" onclick="closeModal()">Cancel</button>`);
+}
+function usePick(i) {
+  if (!PICK) return; if (S && SLOT === i) S = null;
+  addBackup(SAVE.slots[i], 'replaced when you recovered another fighter');
+  const f = JSON.parse(JSON.stringify(PICK)); f.created = f.created || Date.now(); SAVE.slots[i] = f; PICK = null;
+  SAVE.savedAt = Date.now(); writeLocal(); if (CLOUD === 'ok') cloudPush();
+  closeModal(); if (MODE !== 'menu') toSlots(); else renderSlots();
+  toast('✅ Fighter loaded into slot ' + (i + 1) + '! Press ▶ Play.', 5000);
+}
+
+// 🛟 Recover: every copy of your fighters we can find — your account, this computer (any sign-in name), backups,
+// and as a last resort a rebuild from your best numbers on the leaderboard
+let RECOVER = [];
+async function openRecover() {
+  RECOVER = []; const seen = new Set();
+  const add = (f, where) => { if (!f || typeof f !== 'object' || !('punch' in f)) return; const k = (f.created || 0) + '_' + (f.played || 0) + '_' + Math.round(Math.log10(1 + power(f)) * 100); if (seen.has(k)) return; seen.add(k); RECOVER.push({ f, where }); };
+  if (CLOUD_SAVE && CLOUD_SAVE.slots) CLOUD_SAVE.slots.forEach((f, i) => add(f, `your account (slot ${i + 1}) when the game opened`));
+  if (CLOUD === 'ok') { try { const r = await rpc('ff_load', { p_token: ARC.token }); if (r && r.save && r.save.slots) r.save.slots.forEach((f, i) => add(f, `your account now (slot ${i + 1})`)); } catch (e) {} }
+  for (let k = 0; k < localStorage.length; k++) { const key = localStorage.key(k); if (!/^flipfighters_/.test(key)) continue;
+    try { const v = JSON.parse(localStorage.getItem(key)); const who = key.replace(/^flipfighters_(bk_)?/, '');
+      if (Array.isArray(v)) v.forEach(b => add(b.f, `backup on this computer (${who}) · ${new Date(b.at).toLocaleString()} · ${b.why}`));
+      else if (v && v.slots) v.slots.forEach((f, i) => add(f, `this computer, ${who === 'local' ? 'not signed in' : 'signed in as ' + who} (slot ${i + 1})`)); } catch (e) {} }
+  RECOVER.sort((a, b) => progressScore(b.f) - progressScore(a.f));
+  let lb = '';
+  if (ARC) { try { const rows = []; for (const s of ['power', 'rebirths', 'bosses']) { try { (await rpc('ff_board_top', { p_sort: s }) || []).forEach(r => rows.push(r)); } catch (e) {} }
+      const me = rows.find(r => r.username === ARC.user); if (me) { RECOVER.REB = me; lb = `<div class="boss"><div class="grow"><h3>🏆 Rebuild from the leaderboard</h3><div class="note">Your best: 💪 ${fmt(me.power)} · World ${me.world} · ♻ ${me.rebirths} rebirths · ⚔ ${fmt(me.bosses)} boss wins · best combo ${me.best_combo}.<br>Gets back your strength, rebirths, worlds and bosses — but not pets, arms or trophies (the leaderboard doesn't keep those).</div></div><button class="btn ghost" onclick="pickSlotFor(rebuildFromBoard(),'rebuilt from the leaderboard')">Rebuild</button></div>`; } } catch (e) {} }
+  openModal(`<h2>🛟 Recover progress</h2>
+    <p class="note">Every copy of your fighters the game could find, best first. Pick one to put it back in a slot.${CLOUD === 'expired' ? '<br><b style="color:#ff8a6b">Your sign-in ran out, so your account save isn\'t in this list. <a href="/" style="color:#7dd3ff">Sign in again</a> and come back here to see it.</b>' : ''}</p>
+    <div style="max-height:52vh;overflow:auto">${RECOVER.map((r, i) => `<div class="boss"><div class="grow"><h3 style="font-size:15px">${fighterLine(r.f)}</h3><div class="note">${escH(r.where)}</div></div><button class="btn" onclick="pickSlotFor(RECOVER[${i}].f, RECOVER[${i}].where)">Use this</button></div>`).join('') || '<p>No saved fighters found on this computer.</p>'}${lb}</div>
+    <p class="note">Tip: in the game, ☰ Menu → ⬇ Download a save file makes a copy you can keep anywhere.</p>
+    <button class="btn ghost" onclick="closeModal()">Close</button>`);
+}
+// last resort: build a fighter that matches your best leaderboard numbers
+function rebuildFromBoard() {
+  const me = RECOVER.REB; const f = newFighter(ARC.user.slice(0, 14), SKINS[1], SHIRTS[0], GLOVES[0]);
+  f.rebirths = me.rebirths || 0; f.rtokens = me.rebirths || 0;
+  const w = Math.max(1, Math.min(11, me.world || 1)); f.world = w;
+  BOSSES.forEach(b => { if (b.world < w) f.beaten[b.id] = 1; });   // every boss before your world
+  const each = (me.power || 0) / 4.5; f.punch = f.arms = f.back = each;   // equal stats → full balance bonus (×1.5)
+  f.st = { bossWins: me.bosses || 0, flips: 0, reps: 0, chests: 0, fuses: 0, trades: 0, paints: 0 };
+  f.bestFlips = me.best_combo || 0; if (me.tower) f.tower = { best: me.tower };
+  const first = BOSSES.find(b => b.world === w); f.wins = first ? first.wins * 10 : 0;   // some trophies to start again with
+  return f;
+}
 </script>
 </body></html>
