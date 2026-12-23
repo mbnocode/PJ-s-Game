@@ -4054,12 +4054,14 @@ function showGamePicker() {
       <button class="gp-card" id="gp-di"><img src="/games/dragon-isle-card.jpg" alt=""><b>Dragon Isle</b><span>3D island adventure · dragons, caves & quests</span></button>
       <button class="gp-card" id="gp-ff" style="position:relative"><span class="gp-beta">BETA</span><img src="/games/flip-fighters-card.jpg" alt=""><b>Flip Fighters</b><span>3D fighting · train, flip, beat bosses, hatch pets</span><span style="font-size:12px;opacity:.75">🧪 In beta — still being built and tested</span></button>
       <button class="gp-card" id="gp-rw" style="position:relative"><span class="gp-beta">NEW</span><img src="/games/riftwild-card.jpg" alt=""><b>Riftwild</b><span>First-person survival · explore, mine, craft, beat the Titan</span></button>
+      <button class="gp-card" id="gp-ak" style="position:relative"><span class="gp-beta">NEW</span><img src="/games/aurakin-card.jpg" alt=""><b>Aurakin</b><span>You are the creature · explore, rescue friends, evolve, no turns</span></button>
     </div><p class="tip">You can switch games any time from the title screen.</p></div>`;
   document.body.appendChild(o);
   $("gp-pj").onclick = () => o.remove();
   $("gp-di").onclick = goDragonIsle;
   $("gp-ff").onclick = () => goDragonIsle("/flip-fighters");
   $("gp-rw").onclick = () => goDragonIsle("/riftwild");
+  $("gp-ak").onclick = () => goDragonIsle("/aurakin");
   setTimeout(() => $("gp-pj").focus(), 50);
 }
 async function goDragonIsle(path) {   // (also used for Flip Fighters and Riftwild: same sign-in pass)
