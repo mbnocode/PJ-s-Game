@@ -1,6 +1,10 @@
 {
   "cleanUrls": true,
   "rewrites": [{ "source": "/", "destination": "/pjs-game" }],
+  "redirects": [
+    { "source": "/flip-fighters", "destination": "/", "permanent": false },
+    { "source": "/riftwild", "destination": "/", "permanent": false }
+  ],
   "crons": [{ "path": "/api/keepalive", "schedule": "17 15 * * *" }],
   "headers": [
     {
