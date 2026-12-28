@@ -4052,12 +4052,14 @@ function showGamePicker() {
     <div class="gp-cards">
       <button class="gp-card" id="gp-pj"><img src="/games/pjs-game-card.jpg" alt=""><b>PJ's Game</b><span>Nature vs. Robots · tower defense</span></button>
       <button class="gp-card" id="gp-di"><img src="/games/dragon-isle-card.jpg" alt=""><b>Dragon Isle</b><span>3D island adventure · dragons, caves & quests</span></button>
-      <button class="gp-card" id="gp-ak" style="position:relative"><span class="gp-beta">NEW</span><img src="/games/aurakin-card.jpg" alt=""><b>Aurakin</b><span>You are the creature · explore, rescue friends, evolve, no turns</span></button>
+      <button class="gp-card" id="gp-ak"><img src="/games/aurakin-card.jpg" alt=""><b>Aurakin</b><span>You are the creature · explore, rescue friends, evolve, no turns</span></button>
+      <button class="gp-card" id="gp-cc" style="position:relative"><span class="gp-beta">NEW</span><img src="/games/civil-construction-card.jpg" alt=""><b>Civil Construction</b><span>Lead 10 people from their first fire to a civilization</span></button>
     </div><p class="tip">You can switch games any time from the title screen.</p></div>`;
   document.body.appendChild(o);
   $("gp-pj").onclick = () => o.remove();
   $("gp-di").onclick = goDragonIsle;
   $("gp-ak").onclick = () => goDragonIsle("/aurakin");
+  $("gp-cc").onclick = () => goDragonIsle("/civil-construction");
   setTimeout(() => $("gp-pj").focus(), 50);
 }
 async function goDragonIsle(path) {   // (also used for Aurakin: same sign-in pass)
