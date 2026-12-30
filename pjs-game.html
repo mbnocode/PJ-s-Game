@@ -4046,21 +4046,21 @@ document.body.appendChild($("acct"));   // (on top of everything)
 /* ---------- GAME PICKER: after you sign in, choose which of PJ's games to play.
    Dragon Isle (dragon-isle.html) gets your name and a 12-hour save pass for this browser tab only, never your password. ---------- */
 function showGamePicker() {
-  const ccOk = String(ACCT.user).toLowerCase() === "preston";   // Civil Construction is only for this account for now (also ONLY in civil-construction.html)
+  const akOk = String(ACCT.user).toLowerCase() === "preston";   // Aurakin is only for this account for now (also ONLY in aurakin.html)
   let o = $("gamepick"); if (o) o.remove();
   o = document.createElement("div"); o.id = "gamepick"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
   o.innerHTML = `<div class="gp-box"><h2>Which game, ${esc(ACCT.user)}?</h2>
     <div class="gp-cards">
       <button class="gp-card" id="gp-pj"><img src="/games/pjs-game-card.jpg" alt=""><b>PJ's Game</b><span>Nature vs. Robots · tower defense</span></button>
       <button class="gp-card" id="gp-di"><img src="/games/dragon-isle-card.jpg" alt=""><b>Dragon Isle</b><span>3D island adventure · dragons, caves & quests</span></button>
-      <button class="gp-card" id="gp-ak"><img src="/games/aurakin-card.jpg" alt=""><b>Aurakin</b><span>You are the creature · explore, rescue friends, evolve, no turns</span></button>
-      ${ccOk ? `<button class="gp-card" id="gp-cc" style="position:relative"><span class="gp-beta">NEW</span><img src="/games/civil-construction-card.jpg" alt=""><b>Civil Construction</b><span>Lead 5 people from their first fire to a civilization</span></button>` : ""}
+      <button class="gp-card" id="gp-cc" style="position:relative"><span class="gp-beta">BETA</span><img src="/games/civil-construction-card.jpg" alt=""><b>Civil Construction</b><span>Lead 5 people from their first fire to a civilization. Still being made: things may break!</span></button>
+      ${akOk ? `<button class="gp-card" id="gp-ak"><img src="/games/aurakin-card.jpg" alt=""><b>Aurakin</b><span>You are the creature · explore, rescue friends, evolve, no turns</span></button>` : ""}
     </div><p class="tip">You can switch games any time from the title screen.</p></div>`;
   document.body.appendChild(o);
   $("gp-pj").onclick = () => o.remove();
   $("gp-di").onclick = goDragonIsle;
-  $("gp-ak").onclick = () => goDragonIsle("/aurakin");
-  if (ccOk) $("gp-cc").onclick = () => goDragonIsle("/civil-construction");
+  if (akOk) $("gp-ak").onclick = () => goDragonIsle("/aurakin");
+  $("gp-cc").onclick = () => goDragonIsle("/civil-construction");
   setTimeout(() => $("gp-pj").focus(), 50);
 }
 async function goDragonIsle(path) {   // (also used for Aurakin: same sign-in pass)
