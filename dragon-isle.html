@@ -1321,7 +1321,7 @@ function makeSpikeCave(cv) {
 //  CHARACTERS — smooth, rounded hero, monsters and dragons
 // =====================================================================
 const GEO = {};
-function sphG(r) { return GEO['s' + r] || (GEO['s' + r] = new THREE.SphereGeometry(r, 16, 12)); }
+function sphG(r) { return GEO['s' + r] || (GEO['s' + r] = new THREE.SphereGeometry(r, 12, 9)); }   // FASTER (Jan 2027): 12×9 looks the same at game size and has 45% fewer triangles
 function capG(r, l) { const k = 'c' + r + '_' + l; return GEO[k] || (GEO[k] = new THREE.CapsuleGeometry(r, l, 4, 12)); }
 function sph(r, c, o) { return new THREE.Mesh(sphG(r), o ? matShiny(c) : mat(c)); }
 function cap(r, l, c) { return new THREE.Mesh(capG(r, l), mat(c)); }
@@ -2487,6 +2487,8 @@ addEventListener('wheel', e => { if (playing && !modalOpen) zoomBy(Math.sign(e.d
 const worldGroup = new THREE.Group(); scene.add(worldGroup);
 const caveGroup = new THREE.Group(); scene.add(caveGroup);
 const fxGroup = new THREE.Group(); scene.add(fxGroup);
+// FASTER (Jan 2027): the scene and these 3 groups never move. If they re-measured themselves every frame, that would force ALL 20,000+ objects inside to be re-measured too.
+for (const g0 of [scene, worldGroup, caveGroup, fxGroup]) { g0.matrixAutoUpdate = false; g0.updateMatrix(); }
 // ---- Memory: free the GPU memory of things we throw away (shared/cached shapes and materials are kept) ----
 function disposeTree(root) {
   if (!root) return;
@@ -3620,7 +3622,7 @@ try { Object.assign(USERSET, JSON.parse(localStorage.getItem('dragonisle_setting
 function applySettings() {
   try { localStorage.setItem('dragonisle_settings', JSON.stringify(USERSET)); } catch (e) {}
   const low = USERSET.gfx === 'low';
-  renderer.setPixelRatio(low ? 0.65 : Math.min(window.devicePixelRatio || 1, 1.25)); renderer.setSize(innerWidth, innerHeight, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
+  renderer.setPixelRatio(low ? 0.65 : Math.min(window.devicePixelRatio || 1, 1.25) * (typeof AUTO_RES !== 'undefined' ? AUTO_RES.q : 1)); renderer.setSize(innerWidth, innerHeight, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
   SMALL_DECOR.forEach(m => m.visible = !low);
   if (pollen) pollen.forEach(p => p.sp.visible = !low);
   BASE_FAR = low ? 150 : 230; curFar = -1;
@@ -4827,6 +4829,7 @@ let last = performance.now(), saveT = 0;
 const camTarget = new V3();
 function loop(now) {
   requestAnimationFrame(loop);
+  try { autoSharpness(now - last); } catch (e) {}   // FASTER (Jan 2027)
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   mapK += ((mapMode ? 1 : 0) - mapK) * (1 - Math.exp(-dt * 4));
   if (playing && !modalOpen && !mapMode && !CUT) {
@@ -4872,6 +4875,7 @@ function loop(now) {
 
 // ---------- Boot ----------
 buildOverworld(); spawnWorldEnemies(); spawnIsletCrabs(); spawnWaterEnemies(); buildMiniBg(); caveGroup.visible = false; P.mesh.visible = false;
+try { lightenInstanced(worldGroup); } catch (e) { console.warn('lightenInstanced', e); }   // FASTER (Jan 2027)
 requestAnimationFrame(loop);
 setTimeout(() => $('in-user').focus(), 100);
 
@@ -6558,7 +6562,7 @@ function snapT(o) { const p = o.position, q = o.quaternion, s = o.scale; return 
 function sameT(o, t) { const p = o.position, q = o.quaternion, s = o.scale; return p.x === t[0] && p.y === t[1] && p.z === t[2] && q.x === t[3] && q.y === t[4] && q.z === t[5] && q.w === t[6] && s.x === t[7] && s.y === t[8] && s.z === t[9]; }
 function skipHiddenMatrices() {   // hidden things (far-away monsters, the world while you're in a cave...) aren't re-measured each frame
   for (const ch of scene.children) ch.matrixWorldAutoUpdate = ch.visible;
-  if (worldGroup.visible) for (const ch of worldGroup.children) ch.matrixWorldAutoUpdate = ch.visible;
+  if (worldGroup.visible) for (const ch of worldGroup.children) ch.matrixWorldAutoUpdate = ch.visible && !STATIC_ROOTS.has(ch);   // scenery that never moves is skipped completely (FASTER, Jan 2027)
 }
 function updateFreeze(dt) {
   skipHiddenMatrices();
@@ -6571,13 +6575,76 @@ function updateFreeze(dt) {
   }
   if (FROZEN && FROZEN.cand && age > 4) {   // 3 seconds later: whatever didn't move gets frozen
     for (const [o, t] of FROZEN.cand) if (sameT(o, t) && o.parent) { o.updateMatrix(); o.matrixAutoUpdate = false; FROZEN.list.push([o, t]); }
-    FROZEN.cand = null; return;
+    FROZEN.cand = null; try { findStaticRoots(); } catch (e) {} return;
   }
+  try { updateStaticRoots(dt); } catch (e) {}
   if (FROZEN && FROZEN.list.length) {   // safety net: if code moves a frozen thing later, it wakes up again
     const L = FROZEN.list, n = Math.min(L.length, 1500);
     for (let k = 0; k < n; k++) { frozenScan = (frozenScan + 1) % L.length; const it = L[frozenScan]; if (!it) continue; const [o, t] = it;
       if (!sameT(o, t)) { o.matrixAutoUpdate = true; L[frozenScan] = L[L.length - 1]; L.pop(); if (!L.length) break; } }
   }
+}
+
+// ---------- FASTER (Jan 2027, PJ: "make Dragon Isle run faster") ----------
+// 1) Whole pieces of scenery that never move (houses, fences, rocks, trees...) are measured ONCE and then skipped every frame.
+// 2) Scenery farther away than the camera can see isn't even looked at.
+// 3) Auto sharpness: on a slow computer the picture gets a little softer so the game stays smooth (and sharp again when it can).
+// 4) Trees, flowers and bushes are drawn in big batches that cover the whole island, so ALL of them are drawn every frame.
+//    Their round shapes get fewer triangles (about 40–60% fewer) and still look the same from the game camera.
+function lightenInstanced(root) {
+  const done = new Map(), A = new THREE.Box3(), B = new THREE.Box3(), ca = new V3(), cb = new V3(), sa = new V3(), sb = new V3();
+  root.traverse(o => {
+    if (!o.isInstancedMesh) return; const g = o.geometry, p = g.parameters; if (!p) return;
+    if (done.has(g)) { o.geometry = done.get(g); return; }
+    let n = null;
+    if (g.type === 'SphereGeometry' && p.widthSegments > 7) n = new THREE.SphereGeometry(p.radius, Math.max(8, Math.round(p.widthSegments * 0.66)), Math.max(6, Math.round(p.heightSegments * 0.66)), p.phiStart, p.phiLength, p.thetaStart, p.thetaLength);
+    else if (g.type === 'SphereGeometry' && p.widthSegments > 6) n = new THREE.SphereGeometry(p.radius, 6, Math.max(4, p.heightSegments - 1), p.phiStart, p.phiLength, p.thetaStart, p.thetaLength);
+    else if (g.type === 'ConeGeometry' && p.radialSegments > 8) n = new THREE.ConeGeometry(p.radius, p.height, 8, p.heightSegments, p.openEnded, p.thetaStart, p.thetaLength);
+    else if (g.type === 'CylinderGeometry' && p.radialSegments > 7) n = new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, 7, p.heightSegments, p.openEnded, p.thetaStart, p.thetaLength);
+    if (!n) return;
+    g.computeBoundingBox(); n.computeBoundingBox(); A.copy(g.boundingBox); B.copy(n.boundingBox); A.getSize(sa); B.getSize(sb);
+    if (Math.abs(sa.x - sb.x) > 0.05 * sa.x + 0.01 || Math.abs(sa.y - sb.y) > 0.05 * sa.y + 0.01) { n.dispose(); return; }   // the shape was stretched/turned after it was made: leave it alone
+    A.getCenter(ca); B.getCenter(cb); n.translate(ca.x - cb.x, ca.y - cb.y, ca.z - cb.z);   // keep any shift the original had
+    if (g.attributes.color && !n.attributes.color) { n.dispose(); return; }
+    done.set(g, n); o.geometry = n; o.computeBoundingSphere && o.computeBoundingSphere();
+  });
+  done.forEach((n, g) => g.dispose());
+}
+var MAP_SMALL_SET = null; function mapSmallSet() { if (!MAP_SMALL_SET || MAP_SMALL_SET.n !== MAP_SMALL.length) { MAP_SMALL_SET = new Set(MAP_SMALL); MAP_SMALL_SET.n = MAP_SMALL.length; } return MAP_SMALL_SET; }
+var STATIC_ROOTS = new Set(), STATIC_CHECK = [], staticScan = 0, CULL_LIST = [], cullT = 0;
+function findStaticRoots() {
+  const frozen = new Set(FROZEN.list.map(it => it[0])), small = new Set(typeof SMALL_DECOR !== 'undefined' ? SMALL_DECOR : []);
+  const box = new THREE.Box3(), sph = new THREE.Sphere();
+  for (const ch of worldGroup.children) {
+    if (!frozen.has(ch) || ch === P.mesh || ch.isLight) continue;
+    let ok = true; const all = []; ch.traverse(o => { if (o === ch) return; if (!frozen.has(o) || o.isLight || o.isSprite || o.isPoints) ok = false; all.push(o); });
+    if (!ok) continue;
+    ch.updateMatrixWorld(true); STATIC_ROOTS.add(ch); ch.matrixWorldAutoUpdate = false; STATIC_CHECK.push(ch);
+    const secret = typeof SECRET_ISLE !== 'undefined' && SECRET_ISLE && Math.hypot(ch.position.x - SECRET_ISLE.x, ch.position.z - SECRET_ISLE.z) < (SECRET_ISLE.r || 40) + 30;
+    if (ch.visible && !small.has(ch) && ch !== TERRAIN_LOW && !TERRAIN_CHUNKS.includes(ch) && !secret) { box.setFromObject(ch); if (!box.isEmpty()) { box.getBoundingSphere(sph); CULL_LIST.push({ o: ch, x: sph.center.x, z: sph.center.z, r: sph.radius, hid: false }); } }
+  }
+}
+function updateStaticRoots(dt) {
+  // safety net: if some code later moves a piece of scenery, it goes back to normal
+  for (let k = 0, n = Math.min(STATIC_CHECK.length, 60); k < n; k++) { staticScan = (staticScan + 1) % STATIC_CHECK.length; const o = STATIC_CHECK[staticScan];
+    if (!o || !STATIC_ROOTS.has(o)) continue; if (!o.parent || o.matrixAutoUpdate) { STATIC_ROOTS.delete(o); o.matrixWorldAutoUpdate = true; } }
+  // far-away scenery (not while the world map is open; the map shows everything)
+  if ((cullT -= dt) > 0) return; cullT = 0.2;
+  const mapOn = mapK > 0.001 || mapLodOn || WHERE !== 'world', R = (typeof BASE_FAR !== 'undefined' ? BASE_FAR : 230) - 10, cx = camera.position.x, cz = camera.position.z;
+  for (const c of CULL_LIST) {
+    if (mapOn) { if (c.hid && !(MAP_SMALL && mapSmallSet().has(c.o))) { c.o.visible = true; c.hid = false; } continue; }   // the map shows all big scenery; tiny things stay hidden like the map wants
+    const far = Math.hypot(c.x - cx, c.z - cz) - c.r > R;
+    if (far && c.o.visible) { c.o.visible = false; c.hid = true; } else if (!far && c.hid) { c.o.visible = true; c.hid = false; }
+  }
+}
+var AUTO_RES = { q: 1, t: 0, n: 0, good: 0 };
+function autoSharpness(realMs) {
+  if (USERSET.gfx === 'low' || document.hidden || realMs > 250) return;   // "Low" graphics is already as light as it gets
+  const A = AUTO_RES; A.t += realMs; A.n++; if (A.t < 2000) return;
+  const avg = A.t / A.n; A.t = 0; A.n = 0; let q = A.q;
+  if (avg > 24 && q > 0.6) { q = Math.max(0.6, q - 0.1); A.good = 0; }   // slower than ~40 fps: a bit softer
+  else if (avg < 18) { if (++A.good >= 3 && q < 1) { q = Math.min(1, q + 0.1); A.good = 0; } } else A.good = 0;
+  if (q !== A.q) { A.q = q; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25) * q); renderer.setSize(innerWidth, innerHeight, false); }
 }
 
 // ---------- XP ORBS + GOLD LYING AROUND (Dec 12, PJ) ----------
