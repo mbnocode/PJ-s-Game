@@ -3964,7 +3964,7 @@ function acctErr(e) {
   const m = String((e && e.message) || e);
   if (/could not find the function|schema cache|does not exist/i.test(m)) return "Accounts aren't ready yet. Ask a grown-up.";
   if (/failed to fetch|network|reach|load failed/i.test(m)) return "No internet. Try again.";
-  if (/wrong (username|name) or password/i.test(m)) return "Wrong name or password. New? Tap ✨ New account.";
+  if (/wrong (username|name) or password/i.test(m)) return "Wrong name or password. New? Tap ✨ Make a new account.";
   if (/username is taken/i.test(m)) return "That name is taken. Try another one!";
   if (/too many tries/i.test(m)) return "Too many tries. Wait 10 minutes.";
   return m.charAt(0).toUpperCase() + m.slice(1);
@@ -3979,6 +3979,7 @@ function openAccount() { $("acct").hidden = false; acctMsg(""); renderAccount();
 function renderAccount() {
   const body = $("acct-body"), locked = !ACCT.pass; $("acct-x").hidden = locked; $("acct").classList.toggle("gate", locked);
   $("acct-h").textContent = locked ? "🌳 PJ's Game" : "☁️ Account";
+  if (locked && ACCT.mode === "create") return renderCreateAccount(body);
   if (locked) {
     body.innerHTML = `<p class="acct-big">Sign in to play!</p>
       <label for="acct-user">Name</label><input id="acct-user" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="like pj_rocks" value="${esc(ACCT.user)}">
@@ -3987,7 +3988,7 @@ function renderAccount() {
       <p class="tip" id="acct-check"></p>
       <div class="row"><button class="go" id="acct-login">🔑 Log in</button></div>
       <h4 class="acct-h4">New? Make one!</h4>
-      <div class="row"><button class="go" id="acct-create">✨ New account</button></div>
+      <div class="row"><button class="go" id="acct-new">✨ Make a new account</button></div>
       <p class="tip">Your game saves in your account, so you can play on any computer. 🤫 Keep your password secret!</p>`;
     const chk = () => { const u = $("acct-user").value.trim().toLowerCase(), p = $("acct-pass").value, c = $("acct-check");   // live hints while typing
       c.textContent = !u && !p ? "" : !/^[a-z0-9_]*$/.test(u) ? "⚠️ No spaces. Use letters, numbers or _" : u.length < 3 ? "⚠️ Name: 3 letters or more" : p && p.length < 4 ? "⚠️ Password: 4 letters or more" : u !== $("acct-user").value.trim() ? `👍 Your name: ${u}` : ""; };
@@ -3996,8 +3997,8 @@ function renderAccount() {
     const go = (fn) => async () => { const u = $("acct-user").value.trim().toLowerCase(), p = $("acct-pass").value;
       if (!/^[a-z0-9_]{3,20}$/.test(u)) return acctMsg("Name: 3 or more letters, no spaces.", "bad");
       if (p.length < 4) return acctMsg("Password: 4 or more letters.", "bad");
-      acctMsg("Working…"); $("acct-login").disabled = $("acct-create").disabled = true;
-      try { await fn(u, p); } catch (e) { acctMsg(acctErr(e), "bad"); } finally { const a = $("acct-login"), b = $("acct-create"); if (a) a.disabled = false; if (b) b.disabled = false; } };
+      acctMsg("Working…"); $("acct-login").disabled = true;
+      try { await fn(u, p); } catch (e) { acctMsg(acctErr(e), "bad"); } finally { const a = $("acct-login"); if (a) a.disabled = false; } };
     $("acct-login").onclick = go(async (u, p) => {
       const res = await rpc("account_load", { p_username: u, p_password: p }); if (res && res.error) throw new Error("wrong name or password");
       const sv = (res && res.save) || {};
@@ -4009,10 +4010,7 @@ function renderAccount() {
       else if (sv.slot && !hasAny(slots)) acctUseSlots([sv.slot, null, null]);       // (an older account that saved just one slot)
       else await acctUpload();                                                          // nothing in the account yet: it takes this computer's game
       acctSignedIn(`Hi ${u}! 👋`); });
-    $("acct-create").onclick = go(async (u, p) => {
-      await rpc("account_create", { p_username: u, p_password: p, p_save: { slots, savedAt: Date.now() } });   // the game on this computer goes into the new account
-      ACCT.user = u; ACCT.pass = p; try { localStorage.setItem("pjs-game-acct-user", u); } catch (e) {}
-      acctSignedIn(`Welcome, ${u}! 🎉`); });
+    $("acct-new").onclick = () => { ACCT.mode = "create"; acctMsg(""); renderAccount(); };
     $("acct-pass").onkeydown = (e) => { if (e.key === "Enter") $("acct-login").click(); };
     setTimeout(() => { const f = ACCT.user ? $("acct-pass") : $("acct-user"); if (f) f.focus(); }, 50);
     return;
@@ -4025,6 +4023,40 @@ function renderAccount() {
   $("acct-savenow").onclick = async () => { acctMsg("Saving…"); try { await acctUpload(); renderAccount(); acctMsg("Saved! ✅", "good"); } catch (e) { acctMsg(acctErr(e), "bad"); } };
   $("acct-logout").onclick = async () => { acctMsg("Saving…"); try { await acctUpload(); } catch (e) { if (!confirm("Couldn't save online (no internet?). Log out anyway? Your newest progress on this computer could be lost.")) { acctMsg(acctErr(e), "bad"); return; } }
     ACCT.pass = null; clearTimeout(ACCT.timer); acctUseSlots([null, null, null]); show("s-title"); acctAccountButton(); renderAccount(); acctMsg("Bye! 👋", ""); };
+}
+/* The "make a new account" page: its own page with a name, a password and the password again (PJ, Jan 2027) */
+function renderCreateAccount(body) {
+  $("acct-h").textContent = "✨ New Account";
+  body.innerHTML = `<p class="acct-big">Pick a name and a password.</p>
+    <label for="new-user">Username</label><input id="new-user" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="like pj_rocks">
+    <p class="tip">3 to 20 letters, numbers or _ (no spaces). Other players can see it, so don't use your real full name.</p>
+    <label for="new-pass">Password</label>
+    <div class="pw-row"><input id="new-pass" type="password" autocomplete="new-password" maxlength="64" placeholder="4 or more letters"><button type="button" id="new-show" aria-pressed="false" title="Show or hide the password">👁 Show</button></div>
+    <label for="new-pass2">Type the password again</label>
+    <input id="new-pass2" type="password" autocomplete="new-password" maxlength="64" placeholder="the same password">
+    <p class="tip" id="new-check"></p>
+    <div class="row"><button class="go" id="new-go">✨ Create my account</button></div>
+    <div class="row"><button id="new-back">← Back to sign in</button></div>
+    <p class="tip">🤫 Keep your password secret, and remember it! It's the only way to get back into your game.</p>`;
+  const vals = () => ({ u: $("new-user").value.trim().toLowerCase(), p: $("new-pass").value, p2: $("new-pass2").value });
+  const problem = ({ u, p, p2 }) => !/^[a-z0-9_]*$/.test(u) ? "⚠️ No spaces. Use letters, numbers or _" : u.length < 3 ? "⚠️ Username: 3 letters or more"
+    : p.length < 4 ? "⚠️ Password: 4 letters or more" : p !== p2 ? "⚠️ The two passwords don't match yet" : "";
+  const chk = () => { const v = vals(), c = $("new-check"); c.textContent = !v.u && !v.p ? "" : problem(v) || `👍 Looks good, ${v.u}!`; };
+  ["new-user", "new-pass", "new-pass2"].forEach((id) => { $(id).oninput = chk; });
+  $("new-show").onclick = () => { const on = $("new-pass").type === "password"; ["new-pass", "new-pass2"].forEach((id) => { $(id).type = on ? "text" : "password"; });
+    $("new-show").textContent = on ? "🙈 Hide" : "👁 Show"; $("new-show").setAttribute("aria-pressed", String(on)); };
+  $("new-back").onclick = () => { ACCT.mode = ""; acctMsg(""); renderAccount(); };
+  $("new-go").onclick = async () => {
+    const v = vals(), bad = problem(v); if (bad) return acctMsg(bad.replace("⚠️ ", ""), "bad");
+    acctMsg("Making your account…"); $("new-go").disabled = true;
+    try {
+      await rpc("account_create", { p_username: v.u, p_password: v.p, p_save: { slots, savedAt: Date.now() } });   // the game on this computer goes into the new account
+      ACCT.user = v.u; ACCT.pass = v.p; ACCT.mode = ""; try { localStorage.setItem("pjs-game-acct-user", v.u); } catch (e) {}
+      acctSignedIn(`Welcome, ${v.u}! 🎉`);
+    } catch (e) { acctMsg(acctErr(e), "bad"); const b = $("new-go"); if (b) b.disabled = false; }
+  };
+  $("new-pass2").onkeydown = (e) => { if (e.key === "Enter") $("new-go").click(); };
+  setTimeout(() => { const f = $("new-user"); if (f) f.focus(); }, 50);
 }
 function acctSignedIn(text) { acctAccountButton(); $("acct").hidden = true; $("acct").classList.remove("gate"); renderSlots(); floatHello(text); showGamePicker(); }
 function floatHello(text) { const t = document.createElement("div"); t.className = "acct-toast"; t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
